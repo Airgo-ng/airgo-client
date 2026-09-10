@@ -37,6 +37,7 @@ const destinations = [
 ] as const;
 
 export function HomeScreen() {
+  const destination = useStaySearchStore((state) => state.destination);
   const checkIn = useStaySearchStore((state) => state.checkIn);
   const checkOut = useStaySearchStore((state) => state.checkOut);
   const rooms = useStaySearchStore((state) => state.rooms);
@@ -44,6 +45,7 @@ export function HomeScreen() {
   const children = useStaySearchStore((state) => state.children);
   const dateLabel = `${formatShortDate(checkIn)} to ${formatShortDate(checkOut)}`;
   const guestsLabel = formatGuests(rooms, adults, children);
+  const canSearch = Boolean(destination && checkIn && checkOut && rooms > 0 && adults > 0);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
@@ -57,11 +59,14 @@ export function HomeScreen() {
         <View style={styles.content}>
           <ServiceSwitcher />
           <StaySearchCard
+            canSearch={canSearch}
             dateLabel={dateLabel}
+            destinationLabel={destination}
             guestsLabel={guestsLabel}
             onDatePress={() => router.push('/date-picker')}
             onDestinationPress={() => router.push('/destination-search')}
             onGuestsPress={() => router.push('/guests')}
+            onSearchPress={() => router.push('/searching')}
           />
           <View style={styles.featured}>
             <Text style={styles.sectionTitle}>Featured stays</Text>

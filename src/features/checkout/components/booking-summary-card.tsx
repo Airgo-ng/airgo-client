@@ -1,0 +1,69 @@
+import { Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
+
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+
+type BookingSummaryCardProps = {
+  image: ImageSourcePropType;
+  roomName: string;
+  staySummary: string;
+};
+
+export function BookingSummaryCard({ image, roomName, staySummary }: BookingSummaryCardProps) {
+  return (
+    <View style={styles.card}>
+      <Image source={image} resizeMode="cover" style={styles.image} />
+      <View style={styles.copy}>
+        <Text style={styles.type}>HOTEL</Text>
+        <Text style={styles.hotelName}>OGB Hotel</Text>
+        <Text style={styles.roomName}>{roomName}</Text>
+        <Text numberOfLines={1} style={styles.summary}>{staySummary}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    width: '100%',
+    height: 101,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    padding: 12,
+    borderRadius: tokens.radius.medium,
+    backgroundColor: tokens.color.neutral[0],
+    shadowColor: tokens.color.neutral[900],
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  image: { width: 64, height: 64, borderRadius: tokens.radius.small },
+  copy: { flex: 1 },
+  type: {
+    color: tokens.color.neutral[400],
+    fontFamily: fontFamily.medium,
+    fontSize: 10,
+    lineHeight: 14,
+  },
+  hotelName: {
+    color: tokens.color.neutral[900],
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  roomName: {
+    color: tokens.color.neutral[600],
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  summary: {
+    color: tokens.color.neutral[600],
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+});

@@ -6,7 +6,9 @@ import { fontFamily } from '@/theme/typography';
 
 const cities = ['Abuja', 'Lagos', 'Port Harcourt', 'Ibadan'];
 
-export function PopularCities() {
+type PopularCitiesProps = { onSelect: (city: string) => void };
+
+export function PopularCities({ onSelect }: PopularCitiesProps) {
   return (
     <View>
       <View style={styles.titleRow}><Text style={styles.title}>Popular cities</Text></View>
@@ -15,6 +17,7 @@ export function PopularCities() {
           <Pressable
             key={city}
             accessibilityRole="button"
+            onPress={() => onSelect(city)}
             style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}>
             <Text style={styles.chipText}>{city}</Text>
           </Pressable>

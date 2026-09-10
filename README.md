@@ -1,53 +1,165 @@
 # AirGo
 
-Production-oriented Expo/React Native starter for AirGo. It targets iOS, Android, and web from one strict TypeScript codebase.
+AirGo is a cross-platform travel and accommodation application built with Expo and React Native. It is designed to give travellers one place to discover and book stays, with escrow protection presented as a core part of the booking experience. The product foundation also includes entry points for flights, rides, money transfers, and car hire.
 
-## Stack
+The current implementation focuses on the stays flow. It includes:
 
-- Expo SDK 57 and Expo Router
-- React Native Paper with centralized AirGo light/dark themes
+- A responsive home screen for featured stays and popular destinations
+- Destination search and city suggestions
+- A multi-month check-in and checkout date picker
+- Room, adult, and child selection
+- Reusable, theme-driven UI components
+- Support for Android, iOS, and web from one TypeScript codebase
+
+The screens currently use local demonstration data. Connect the API client to the production AirGo backend before using the application in production.
+
+## Technology
+
+- Expo SDK 57 and React Native
+- Expo Router for file-based navigation
+- Strict TypeScript
+- React Native Paper and centralized design tokens
+- Inter font family
+- Zustand for client-side state
 - TanStack Query for server state
-- Zustand + AsyncStorage for persisted app preferences
-- Zod for runtime configuration validation
-- EAS build profiles for development, preview, and production
+- Zod for environment validation
+- EAS profiles for development, preview, and production builds
 
-## Requirements
+## Prerequisites
 
-- Node.js 22.13 or newer (`nvm use` reads `.nvmrc`)
-- npm 11+
-- Expo Go for quick device testing, or an Android/iOS development environment
+Install the following before setting up the project:
 
-## Start
+- [Node.js](https://nodejs.org/) 22.13 or newer
+- npm 10 or newer
+- Git
+- [Expo Go](https://expo.dev/go) on a physical device, or:
+  - Android Studio and an Android emulator
+  - Xcode and an iOS Simulator on macOS
+
+The repository includes an `.nvmrc` file pinned to Node.js 22.13.1. Using `nvm` is recommended.
+
+## Local setup
+
+Clone the repository, enter the project directory, and select the expected Node.js version:
+
+```bash
+git clone <repository-url>
+cd airgo
+nvm install
+nvm use
+```
+
+Create the local environment file:
 
 ```bash
 cp .env.example .env
+```
+
+Update `.env` with the URL of the API you want the app to use:
+
+```env
+EXPO_PUBLIC_API_URL=https://api.example.com
+```
+
+Variables beginning with `EXPO_PUBLIC_` are included in the client bundle. Do not place secrets, private keys, or privileged credentials in them.
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+## Running the app
+
+Start the Expo development server:
+
+```bash
 npm start
 ```
 
-Use `npm run android`, `npm run ios`, or `npm run web` for a specific platform.
+From the Expo terminal you can:
+
+- Scan the QR code with Expo Go to run on a physical device
+- Press `a` to launch an available Android emulator
+- Press `i` to launch the iOS Simulator on macOS
+- Press `w` to open the web version
+
+You can also start a platform directly:
+
+```bash
+npm run android
+npm run ios
+npm run web
+```
+
+Keep the computer and physical device on the same network when using Expo Go. If the device cannot connect, try:
+
+```bash
+npx expo start --tunnel
+```
+
+## Available commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Start the Expo development server |
+| `npm run android` | Start Expo and open Android |
+| `npm run ios` | Start Expo and open iOS |
+| `npm run web` | Start the web application |
+| `npm run typecheck` | Check TypeScript without emitting files |
+| `npm run lint` | Run Expo ESLint checks |
+| `npm run check` | Run both type checking and linting |
 
 ## Quality checks
+
+Before submitting changes, run:
 
 ```bash
 npm run check
 npx expo-doctor
 ```
 
+If Metro serves stale files, restart it with a clean cache:
+
+```bash
+npx expo start --clear
+```
+
 ## Project structure
 
 ```text
-src/app/          File-based routes and layouts
-src/components/   Shared app and UI components
-src/features/     Feature-owned screens and logic
-src/providers/    Root service and theme providers
+assets/             Images, icons, and other bundled assets
+src/app/            Expo Router routes and root layout
+src/components/     Shared application and UI components
+src/config/         Runtime environment configuration
+src/features/       Feature-owned screens, components, and logic
+src/lib/            Shared infrastructure such as the API client
+src/providers/      Root application providers
+src/store/          Zustand state stores
+src/theme/          Colors, spacing, typography, and theme configuration
 ```
 
-## Builds
+New feature-specific code should live inside `src/features/<feature-name>`. Components shared across multiple features should live in `src/components`.
 
-After linking an Expo project with `eas init`:
+## Creating builds
+
+Install or invoke the EAS CLI and authenticate with an Expo account:
+
+```bash
+npx eas-cli login
+npx eas-cli init
+```
+
+Create an internal preview build:
 
 ```bash
 npx eas-cli build --profile preview --platform all
+```
+
+Create production builds:
+
+```bash
 npx eas-cli build --profile production --platform all
 ```
+
+The native application identifiers are configured as `com.somaconcepts.airgo` in `app.json`. Confirm the identifiers, signing credentials, environment variables, API endpoint, and store metadata before producing a release build.

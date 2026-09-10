@@ -4,9 +4,11 @@ import { Icon, Text } from 'react-native-paper';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
-export function CurrentLocationRow() {
+type CurrentLocationRowProps = { onPress: () => void };
+
+export function CurrentLocationRow({ onPress }: CurrentLocationRowProps) {
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Icon source="map-marker-radius-outline" size={21} color={tokens.color.navy[700]} />
       <Text style={styles.label}>Use my current location</Text>
     </Pressable>

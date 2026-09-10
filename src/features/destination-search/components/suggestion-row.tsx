@@ -4,11 +4,11 @@ import { Icon, Text } from 'react-native-paper';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
-type SuggestionRowProps = { icon: string; title: string; subtitle: string };
+type SuggestionRowProps = { icon: string; title: string; subtitle: string; onPress: () => void };
 
-export function SuggestionRow({ icon, title, subtitle }: SuggestionRowProps) {
+export function SuggestionRow({ icon, onPress, title, subtitle }: SuggestionRowProps) {
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.icon}><Icon source={icon} size={22} color={tokens.color.neutral[600]} /></View>
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.title}>{title}</Text>

@@ -9,26 +9,40 @@ type StaySearchCardProps = {
   onDestinationPress: () => void;
   onDatePress: () => void;
   onGuestsPress: () => void;
+  onSearchPress: () => void;
   dateLabel: string;
+  destinationLabel: string;
   guestsLabel: string;
+  canSearch: boolean;
 };
 
-export function StaySearchCard({ dateLabel, guestsLabel, onDatePress, onDestinationPress, onGuestsPress }: StaySearchCardProps) {
+export function StaySearchCard({
+  canSearch,
+  dateLabel,
+  destinationLabel,
+  guestsLabel,
+  onDatePress,
+  onDestinationPress,
+  onGuestsPress,
+  onSearchPress,
+}: StaySearchCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>STAYS</Text>
       <View style={styles.fields}>
-        <SearchField icon="map-marker-outline" label="Where are you going?" onPress={onDestinationPress} />
+        <SearchField icon="map-marker-outline" label={destinationLabel || 'Where are you going?'} onPress={onDestinationPress} />
         <SearchField icon="calendar-blank-outline" label={dateLabel} onPress={onDatePress} />
         <SearchField icon="account-outline" label={guestsLabel} onPress={onGuestsPress} />
       </View>
       <Button
+        disabled={!canSearch}
         mode="contained"
         buttonColor={tokens.color.amber[400]}
         textColor={tokens.color.neutral[900]}
         style={styles.button}
         contentStyle={styles.buttonContent}
-        labelStyle={styles.buttonLabel}>
+        labelStyle={styles.buttonLabel}
+        onPress={onSearchPress}>
         Search stays
       </Button>
     </View>

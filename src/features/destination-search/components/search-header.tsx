@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Icon } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,11 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
-type SearchHeaderProps = { onBack: () => void };
+type SearchHeaderProps = {
+  query: string;
+  onBack: () => void;
+  onChangeQuery: (query: string) => void;
+  onSubmit: () => void;
+};
 
-export function SearchHeader({ onBack }: SearchHeaderProps) {
+export function SearchHeader({ onBack, onChangeQuery, onSubmit, query }: SearchHeaderProps) {
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('Abu');
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
@@ -22,10 +25,12 @@ export function SearchHeader({ onBack }: SearchHeaderProps) {
           <Icon source="magnify" size={24} color={tokens.color.neutral[600]} />
           <TextInput
             value={query}
-            onChangeText={setQuery}
+            onChangeText={onChangeQuery}
+            onSubmitEditing={onSubmit}
             accessibilityLabel="Search destination"
             autoCapitalize="words"
             autoCorrect={false}
+            returnKeyType="search"
             selectionColor={tokens.color.navy[700]}
             style={styles.input}
           />

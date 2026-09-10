@@ -44,6 +44,16 @@ export default function RootLayout() {
           name="guests"
           options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' }, presentation: 'transparentModal' }}
         />
+        <Stack.Screen name="searching" />
+        <Stack.Screen name="search-results" />
+        <Stack.Screen name="hotel-details" />
+        <Stack.Screen name="checkout" />
+        <Stack.Screen name="phone-confirmation" />
+        <Stack.Screen name="payment" />
+        <Stack.Screen name="booking-confirmation" />
+        <Stack.Screen name="booking-details" />
+        <Stack.Screen name="cancel-booking" />
+        <Stack.Screen name="booking-cancelled" />
         <Stack.Screen name="settings" />
       </Stack>
     </AppProvider>
