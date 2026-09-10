@@ -1,0 +1,38 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon, Text } from 'react-native-paper';
+
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+
+type SuggestionRowProps = { icon: string; title: string; subtitle: string };
+
+export function SuggestionRow({ icon, title, subtitle }: SuggestionRowProps) {
+  return (
+    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.icon}><Icon source={icon} size={22} color={tokens.color.neutral[600]} /></View>
+      <View style={styles.copy}>
+        <Text numberOfLines={1} style={styles.title}>{title}</Text>
+        <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    width: '100%', maxWidth: 390, height: 66, alignSelf: 'center', flexDirection: 'row',
+    alignItems: 'center', gap: 11, paddingVertical: 13, paddingHorizontal: 16,
+    borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200],
+  },
+  pressed: { backgroundColor: tokens.color.neutral[50] },
+  icon: { width: 18, alignItems: 'center' },
+  copy: { width: 329, height: 40, gap: 1 },
+  title: {
+    color: tokens.color.neutral[900], fontFamily: fontFamily.semibold,
+    fontSize: 15, lineHeight: 21, letterSpacing: 0,
+  },
+  subtitle: {
+    color: tokens.color.neutral[600], fontFamily: fontFamily.regular,
+    fontSize: 13, lineHeight: 18, letterSpacing: 0,
+  },
+});
