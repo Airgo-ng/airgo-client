@@ -1,17 +1,208 @@
 import { env } from '@/config/env';
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+type QueryValue = string | number | boolean | null | undefined;
+
+export type QueryParams = Record<string, QueryValue | readonly QueryValue[]>;
+
+export type AccessTokenProvider = () => Promise<string | null> | string | null;
+
+export type ApiRequestOptions = Omit<RequestInit, 'body' | 'method'> & {
+  /** Skip the configured bearer token for public endpoints such as sign-in. */
+  auth?: boolean;
+  /** Sends a raw body, for example FormData. Cannot be used with `json`. */
+  body?: BodyInit | null;
+  /** Serializes the supplied value as JSON and sets Content-Type automatically. */
+  json?: unknown;
+  query?: QueryParams;
+  timeoutMs?: number;
+};
+
+type ApiErrorPayload = {
+  code?: string;
+  error?: string;
+  message?: string;
+  [key: string]: unknown;
+};
+
+let accessTokenProvider: AccessTokenProvider | undefined;
+
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  readonly code?: string;
+  readonly data?: unknown;
+  readonly status: number;
+
+  constructor(status: number, message: string, data?: unknown, code?: string) {
     super(message);
     this.name = 'ApiError';
+    this.status = status;
+    this.data = data;
+    this.code = code;
   }
 }
 
-export async function apiClient<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(new URL(path, env.apiUrl), {
-    ...init,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...init?.headers },
+export class ApiNetworkError extends Error {
+  constructor(message = 'Unable to reach the server. Check your connection and try again.') {
+    super(message);
+    this.name = 'ApiNetworkError';
+  }
+}
+
+export class ApiTimeoutError extends Error {
+  constructor(public readonly timeoutMs: number) {
+    super(`The request timed out after ${timeoutMs}ms.`);
+    this.name = 'ApiTimeoutError';
+  }
+}
+
+/**
+ * Connect authentication state to the request layer without coupling it to a
+ * particular store. The provider is called immediately before every request.
+ */
+export function setAccessTokenProvider(provider?: AccessTokenProvider) {
+  accessTokenProvider = provider;
+}
+
+function buildUrl(path: string, query?: QueryParams) {
+  const baseUrl = env.apiUrl.endsWith('/') ? env.apiUrl : `${env.apiUrl}/`;
+  const url = new URL(path.replace(/^\/+/, ''), baseUrl);
+
+  if (!query) return url;
+
+  Object.entries(query).forEach(([key, rawValue]) => {
+    const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+
+    values.forEach((value) => {
+      if (value !== null && value !== undefined) {
+        url.searchParams.append(key, String(value));
+      }
+    });
   });
-  if (!response.ok) throw new ApiError(response.status, `Request failed with status ${response.status}`);
-  return response.json() as Promise<T>;
+
+  return url;
+}
+
+async function parseResponse(response: Response): Promise<unknown> {
+  if (response.status === 204) return undefined;
+
+  const text = await response.text();
+  if (!text) return undefined;
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) return text;
+
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+function getErrorDetails(status: number, payload: unknown) {
+  if (payload && typeof payload === 'object') {
+    const errorPayload = payload as ApiErrorPayload;
+    const message = errorPayload.message ?? errorPayload.error;
+
+    if (typeof message === 'string') {
+      return { code: errorPayload.code, message };
+    }
+  }
+
+  if (typeof payload === 'string' && payload.trim()) {
+    return { message: payload };
+  }
+
+  return { message: `Request failed with status ${status}.` };
+}
+
+export async function apiRequest<TResponse>(
+  path: string,
+  method: string,
+  options: ApiRequestOptions = {},
+): Promise<TResponse> {
+  const {
+    auth = true,
+    body,
+    headers: customHeaders,
+    json,
+    query,
+    signal,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    ...requestInit
+  } = options;
+
+  if (body !== undefined && json !== undefined) {
+    throw new TypeError('API requests cannot include both `body` and `json`.');
+  }
+
+  const headers = new Headers(customHeaders);
+  headers.set('Accept', 'application/json');
+
+  let requestBody = body;
+  if (json !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    requestBody = JSON.stringify(json);
+  }
+
+  if (auth && accessTokenProvider && !headers.has('Authorization')) {
+    const accessToken = await accessTokenProvider();
+    if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+  }
+
+  const controller = new AbortController();
+  let didTimeout = false;
+  const abortRequest = () => controller.abort();
+  signal?.addEventListener('abort', abortRequest, { once: true });
+
+  const timeoutId = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const response = await fetch(buildUrl(path, query), {
+      ...requestInit,
+      body: requestBody,
+      headers,
+      method,
+      signal: controller.signal,
+    });
+    const payload = await parseResponse(response);
+
+    if (!response.ok) {
+      const { code, message } = getErrorDetails(response.status, payload);
+      throw new ApiError(response.status, message, payload, code);
+    }
+
+    return payload as TResponse;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (didTimeout) throw new ApiTimeoutError(timeoutMs);
+    if (signal?.aborted) throw error;
+    throw new ApiNetworkError();
+  } finally {
+    clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', abortRequest);
+  }
+}
+
+type MethodOptions = Omit<ApiRequestOptions, 'json'>;
+
+export const api = {
+  delete: <TResponse>(path: string, options?: ApiRequestOptions) =>
+    apiRequest<TResponse>(path, 'DELETE', options),
+  get: <TResponse>(path: string, options?: MethodOptions) =>
+    apiRequest<TResponse>(path, 'GET', options),
+  patch: <TResponse, TBody = unknown>(path: string, json?: TBody, options?: MethodOptions) =>
+    apiRequest<TResponse>(path, 'PATCH', { ...options, json }),
+  post: <TResponse, TBody = unknown>(path: string, json?: TBody, options?: MethodOptions) =>
+    apiRequest<TResponse>(path, 'POST', { ...options, json }),
+  put: <TResponse, TBody = unknown>(path: string, json?: TBody, options?: MethodOptions) =>
+    apiRequest<TResponse>(path, 'PUT', { ...options, json }),
+};
+
+/** Backwards-compatible helper for the client that existed before this layer. */
+export function apiClient<TResponse>(path: string, init?: RequestInit) {
+  return apiRequest<TResponse>(path, init?.method ?? 'GET', init);
 }

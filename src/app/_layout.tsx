@@ -35,6 +35,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="activity" />
         <Stack.Screen name="destination-search" />
         <Stack.Screen
           name="date-picker"
@@ -47,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="searching" />
         <Stack.Screen name="search-results" />
         <Stack.Screen name="hotel-details" />
+        <Stack.Screen name="hotel-photos" />
         <Stack.Screen name="checkout" />
         <Stack.Screen name="phone-confirmation" />
         <Stack.Screen name="payment" />

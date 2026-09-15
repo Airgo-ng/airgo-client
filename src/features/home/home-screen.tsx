@@ -1,42 +1,26 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Button, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
 
 import { AppHeader } from '@/features/home/components/app-header';
+import { env } from '@/config/env';
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { DestinationCard } from '@/features/home/components/destination-card';
 import { PropertyCard } from '@/features/home/components/property-card';
 import { ServiceSwitcher } from '@/features/home/components/service-switcher';
 import { StaySearchCard } from '@/features/home/components/stay-search-card';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { useBookingStore } from '@/store/booking-store';
+import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
 
-const properties = [
-  {
-    name: 'The Residences',
-    location: 'Victoria Island, Lagos',
-    price: '₦300,000',
-    nights: '3 nights',
-    image: require('@/assets/images/residences.jpg'),
-  },
-  {
-    name: 'Serene Suites',
-    location: 'Aguga, Abakaliki',
-    price: '₦150,000',
-    nights: '3 nights',
-    image: require('@/assets/images/serene-suites.jpg'),
-  },
-] as const;
-
-const destinations = [
-  { name: 'Abuja', price: '₦45,000', image: require('@/assets/images/destination-abuja.png') },
-  { name: 'Ikeja, Lagos', price: '₦38,000', image: require('@/assets/images/destination-ikeja.png') },
-  { name: 'Abakaliki', price: '₦29,000', image: require('@/assets/images/destination-abakaliki.png') },
-] as const;
-
 export function HomeScreen() {
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['home'], queryFn: staysApi.home });
+  const selectStay = useBookingStore((state) => state.selectStay);
+  const setDestination = useStaySearchStore((state) => state.setDestination);
   const destination = useStaySearchStore((state) => state.destination);
   const checkIn = useStaySearchStore((state) => state.checkIn);
   const checkOut = useStaySearchStore((state) => state.checkOut);
@@ -68,25 +52,38 @@ export function HomeScreen() {
             onGuestsPress={() => router.push('/guests')}
             onSearchPress={() => router.push('/searching')}
           />
+          {isLoading ? <Text>Loading stays...</Text> : null}
+          {error ? <View style={styles.feedMessage}>
+            <Text>Could not load stays. Check your connection and try again.</Text>
+            {__DEV__ ? <Text variant="bodySmall">Backend: {env.apiUrl}</Text> : null}
+            <Button mode="outlined" onPress={() => void refetch()}>Retry</Button>
+          </View> : null}
           <View style={styles.featured}>
             <Text style={styles.sectionTitle}>Featured stays</Text>
+            {data?.featuredStays.length === 0 ? <Text>No stays are available yet.</Text> : null}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.cards}
               decelerationRate="fast">
-              {properties.map((property) => <PropertyCard key={property.name} {...property} />)}
+              {data?.featuredStays.map((property) => <PropertyCard key={property.id}
+                name={property.name} location={property.location} image={imageSource(property.image)}
+                price={money(property.pricePerNight)} refundable={property.refundable}
+                onPress={() => { selectStay(property.id, property.roomId); router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }} />)}
             </ScrollView>
           </View>
           <View style={styles.destinations}>
             <Text style={styles.sectionTitle}>Popular destinations</Text>
+            {data?.popularDestinations.length === 0 ? <Text>No destinations are available yet.</Text> : null}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.cards}
               decelerationRate="fast">
-              {destinations.map((destination) => (
-                <DestinationCard key={destination.name} {...destination} />
+              {data?.popularDestinations.map((destination) => (
+                <DestinationCard key={destination.name} name={destination.name}
+                  image={imageSource(destination.image)} price={money(destination.fromPricePerNight)}
+                  onPress={() => { setDestination(destination.name); router.push('/searching'); }} />
               ))}
             </ScrollView>
           </View>
@@ -130,4 +127,6 @@ const styles = StyleSheet.create({
     lineHeight: 33, letterSpacing: -0.55,
   },
   cards: { gap: 12, paddingRight: 24 },
+  feedMessage: { gap: 8, padding: 12, borderRadius: tokens.radius.medium,
+    backgroundColor: tokens.color.neutral[0] },
 });

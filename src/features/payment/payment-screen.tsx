@@ -1,12 +1,14 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
 import { PaymentMethod, PaymentMethodRow } from '@/features/payment/components/payment-method-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
@@ -23,13 +25,45 @@ const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 export function PaymentScreen() {
   const insets = useSafeAreaInsets();
-  const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const checkIn = parseCalendarDate(useStaySearchStore((state) => state.checkIn));
-  const checkOut = parseCalendarDate(useStaySearchStore((state) => state.checkOut));
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
+  const bookingId = useBookingStore((state) => state.bookingId);
+  const queryClient = useQueryClient();
+  const reference = useBookingStore((state) => state.paymentReference);
+  const paymentUrl = useBookingStore((state) => state.paymentUrl);
+  const setPaymentReference = useBookingStore((state) => state.setPaymentReference);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { data: booking } = useQuery({ queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
+  const { data: room } = useQuery({ queryKey: ['room', booking?.itemId],
+    queryFn: () => staysApi.room(booking!.itemId), enabled: !!booking?.itemId });
+  const status = useQuery({ queryKey: ['payment-status', reference],
+    queryFn: () => staysApi.paymentStatus(reference), enabled: !!reference, refetchInterval: 3000 });
+  const searchCheckIn = useStaySearchStore((state) => state.checkIn);
+  const searchCheckOut = useStaySearchStore((state) => state.checkOut);
+  const checkIn = parseCalendarDate(booking?.checkIn.slice(0, 10) || searchCheckIn);
+  const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || searchCheckOut);
   const nights = getNightCount(checkIn, checkOut);
-  const total = selectedRoom.price + Math.round(selectedRoom.price * 0.015);
+  const total = booking ? bookingAmount(booking.totalPrice) : 0;
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Bank transfer');
+
+  useEffect(() => { if (status.data?.status === 'success') {
+    void queryClient.invalidateQueries({ queryKey: ['booking', bookingId] });
+    router.replace('/booking-confirmation');
+  } }, [status.data?.status, queryClient, bookingId]);
+
+  async function pay() {
+    if (!bookingId) return;
+    setBusy(true); setError('');
+    try {
+      if (paymentUrl) await Linking.openURL(paymentUrl);
+      else {
+        const initialized = await staysApi.initializePayment(bookingId, paymentMethod);
+        setPaymentReference(initialized.reference, initialized.authorizationUrl);
+        await Linking.openURL(initialized.authorizationUrl);
+      }
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not open payment.'); }
+    finally { setBusy(false); }
+  }
 
   return (
     <View style={styles.screen}>
@@ -44,7 +78,7 @@ export function PaymentScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.amountSection}>
           <Text style={styles.eyebrow}>You&apos;re paying</Text>
-          <Text style={styles.amount}>₦{total.toLocaleString('en-NG')}</Text>
+          <Text style={styles.amount}>{money(total)}</Text>
           <View style={styles.escrowRow}>
             <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
             <Text style={styles.escrowText}>Held in escrow until you check in</Text>
@@ -52,9 +86,9 @@ export function PaymentScreen() {
         </View>
 
         <View style={styles.bookingCard}>
-          <Image source={selectedRoom.image} resizeMode="cover" style={styles.roomImage} />
+          <Image source={imageSource(room?.image)} resizeMode="cover" style={styles.roomImage} />
           <View style={styles.bookingCopy}>
-            <Text numberOfLines={1} style={styles.bookingTitle}>OGB Hotel · {selectedRoom.name}</Text>
+            <Text numberOfLines={1} style={styles.bookingTitle}>{booking?.itemName || 'Your stay'}</Text>
             <Text style={styles.bookingDates}>{formatDateRange(checkIn, checkOut)} · {nights} {nights === 1 ? 'night' : 'nights'}</Text>
           </View>
         </View>
@@ -74,15 +108,19 @@ export function PaymentScreen() {
         </View>
 
         <Button
+          disabled={!booking || busy}
           mode="contained"
           buttonColor={tokens.color.amber[400]}
           textColor={tokens.color.neutral[900]}
           style={styles.payButton}
           contentStyle={styles.payButtonContent}
           labelStyle={styles.payButtonLabel}
-          onPress={() => router.replace({ pathname: '/booking-confirmation', params: { roomId: selectedRoom.id } })}>
-          Pay ₦{total.toLocaleString('en-NG')}
+          onPress={() => void pay()}>
+          {busy ? 'Opening checkout...' : paymentUrl ? 'Open checkout' : `Pay ${money(total)}`}
         </Button>
+        {reference ? <Text>Waiting for payment confirmation...</Text> : null}
+        {status.error ? <Text>Could not check payment. {status.error.message}</Text> : null}
+        {error ? <Text>{error}</Text> : null}
 
         <View style={styles.secureRow}>
           <Icon source="lock-outline" size={15} color={tokens.color.neutral[400]} />

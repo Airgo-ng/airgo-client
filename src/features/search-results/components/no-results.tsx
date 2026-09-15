@@ -14,7 +14,7 @@ export function NoResults({ destination, onClear }: NoResultsProps) {
       </View>
       <Text style={styles.title}>No stays match these filters</Text>
       <Text style={styles.description}>
-        There are 24 stays in {destination}. Try removing a filter to see more of them.
+        Try removing a filter to see more stays in {destination}.
       </Text>
       <Button
         mode="contained"

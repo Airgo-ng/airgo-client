@@ -1,40 +1,63 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from '@/features/booking-details/components/booking-header';
 import { InfoRow } from '@/features/booking-details/components/info-row';
-import { formatMoney, formatStayRange, getBookingAmounts } from '@/features/booking-details/booking-summary';
+import { formatStayRange } from '@/features/booking-details/booking-summary';
 import { parseCalendarDate } from '@/features/date-picker/date-utils';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { money, staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
 export function CancelBookingScreen() {
-  const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const checkIn = parseCalendarDate(useStaySearchStore((state) => state.checkIn));
-  const checkOut = parseCalendarDate(useStaySearchStore((state) => state.checkOut));
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
-  const { paid, refund, cancellationCharge } = getBookingAmounts(selectedRoom.price);
+  const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
+  const storedBookingId = useBookingStore((state) => state.bookingId);
+  const bookingId = bookingParam || storedBookingId;
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { data: booking } = useQuery({ queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
+  const { data: quote, error: quoteError } = useQuery({ queryKey: ['cancellation-quote', bookingId],
+    queryFn: () => staysApi.cancellationQuote(bookingId), enabled: !!bookingId });
+  const checkIn = parseCalendarDate(booking?.checkIn.slice(0, 10) || useStaySearchStore.getState().checkIn);
+  const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || useStaySearchStore.getState().checkOut);
+  const paid = quote?.paid || 0;
+  const refund = quote?.refund || 0;
+  const cancellationCharge = quote?.cancellationCharge || 0;
+
+  async function cancel() {
+    if (!quote?.eligible) return;
+    setBusy(true); setError('');
+    try { await staysApi.cancel(bookingId);
+      await queryClient.invalidateQueries({ queryKey: ['booking', bookingId] });
+      router.replace({ pathname: '/booking-cancelled', params: { bookingId } });
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not cancel booking.'); }
+    finally { setBusy(false); }
+  }
 
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <BookingHeader title="Cancel booking" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Cancel your stay at OGB Hotel?</Text>
-        <Text style={styles.subtitle}>{formatStayRange(checkIn, checkOut)} · {selectedRoom.name}</Text>
+        <Text style={styles.title}>Cancel your stay at {booking?.itemName || 'this property'}?</Text>
+        <Text style={styles.subtitle}>{formatStayRange(checkIn, checkOut)}</Text>
 
         <Text style={styles.sectionTitle}>What you get back</Text>
         <View style={styles.refundCard}>
-          <InfoRow label="You paid" value={formatMoney(paid)} />
-          <InfoRow label="Cancellation charge" value={`– ${formatMoney(cancellationCharge)}`} />
+          <InfoRow label="You paid" value={money(paid)} />
+          <InfoRow label="Cancellation charge" value={`– ${money(cancellationCharge)}`} />
           <View style={styles.divider} />
           <View style={styles.refundRow}>
             <Text style={styles.refundLabel}>Refund to you</Text>
-            <Text style={styles.refundValue}>{formatMoney(refund)}</Text>
+            <Text style={styles.refundValue}>{money(refund)}</Text>
           </View>
         </View>
 
@@ -42,7 +65,7 @@ export function CancelBookingScreen() {
           <Icon source="shield-check-outline" size={23} color={tokens.color.navy[700]} />
           <View style={styles.noticeCopy}>
             <Text style={styles.noticeTitle}>Refunded from escrow</Text>
-            <Text style={styles.noticeBody}>Your money is still held by Airgo, not the hotel. It returns to your bank within 3 to 5 working days.</Text>
+          <Text style={styles.noticeBody}>A refund request will be sent to Paystack. Check its status in your booking.</Text>
           </View>
         </View>
 
@@ -52,7 +75,12 @@ export function CancelBookingScreen() {
         </View>
 
         <Button mode="contained" buttonColor={tokens.color.amber[400]} textColor={tokens.color.neutral[900]} style={styles.primaryButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={() => router.back()}>Keep my booking</Button>
-        <Button mode="outlined" textColor={tokens.color.neutral[900]} style={styles.secondaryButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={() => router.replace({ pathname: '/booking-cancelled', params: { roomId: selectedRoom.id } })}>Cancel and refund {formatMoney(refund)}</Button>
+        <Button mode="outlined" disabled={!quote?.eligible || busy} textColor={tokens.color.neutral[900]} style={styles.secondaryButton}
+          contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={() => void cancel()}>
+          {busy ? 'Cancelling...' : `Cancel and refund ${money(refund)}`}</Button>
+        {quoteError ? <Text>Could not calculate refund. {quoteError.message}</Text> : null}
+        {quote && !quote.eligible ? <Text>{quote.reason}</Text> : null}
+        {error ? <Text>{error}</Text> : null}
       </ScrollView>
     </View>
   );

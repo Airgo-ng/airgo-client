@@ -1,29 +1,26 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from 'react-native-paper';
 
-import { CurrentLocationRow } from '@/features/destination-search/components/current-location-row';
 import { PopularCities } from '@/features/destination-search/components/popular-cities';
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import { SuggestionRow } from '@/features/destination-search/components/suggestion-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { useBookingStore } from '@/store/booking-store';
+import { staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
 
-const suggestions = [
-  { icon: 'city-variant-outline', title: 'Abuja', subtitle: 'Federal Capital Territory' },
-  { icon: 'map-marker-outline', title: 'Abuja Municipal', subtitle: 'Abuja' },
-  { icon: 'bed-outline', title: 'Abuja Continental Hotel', subtitle: 'Wuse 2, Abuja · Hotel' },
-  { icon: 'city-variant-outline', title: 'Abuja Legislative Quarters', subtitle: 'Apo, Abuja' },
-] as const;
-
 export function DestinationSearchScreen() {
+  const selectStay = useBookingStore((state) => state.selectStay);
   const savedDestination = useStaySearchStore((state) => state.destination);
   const setDestination = useStaySearchStore((state) => state.setDestination);
-  const [query, setQuery] = useState(savedDestination || 'Abu');
-  const filteredSuggestions = suggestions.filter(({ title, subtitle }) =>
-    `${title} ${subtitle}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const [query, setQuery] = useState(savedDestination);
+  const { data, error } = useQuery({ queryKey: ['destination-suggest', query.trim()],
+    queryFn: () => staysApi.suggestions(query.trim()), enabled: query.trim().length >= 2 });
+  const popular = useQuery({ queryKey: ['popular-cities'], queryFn: staysApi.popularCities });
 
   function selectDestination(destination: string) {
     setDestination(destination);
@@ -44,15 +41,18 @@ export function DestinationSearchScreen() {
         onChangeQuery={setQuery}
         onSubmit={submitQuery}
       />
-      <CurrentLocationRow onPress={() => selectDestination('Current location')} />
-      {filteredSuggestions.map((suggestion) => (
+      {error ? <Text>Could not load suggestions. {error.message}</Text> : null}
+      {data?.suggestions.map((suggestion) => (
         <SuggestionRow
-          key={suggestion.title}
-          {...suggestion}
-          onPress={() => selectDestination(suggestion.title)}
+          key={`${suggestion.type}-${suggestion.id || suggestion.title}`}
+          icon={suggestion.type === 'stay' ? 'bed-outline' : 'city-variant-outline'}
+          title={suggestion.title} subtitle={suggestion.subtitle}
+          onPress={() => { if (suggestion.type === 'stay' && suggestion.id) {
+            selectStay(suggestion.id); router.push({ pathname: '/hotel-details', params: { hotelId: suggestion.id } });
+          } else selectDestination(suggestion.title); }}
         />
       ))}
-      <PopularCities onSelect={selectDestination} />
+      <PopularCities cities={popular.data?.map((item) => item.city) || []} onSelect={selectDestination} />
     </ScrollView>
   );
 }

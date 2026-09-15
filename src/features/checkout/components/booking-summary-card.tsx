@@ -7,16 +7,17 @@ import { fontFamily } from '@/theme/typography';
 type BookingSummaryCardProps = {
   image: ImageSourcePropType;
   roomName: string;
+  hotelName: string;
   staySummary: string;
 };
 
-export function BookingSummaryCard({ image, roomName, staySummary }: BookingSummaryCardProps) {
+export function BookingSummaryCard({ image, roomName, hotelName, staySummary }: BookingSummaryCardProps) {
   return (
     <View style={styles.card}>
       <Image source={image} resizeMode="cover" style={styles.image} />
       <View style={styles.copy}>
         <Text style={styles.type}>HOTEL</Text>
-        <Text style={styles.hotelName}>OGB Hotel</Text>
+        <Text style={styles.hotelName}>{hotelName}</Text>
         <Text style={styles.roomName}>{roomName}</Text>
         <Text numberOfLines={1} style={styles.summary}>{staySummary}</Text>
       </View>

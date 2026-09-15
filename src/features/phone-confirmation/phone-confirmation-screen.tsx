@@ -1,20 +1,59 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
+import { staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
+import { useStaySearchStore } from '@/store/stay-search-store';
 import { fontFamily } from '@/theme/typography';
 
 export function PhoneConfirmationScreen() {
   const insets = useSafeAreaInsets();
   const { phone: phoneParam, roomId } = useLocalSearchParams<{ phone?: string; roomId?: string }>();
-  const initialPhone = typeof phoneParam === 'string' ? phoneParam : '0803 123 4567';
+  const storedPhone = useBookingStore((state) => state.phone);
+  const storedRoomId = useBookingStore((state) => state.roomId);
+  const selectedRoomId = roomId || storedRoomId;
+  const fullName = useBookingStore((state) => state.fullName);
+  const email = useBookingStore((state) => state.email);
+  const setBooking = useBookingStore((state) => state.setBooking);
+  const search = useStaySearchStore();
+  const { data: room } = useQuery({ queryKey: ['room', selectedRoomId],
+    queryFn: () => staysApi.room(selectedRoomId), enabled: !!selectedRoomId });
+  const initialPhone = typeof phoneParam === 'string' ? phoneParam : storedPhone;
   const [phone, setPhone] = useState(() => formatNationalNumber(initialPhone));
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const digits = phone.replace(/\D/g, '');
-  const canSubmit = digits.length === 10;
+  const canSubmit = digits.length === 10 && (!sent || /^\d{4,10}$/.test(code)) && !!room && !busy;
+
+  async function continueBooking() {
+    const number = `+234${digits}`;
+    setBusy(true); setError('');
+    try {
+      if (!sent) {
+        await staysApi.sendCode(number);
+        setSent(true);
+      } else if (room) {
+        const verified = await staysApi.verifyCode(number, code);
+        const created = await staysApi.createBooking({ roomId: room._id, roomName: room.name,
+          hotelName: room.hotelName, partnerId: room.partnerId, checkIn: search.checkIn,
+          checkOut: search.checkOut, rooms: search.rooms, adults: search.adults, children: search.children,
+          fullName, email, phone: number, phoneVerificationToken: verified.verificationToken });
+        if (!created.bookingToken) throw new Error('The booking did not return a guest access token.');
+        await setBooking(created.bookingId, created.bookingToken);
+        router.replace('/payment');
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not continue booking.');
+    } finally { setBusy(false); }
+  }
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -41,7 +80,7 @@ export function PhoneConfirmationScreen() {
             <TextInput
               accessibilityLabel="Phone number"
               value={phone}
-              onChangeText={(value) => setPhone(formatNationalNumber(value))}
+              onChangeText={(value) => { setPhone(formatNationalNumber(value)); setSent(false); setCode(''); }}
               autoComplete="tel-national"
               keyboardType="phone-pad"
               maxLength={12}
@@ -50,6 +89,13 @@ export function PhoneConfirmationScreen() {
             />
           </View>
         </View>
+        {sent ? <View style={styles.phoneGroup}>
+          <Text style={styles.label}>VERIFICATION CODE</Text>
+          <TextInput accessibilityLabel="Verification code" value={code} onChangeText={setCode}
+            keyboardType="number-pad" maxLength={10} style={styles.input} />
+          <Text>Enter the code sent to {`+234${digits}`}.</Text>
+        </View> : null}
+        {error ? <Text style={styles.safetyText}>{error}</Text> : null}
 
         <View style={styles.safetyNotice}>
           <Icon source="shield-check-outline" size={22} color={tokens.color.neutral[400]} />
@@ -64,8 +110,8 @@ export function PhoneConfirmationScreen() {
           style={styles.button}
           contentStyle={styles.buttonContent}
           labelStyle={styles.buttonLabel}
-          onPress={() => router.push({ pathname: '/payment', params: { roomId } })}>
-          Send verification code
+          onPress={() => void continueBooking()}>
+          {busy ? 'Please wait...' : sent ? 'Verify & continue' : 'Send verification code'}
         </Button>
       </View>
     </KeyboardAvoidingView>

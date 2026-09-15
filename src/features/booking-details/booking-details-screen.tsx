@@ -1,27 +1,37 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useQuery } from '@tanstack/react-query';
 import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from './components/booking-header';
 import { InfoRow } from './components/info-row';
-import { BOOKING_REFERENCE, formatMoney, getBookingAmounts } from './booking-summary';
+import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { getDateLabel, parseCalendarDate } from '@/features/date-picker/date-utils';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
 export function BookingDetailsScreen() {
-  const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const checkIn = parseCalendarDate(useStaySearchStore((state) => state.checkIn));
-  const checkOut = parseCalendarDate(useStaySearchStore((state) => state.checkOut));
-  const rooms = useStaySearchStore((state) => state.rooms);
-  const adults = useStaySearchStore((state) => state.adults);
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
-  const { paid } = getBookingAmounts(selectedRoom.price);
+  const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
+  const storedBookingId = useBookingStore((state) => state.bookingId);
+  const bookingId = bookingParam || storedBookingId;
+  const { data: booking, error } = useQuery({ queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
+  const { data: selectedRoom } = useQuery({ queryKey: ['room', booking?.itemId],
+    queryFn: () => staysApi.room(booking!.itemId), enabled: !!booking?.itemId });
+  const cancelQuote = useQuery({ queryKey: ['cancellation-quote', bookingId],
+    queryFn: () => staysApi.cancellationQuote(bookingId), enabled: !!bookingId });
+  const checkIn = parseCalendarDate(booking?.checkIn.slice(0, 10) || useStaySearchStore.getState().checkIn);
+  const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || useStaySearchStore.getState().checkOut);
+  const rooms = booking?.rooms || 1;
+  const adults = booking?.adults || 1;
+  const paid = booking ? bookingAmount(booking.totalPrice) : 0;
+  const isPaid = !!booking && ['Paid', 'Paid - Escrow Secured', 'Confirmed'].includes(booking.status);
 
-  const openDirections = () => void Linking.openURL('https://www.google.com/maps/search/?api=1&query=St+John+Street+Garki+Abuja');
+  const openDirections = () => { const address = booking?.deliveryAddress || selectedRoom?.hotelAddress;
+    if (address) void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`); };
 
   return (
     <View style={styles.screen}>
@@ -31,31 +41,33 @@ export function BookingDetailsScreen() {
         <View style={styles.escrowCard}>
           <Icon source="shield-check-outline" size={23} color={tokens.color.navy[700]} />
           <View style={styles.escrowCopy}>
-            <Text style={styles.escrowTitle}>{formatMoney(paid)} held in escrow</Text>
-            <Text style={styles.escrowBody}>Released to OGB Hotel after you check in on Sep 16. Cancel before Sep 14 for a 70% refund.</Text>
+            <Text style={styles.escrowTitle}>{isPaid ? `${money(paid)} held in escrow` : `Booking ${booking?.status || 'loading'}`}</Text>
+            <Text style={styles.escrowBody}>{isPaid ? `Released after check in. ${cancelQuote.data?.eligible ? `Cancel before ${new Date(cancelQuote.data.refundDeadline).toLocaleDateString('en-NG')} for a 70% refund.` : ''}` : 'Payment status will appear here.'}</Text>
           </View>
         </View>
 
         <View style={styles.hotelCard}>
-          <Image source={selectedRoom.image} style={styles.hotelImage} />
+          <Image source={imageSource(selectedRoom?.image)} style={styles.hotelImage} />
           <View style={styles.hotelCopy}>
-            <Text style={styles.hotelName}>OGB Hotel</Text>
-            <Text style={styles.hotelMeta}>{selectedRoom.name}</Text>
-            <Text style={styles.hotelMeta}>St John Street, Garki, Abuja</Text>
+            <Text style={styles.hotelName}>{selectedRoom?.hotelName || booking?.itemName || 'Stay'}</Text>
+            <Text style={styles.hotelMeta}>{selectedRoom?.name || ''}</Text>
+            <Text style={styles.hotelMeta}>{booking?.deliveryAddress || selectedRoom?.hotelAddress || ''}</Text>
           </View>
         </View>
 
         <Text style={styles.sectionTitle}>Booking details</Text>
         <View style={styles.detailsCard}>
-          <InfoRow label="Reference" value={BOOKING_REFERENCE} trailing={<Icon source="content-copy" size={17} color={tokens.color.neutral[600]} />} />
+          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} trailing={<Icon source="content-copy" size={17} color={tokens.color.neutral[600]} />} />
           <InfoRow label="Check in" value={`${getDateLabel(checkIn)} · from 2:00 pm`} />
           <InfoRow label="Check out" value={`${getDateLabel(checkOut)} · by 11:00 am`} />
           <InfoRow label="Guests" value={`${adults} ${adults === 1 ? 'adult' : 'adults'}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`} />
-          <InfoRow label="Paid" value={formatMoney(paid)} />
+          <InfoRow label={isPaid ? 'Paid' : 'Amount due'} value={money(paid)} />
         </View>
 
         <Button mode="outlined" textColor={tokens.color.neutral[900]} style={styles.directionsButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={openDirections}>Get directions</Button>
-        <Button mode="text" textColor={tokens.color.navy[700]} labelStyle={styles.cancelLabel} onPress={() => router.push({ pathname: '/cancel-booking', params: { roomId: selectedRoom.id } })}>Cancel booking</Button>
+        {cancelQuote.data?.eligible ? <Button mode="text" textColor={tokens.color.navy[700]} labelStyle={styles.cancelLabel}
+          onPress={() => router.push({ pathname: '/cancel-booking', params: { bookingId } })}>Cancel booking</Button> : null}
+        {error ? <Text>Could not load booking. {error.message}</Text> : null}
       </ScrollView>
     </View>
   );

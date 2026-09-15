@@ -7,6 +7,7 @@ export const hotelRooms: RoomOption[] = [
     description: 'King bed · Sleeps 2 · 28m²',
     price: 153_000,
     roomsLeft: 2,
+    refundable: true,
     image: require('@/assets/images/ogb-standard-suite.png'),
   },
   {
@@ -15,6 +16,7 @@ export const hotelRooms: RoomOption[] = [
     description: 'King bed · Sleeps 2 · 38m²\n· Balcony',
     price: 306_000,
     roomsLeft: 4,
+    refundable: true,
     image: require('@/assets/images/ogb-deluxe-suite.png'),
   },
 ];

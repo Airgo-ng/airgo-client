@@ -10,6 +10,7 @@ export type RoomOption = {
   description: string;
   price: number;
   roomsLeft: number;
+  refundable: boolean;
   image: ImageSourcePropType;
 };
 
@@ -27,6 +28,7 @@ export function RoomOptionCard({
   onSelect,
   price,
   roomsLeft,
+  refundable,
   selected,
 }: RoomOptionCardProps) {
   return (
@@ -50,7 +52,7 @@ export function RoomOptionCard({
       <View style={styles.roomFooter}>
         <View style={styles.refundable}>
           <Icon source="check-circle-outline" size={18} color="#13915F" />
-          <Text style={styles.refundableText}>70% refundable</Text>
+          <Text style={styles.refundableText}>{refundable ? '70% refundable' : 'Non-refundable'}</Text>
         </View>
         <Text style={styles.roomsLeft}>{roomsLeft} rooms left</Text>
       </View>

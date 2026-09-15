@@ -1,20 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InfoRow } from '@/features/booking-details/components/info-row';
-import { BOOKING_REFERENCE, formatMoney, getBookingAmounts } from '@/features/booking-details/booking-summary';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { money, staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
 export function BookingCancelledScreen() {
   const insets = useSafeAreaInsets();
-  const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
-  const { refund } = getBookingAmounts(selectedRoom.price);
+  const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
+  const storedBookingId = useBookingStore((state) => state.bookingId);
+  const bookingId = bookingParam || storedBookingId;
+  const { data: refund, error } = useQuery({ queryKey: ['refund-status', bookingId],
+    queryFn: () => staysApi.refundStatus(bookingId), enabled: !!bookingId, refetchInterval: 10000 });
 
   return (
     <View style={styles.screen}>
@@ -24,16 +27,18 @@ export function BookingCancelledScreen() {
           <Icon source="check-circle-outline" size={22} color="#168E61" />
         </View>
         <Text style={styles.title}>Booking cancelled</Text>
-        <Text style={styles.subtitle}>{formatMoney(refund)} is on its way back to your bank. You{`\n`}will get a message when it lands.</Text>
+        <Text style={styles.subtitle}>{refund?.refundStatus === 'processed' ? 'Your refund has been processed.' :
+          'Your refund request was submitted. Check its status here.'}</Text>
 
         <View style={styles.detailsCard}>
-          <InfoRow label="Reference" value={BOOKING_REFERENCE} />
-          <InfoRow label="Refund amount" value={formatMoney(refund)} />
-          <InfoRow label="Expected by" value="Fri, Sep 11" />
+          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} />
+          <InfoRow label="Refund amount" value={money(refund?.refundAmount || 0)} />
+          <InfoRow label="Status" value={refund?.refundStatus || 'Loading...'} />
         </View>
+        {error ? <Text>Could not load refund status. {error.message}</Text> : null}
 
         <Button mode="contained" buttonColor={tokens.color.amber[400]} textColor={tokens.color.neutral[900]} style={styles.primaryButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={() => router.replace('/')}>Find another stay</Button>
-        <Button mode="text" textColor={tokens.color.navy[700]} labelStyle={styles.backLabel} onPress={() => router.replace('/')}>Back to Activity</Button>
+        <Button mode="text" textColor={tokens.color.navy[700]} labelStyle={styles.backLabel} onPress={() => router.replace('/activity')}>Back to Activity</Button>
       </View>
     </View>
   );

@@ -11,7 +11,7 @@ The current implementation focuses on the stays flow. It includes:
 - Reusable, theme-driven UI components
 - Support for Android, iOS, and web from one TypeScript codebase
 
-The screens currently use local demonstration data. Connect the API client to the production AirGo backend before using the application in production.
+The stays screens now use the AirGo backend for discovery, availability, quotes, bookings, payments, and cancellations. Set `EXPO_PUBLIC_API_URL` to a reachable backend URL. Phone verification requires Twilio Verify credentials on the backend, and payments require a configured Paystack account and webhook. Flights, Send, and Car hire remain visual entry points.
 
 ## Technology
 
@@ -58,10 +58,32 @@ cp .env.example .env
 Update `.env` with the URL of the API you want the app to use:
 
 ```env
-EXPO_PUBLIC_API_URL=https://api.example.com
+EXPO_PUBLIC_API_URL=http://localhost:5000/api/
 ```
 
 Variables beginning with `EXPO_PUBLIC_` are included in the client bundle. Do not place secrets, private keys, or privileged credentials in them.
+
+Use `http://10.0.2.2:5000/api/` for the Android Emulator. For a physical device,
+replace `localhost` with your computer's LAN IP address and ensure both devices
+are on the same network. In development, the app also uses Expo's local host when
+the configured URL is `localhost`. Fully reload the app after changing `.env`.
+
+## API requests
+
+The stays screens use the typed API functions in `src/features/stays/stays-api.ts`.
+They use the shared request layer for the base URL, JSON, errors, and bearer tokens:
+
+```ts
+import { staysApi } from '@/features/stays/stays-api';
+
+const home = await staysApi.home();
+const results = await staysApi.search({
+  destination: 'Lagos', checkIn: '2026-10-01', checkOut: '2026-10-05', rooms: 1,
+});
+```
+
+The app provider supplies the latest guest booking token to protected requests.
+Each guest token grants access to its own booking.
 
 Install dependencies:
 

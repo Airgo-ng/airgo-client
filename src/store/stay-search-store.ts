@@ -14,8 +14,8 @@ type StaySearchState = {
 
 export const useStaySearchStore = create<StaySearchState>((set) => ({
   destination: '',
-  checkIn: '2026-09-16',
-  checkOut: '2026-09-25',
+  checkIn: futureDate(1),
+  checkOut: futureDate(4),
   rooms: 1,
   adults: 2,
   children: 0,
@@ -23,3 +23,9 @@ export const useStaySearchStore = create<StaySearchState>((set) => ({
   setDates: (checkIn, checkOut) => set({ checkIn, checkOut }),
   setGuests: (rooms, adults, children) => set({ rooms, adults, children }),
 }));
+
+function futureDate(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}

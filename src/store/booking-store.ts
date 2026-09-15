@@ -1,0 +1,35 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+type BookingState = {
+  hotelId: string; roomId: string; bookingId: string; bookingToken: string; paymentReference: string; paymentUrl: string;
+  fullName: string; email: string; phone: string;
+  selectStay: (hotelId: string, roomId?: string) => void;
+  setGuest: (fullName: string, email: string, phone: string) => void;
+  setBooking: (bookingId: string, bookingToken: string) => Promise<void>;
+  setPaymentReference: (reference: string, url: string) => void;
+};
+
+export const useBookingStore = create<BookingState>()(persist((set) => ({
+  hotelId: '', roomId: '', bookingId: '', bookingToken: '', paymentReference: '', paymentUrl: '',
+  fullName: '', email: '', phone: '',
+  selectStay: (hotelId, roomId = '') => set({ hotelId, roomId }),
+  setGuest: (fullName, email, phone) => set({ fullName, email, phone }),
+  setBooking: async (bookingId, bookingToken) => {
+    set({ bookingId, bookingToken, paymentReference: '', paymentUrl: '' });
+    if (Platform.OS === 'web') {
+      try { window.sessionStorage.setItem('airgo-booking-token', bookingToken); } catch { /* Memory fallback. */ }
+    } else {
+      try { await SecureStore.setItemAsync('airgo-booking-token', bookingToken); }
+      catch { /* The token remains available in memory for this session. */ }
+    }
+  },
+  setPaymentReference: (paymentReference, paymentUrl) => set({ paymentReference, paymentUrl }),
+}), {
+  name: 'airgo-booking', storage: createJSONStorage(() => AsyncStorage),
+  partialize: ({ hotelId, roomId, bookingId, paymentReference, paymentUrl }) =>
+    ({ hotelId, roomId, bookingId, paymentReference, paymentUrl }),
+}));

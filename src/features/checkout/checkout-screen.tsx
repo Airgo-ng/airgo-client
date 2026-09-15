@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookingSummaryCard } from '@/features/checkout/components/booking-summary-card';
 import { CheckoutTextField } from '@/features/checkout/components/checkout-text-field';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { imageSource, money, staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -18,18 +20,28 @@ const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 export function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const checkIn = parseCalendarDate(useStaySearchStore((state) => state.checkIn));
-  const checkOut = parseCalendarDate(useStaySearchStore((state) => state.checkOut));
+  const storedRoomId = useBookingStore((state) => state.roomId);
+  const setGuest = useBookingStore((state) => state.setGuest);
+  const selectedRoomId = roomId || storedRoomId;
+  const checkInValue = useStaySearchStore((state) => state.checkIn);
+  const checkOutValue = useStaySearchStore((state) => state.checkOut);
+  const roomsRequested = useStaySearchStore((state) => state.rooms);
+  const checkIn = parseCalendarDate(checkInValue);
+  const checkOut = parseCalendarDate(checkOutValue);
   const adults = useStaySearchStore((state) => state.adults);
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
+  const { data: selectedRoom } = useQuery({ queryKey: ['room', selectedRoomId],
+    queryFn: () => staysApi.room(selectedRoomId), enabled: !!selectedRoomId });
+  const { data: quote, isLoading, error } = useQuery({ queryKey: ['quote', selectedRoomId, checkInValue, checkOutValue, roomsRequested],
+    queryFn: () => staysApi.quote({ roomId: selectedRoomId, checkIn: checkInValue,
+      checkOut: checkOutValue, rooms: roomsRequested }), enabled: !!selectedRoomId });
   const nights = getNightCount(checkIn, checkOut);
-  const serviceFee = Math.round(selectedRoom.price * 0.015);
-  const total = selectedRoom.price + serviceFee;
+  const serviceFee = quote?.processingFee || 0;
+  const total = quote?.total || 0;
   const staySummary = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
-  const [fullName, setFullName] = useState('Sarah Adebayo');
-  const [phone, setPhone] = useState('0803 123 4567');
-  const [email, setEmail] = useState('sarah.a@email.com');
-  const canSubmit = Boolean(fullName.trim() && phone.trim() && email.trim());
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const canSubmit = Boolean(quote && selectedRoom && fullName.trim() && phone.trim() && email.trim());
 
   return (
     <View style={styles.screen}>
@@ -48,11 +60,12 @@ export function CheckoutScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={false}>
-          <BookingSummaryCard image={selectedRoom.image} roomName={selectedRoom.name} staySummary={staySummary} />
+          <BookingSummaryCard image={imageSource(selectedRoom?.image)} roomName={selectedRoom?.name || ''}
+            hotelName={selectedRoom?.hotelName || ''} staySummary={staySummary} />
 
           <View style={styles.escrowNotice}>
             <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
-            <Text style={styles.escrowText}>Your payment is held by Airgo. It&apos;s released to OGB Hotel only after you check in.</Text>
+            <Text style={styles.escrowText}>Your payment is held by Airgo until check in.</Text>
           </View>
 
           <View style={styles.section}>
@@ -92,15 +105,17 @@ export function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Price details</Text>
             <View style={styles.priceCard}>
-              <PriceRow label={`${selectedRoom.name} × ${nights} nights`} value={selectedRoom.price} />
+              <PriceRow label={`${selectedRoom?.name || 'Room'} × ${nights} nights × ${roomsRequested} rooms`} value={quote?.roomCost || 0} />
               <PriceRow label="Service fee" value={serviceFee} />
               <View style={styles.priceDivider} />
               <PriceRow label="Total" value={total} emphasized />
             </View>
             <View style={styles.refundable}>
               <Icon source="check-circle-outline" size={18} color="#13915F" />
-              <Text style={styles.refundableText}>70% refundable until Sep 13</Text>
+              <Text style={styles.refundableText}>{quote?.refundable ? `70% refundable until ${new Date(quote.refundDeadline).toLocaleDateString('en-NG')}` : 'Non-refundable'}</Text>
             </View>
+            {isLoading ? <Text>Calculating your total...</Text> : null}
+            {error ? <Text>Could not quote this stay. {error.message}</Text> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -108,7 +123,7 @@ export function CheckoutScreen() {
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.footerContent}>
           <View>
-            <Text style={styles.footerPrice}>₦{total.toLocaleString('en-NG')}</Text>
+            <Text style={styles.footerPrice}>{money(total)}</Text>
             <Text style={styles.footerCaption}>total due today</Text>
           </View>
           <Button
@@ -119,7 +134,8 @@ export function CheckoutScreen() {
             style={styles.payButton}
             contentStyle={styles.payButtonContent}
             labelStyle={styles.payButtonLabel}
-            onPress={() => router.push({ pathname: '/phone-confirmation', params: { phone, roomId: selectedRoom.id } })}>
+            onPress={() => { setGuest(fullName.trim(), email.trim(), phone.trim());
+              router.push({ pathname: '/phone-confirmation', params: { phone, roomId: selectedRoomId } }); }}>
             Confirm &amp; pay
           </Button>
         </View>

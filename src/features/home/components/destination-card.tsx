@@ -1,20 +1,22 @@
-import { type ImageSourcePropType, ImageBackground, StyleSheet, View } from 'react-native';
+import { type ImageSourcePropType, ImageBackground, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
-type DestinationCardProps = { image: ImageSourcePropType; name: string; price: string };
+type DestinationCardProps = { image: ImageSourcePropType; name: string; price: string; onPress?: () => void };
 
-export function DestinationCard({ image, name, price }: DestinationCardProps) {
+export function DestinationCard({ image, name, price, onPress }: DestinationCardProps) {
   return (
-    <ImageBackground source={image} style={styles.card} imageStyle={styles.image}>
+    <Pressable onPress={onPress} accessibilityRole="button">
+      <ImageBackground source={image} style={styles.card} imageStyle={styles.image}>
       <View style={styles.overlay} />
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.name}>{name}</Text>
         <Text numberOfLines={1} style={styles.price}>From {price}</Text>
       </View>
-    </ImageBackground>
+      </ImageBackground>
+    </Pressable>
   );
 }
 

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
@@ -11,12 +12,16 @@ const items = [
 ] as const;
 
 export function BottomNavigation() {
+  const pathname = usePathname();
   return (
     <View style={styles.navigation}>
       {items.map((item) => {
-        const active = item.label === 'Home';
+        const active = item.label === 'Activity' ? pathname === '/activity' :
+          item.label === 'Account' ? pathname === '/settings' : pathname === '/';
         return (
-          <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: active }} style={styles.item}>
+          <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: active }}
+            onPress={() => router.replace(item.label === 'Activity' ? '/activity' : item.label === 'Account' ? '/settings' : '/')}
+            style={styles.item}>
             <Icon source={item.icon} size={20} color={active ? tokens.color.navy[700] : tokens.color.neutral[400]} />
             <Text style={[styles.label, active && styles.activeLabel]}>{item.label}</Text>
           </Pressable>

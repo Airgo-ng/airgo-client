@@ -1,4 +1,4 @@
-import { type ImageSourcePropType, Image, StyleSheet, View } from 'react-native';
+import { type ImageSourcePropType, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
@@ -9,12 +9,13 @@ type PropertyCardProps = {
   name: string;
   location: string;
   price: string;
-  nights: string;
+  refundable: boolean;
+  onPress?: () => void;
 };
 
-export function PropertyCard({ image, name, location, price, nights }: PropertyCardProps) {
+export function PropertyCard({ image, name, location, price, refundable, onPress }: PropertyCardProps) {
   return (
-    <View style={styles.card}>
+    <Pressable onPress={onPress} style={styles.card} accessibilityRole="button">
       <View>
         <Image source={image} style={styles.image} resizeMode="cover" />
         <View style={styles.badge}>
@@ -27,10 +28,10 @@ export function PropertyCard({ image, name, location, price, nights }: PropertyC
         <Text numberOfLines={1} style={styles.name}>{name}</Text>
         <Text numberOfLines={1} style={styles.location}>{location}</Text>
         <Text style={styles.price}>{price}</Text>
-        <Text style={styles.nights}>total for {nights}</Text>
-        <Text style={styles.refund}>70% refundable</Text>
+        <Text style={styles.nights}>per night</Text>
+        <Text style={styles.refund}>{refundable ? '70% refundable' : 'Non-refundable'}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

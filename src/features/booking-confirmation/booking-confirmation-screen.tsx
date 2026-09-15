@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
@@ -6,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingDetailRow } from '@/features/booking-confirmation/components/booking-detail-row';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
-import { hotelRooms } from '@/features/hotel-details/hotel-data';
+import { bookingAmount, money, staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -15,13 +17,19 @@ const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 export function BookingConfirmationScreen() {
   const insets = useSafeAreaInsets();
-  const { roomId } = useLocalSearchParams<{ roomId?: string }>();
-  const checkIn = parseCalendarDate(useStaySearchStore((state) => state.checkIn));
-  const checkOut = parseCalendarDate(useStaySearchStore((state) => state.checkOut));
-  const adults = useStaySearchStore((state) => state.adults);
-  const selectedRoom = hotelRooms.find((room) => room.id === roomId) ?? hotelRooms[0];
+  const bookingId = useBookingStore((state) => state.bookingId);
+  const { data: booking, error } = useQuery({ queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
+  const { data: selectedRoom } = useQuery({ queryKey: ['room', booking?.itemId],
+    queryFn: () => staysApi.room(booking!.itemId), enabled: !!booking?.itemId });
+  const searchCheckIn = useStaySearchStore((state) => state.checkIn);
+  const searchCheckOut = useStaySearchStore((state) => state.checkOut);
+  const searchAdults = useStaySearchStore((state) => state.adults);
+  const checkIn = parseCalendarDate(booking?.checkIn.slice(0, 10) || searchCheckIn);
+  const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || searchCheckOut);
+  const adults = booking?.adults || searchAdults;
   const nights = getNightCount(checkIn, checkOut);
-  const amountPaid = selectedRoom.price + Math.round(selectedRoom.price * 0.015);
+  const amountPaid = booking ? bookingAmount(booking.totalPrice) : 0;
 
   return (
     <View style={styles.screen}>
@@ -32,25 +40,26 @@ export function BookingConfirmationScreen() {
         </View>
 
         <Text style={styles.title}>Booking confirmed</Text>
-        <Text style={styles.subtitle}>Your payment is held in escrow.{`\n`}OGB Hotel is expecting you on {shortMonths[checkIn.month]} {checkIn.day}.</Text>
+        <Text style={styles.subtitle}>Your payment is held in escrow.{`\n`}{selectedRoom?.hotelName || 'Your stay'} is expecting you on {shortMonths[checkIn.month]} {checkIn.day}.</Text>
 
         <View style={styles.detailsCard}>
-          <BookingDetailRow label="Booking reference" value="AGO-24681" />
-          <BookingDetailRow label="Hotel" value="OGB Hotel" />
-          <BookingDetailRow label="Room" value={selectedRoom.name} />
+          <BookingDetailRow label="Booking reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} />
+          <BookingDetailRow label="Hotel" value={selectedRoom?.hotelName || '—'} />
+          <BookingDetailRow label="Room" value={selectedRoom?.name || '—'} />
           <BookingDetailRow label="Dates" value={`${formatDateRange(checkIn, checkOut)}, ${nights} ${nights === 1 ? 'night' : 'nights'}`} />
           <BookingDetailRow label="Guests" value={`${adults} ${adults === 1 ? 'adult' : 'adults'}`} />
           <View style={styles.divider} />
           <View style={styles.amountRow}>
             <Text style={styles.amountLabel}>Amount paid</Text>
-            <Text style={styles.amountValue}>₦{amountPaid.toLocaleString('en-NG')}</Text>
+            <Text style={styles.amountValue}>{money(amountPaid)}</Text>
           </View>
         </View>
 
         <View style={styles.escrowNotice}>
           <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
-          <Text style={styles.escrowText}>Your money stays protected until check in. OGB Hotel is paid after you arrive.</Text>
+          <Text style={styles.escrowText}>Your money stays protected until check in. The property is paid after you arrive.</Text>
         </View>
+        {error ? <Text>Could not load booking. {error.message}</Text> : null}
 
         <Button
           mode="contained"
@@ -59,7 +68,7 @@ export function BookingConfirmationScreen() {
           style={styles.button}
           contentStyle={styles.buttonContent}
           labelStyle={styles.buttonLabel}
-          onPress={() => router.replace({ pathname: '/booking-details', params: { roomId: selectedRoom.id } })}>
+          onPress={() => router.replace({ pathname: '/booking-details', params: { bookingId } })}>
           View booking
         </Button>
       </View>

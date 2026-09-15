@@ -1,15 +1,30 @@
 import { ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { type PropsWithChildren, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { type PropsWithChildren, useEffect, useState } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
+import * as SecureStore from 'expo-secure-store';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppErrorBoundary } from '@/components/app-error-boundary';
+import { setAccessTokenProvider } from '@/lib/api-client';
+import { useBookingStore } from '@/store/booking-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { createNavigationTheme, darkTheme, lightTheme } from '@/theme/themes';
 
 export function AppProvider({ children }: PropsWithChildren) {
+  useEffect(() => {
+    setAccessTokenProvider(async () => {
+      const current = useBookingStore.getState().bookingToken;
+      if (current) return current;
+      if (Platform.OS === 'web') {
+        try { return window.sessionStorage.getItem('airgo-booking-token'); } catch { return null; }
+      }
+      try { return await SecureStore.getItemAsync('airgo-booking-token'); }
+      catch { return null; }
+    });
+    return () => setAccessTokenProvider(undefined);
+  }, []);
   const systemScheme = useColorScheme();
   const preference = usePreferencesStore((state) => state.theme);
   const isDark = preference === 'system' ? systemScheme === 'dark' : preference === 'dark';

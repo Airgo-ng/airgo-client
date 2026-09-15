@@ -4,11 +4,9 @@ import { Text } from 'react-native-paper';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
-const cities = ['Abuja', 'Lagos', 'Port Harcourt', 'Ibadan'];
+type PopularCitiesProps = { cities: string[]; onSelect: (city: string) => void };
 
-type PopularCitiesProps = { onSelect: (city: string) => void };
-
-export function PopularCities({ onSelect }: PopularCitiesProps) {
+export function PopularCities({ cities, onSelect }: PopularCitiesProps) {
   return (
     <View>
       <View style={styles.titleRow}><Text style={styles.title}>Popular cities</Text></View>

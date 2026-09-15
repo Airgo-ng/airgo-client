@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, type ListRenderItemInfo, Pressable, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,6 +19,12 @@ import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
+type CalendarMonthItem = { year: number; month: number };
+
+function monthKey({ year, month }: CalendarMonthItem) {
+  return `${year}-${month}`;
+}
+
 export function DatePickerScreen() {
   const insets = useSafeAreaInsets();
   const savedCheckIn = useStaySearchStore((state) => state.checkIn);
@@ -31,16 +37,16 @@ export function DatePickerScreen() {
     const initialDate = parseCalendarDate(savedCheckIn);
     return { year: initialDate.year, month: initialDate.month };
   });
-  const calendarMonths = Array.from({ length: 24 }, (_, index) => {
+  const calendarMonths = useMemo(() => Array.from({ length: 24 }, (_, index) => {
     const absoluteMonth = firstCalendarMonth.month + index;
     return {
       year: firstCalendarMonth.year + Math.floor(absoluteMonth / 12),
       month: absoluteMonth % 12,
     };
-  });
+  }), [firstCalendarMonth]);
   const nights = getNightCount(start, end);
 
-  function selectDate(date: CalendarDate) {
+  const selectDate = useCallback((date: CalendarDate) => {
     if (activeField === 'checkIn') {
       setStart(date);
       setEnd(null);
@@ -55,7 +61,18 @@ export function DatePickerScreen() {
     }
 
     setEnd(date);
-  }
+  }, [activeField, start]);
+
+  const renderMonth = useCallback(({ item, index }: ListRenderItemInfo<CalendarMonthItem>) => (
+    <CalendarMonth
+      year={item.year}
+      month={item.month}
+      start={start}
+      end={end}
+      onSelect={selectDate}
+      showWeekdays={index === 0}
+    />
+  ), [end, selectDate, start]);
 
   function confirmDates() {
     if (!end) return;
@@ -88,23 +105,19 @@ export function DatePickerScreen() {
           />
         </View>
         <View style={styles.divider} />
-        <ScrollView
+        <FlatList
           style={styles.calendarScroll}
           contentContainerStyle={styles.calendar}
+          data={calendarMonths}
+          renderItem={renderMonth}
+          keyExtractor={monthKey}
+          extraData={`${dateKey(start)}-${end ? dateKey(end) : 0}-${activeField}`}
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          windowSize={3}
           showsVerticalScrollIndicator={false}
-          bounces={false}>
-          {calendarMonths.map(({ month, year }, index) => (
-            <CalendarMonth
-              key={`${year}-${month}`}
-              year={year}
-              month={month}
-              start={start}
-              end={end}
-              onSelect={selectDate}
-              showWeekdays={index === 0}
-            />
-          ))}
-        </ScrollView>
+          bounces={false}
+        />
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <Text style={styles.nights}>{nights} {nights === 1 ? 'night' : 'nights'} selected</Text>
           <Button

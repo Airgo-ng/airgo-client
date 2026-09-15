@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
@@ -16,7 +17,7 @@ type CalendarMonthProps = {
   showWeekdays?: boolean;
 };
 
-export function CalendarMonth({
+export const CalendarMonth = memo(function CalendarMonth({
   end,
   month,
   onSelect,
@@ -27,10 +28,10 @@ export function CalendarMonth({
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
-  const cells = Array.from({ length: totalCells }, (_, index) => {
+  const cells = useMemo(() => Array.from({ length: totalCells }, (_, index) => {
     const day = index - firstDay + 1;
     return day > 0 && day <= daysInMonth ? day : null;
-  });
+  }), [daysInMonth, firstDay, totalCells]);
   const startKey = dateKey(start);
   const endKey = end ? dateKey(end) : startKey;
 
@@ -71,7 +72,7 @@ export function CalendarMonth({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   weekRow: { height: 40, flexDirection: 'row', alignItems: 'center' },
