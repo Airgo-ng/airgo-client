@@ -11,6 +11,7 @@ type BookingState = {
   setGuest: (fullName: string, email: string, phone: string) => void;
   setBooking: (bookingId: string, bookingToken: string) => Promise<void>;
   setPaymentReference: (reference: string, url: string) => void;
+  clearSession: () => Promise<void>;
 };
 
 export const useBookingStore = create<BookingState>()(persist((set) => ({
@@ -28,6 +29,15 @@ export const useBookingStore = create<BookingState>()(persist((set) => ({
     }
   },
   setPaymentReference: (paymentReference, paymentUrl) => set({ paymentReference, paymentUrl }),
+  clearSession: async () => {
+    set({ hotelId: '', roomId: '', bookingId: '', bookingToken: '', paymentReference: '', paymentUrl: '',
+      fullName: '', email: '', phone: '' });
+    if (Platform.OS === 'web') {
+      try { window.sessionStorage.removeItem('airgo-booking-token'); } catch { /* Already signed out in memory. */ }
+    } else {
+      try { await SecureStore.deleteItemAsync('airgo-booking-token'); } catch { /* Already signed out in memory. */ }
+    }
+  },
 }), {
   name: 'airgo-booking', storage: createJSONStorage(() => AsyncStorage),
   partialize: ({ hotelId, roomId, bookingId, paymentReference, paymentUrl }) =>

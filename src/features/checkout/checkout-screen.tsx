@@ -22,10 +22,12 @@ export function CheckoutScreen() {
   const { roomId } = useLocalSearchParams<{ roomId?: string }>();
   const storedRoomId = useBookingStore((state) => state.roomId);
   const setGuest = useBookingStore((state) => state.setGuest);
+  const setBooking = useBookingStore((state) => state.setBooking);
   const selectedRoomId = roomId || storedRoomId;
   const checkInValue = useStaySearchStore((state) => state.checkIn);
   const checkOutValue = useStaySearchStore((state) => state.checkOut);
   const roomsRequested = useStaySearchStore((state) => state.rooms);
+  const children = useStaySearchStore((state) => state.children);
   const checkIn = parseCalendarDate(checkInValue);
   const checkOut = parseCalendarDate(checkOutValue);
   const adults = useStaySearchStore((state) => state.adults);
@@ -41,7 +43,29 @@ export function CheckoutScreen() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const canSubmit = Boolean(quote && selectedRoom && fullName.trim() && phone.trim() && email.trim());
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const canSubmit = Boolean(quote && selectedRoom && fullName.trim() && phone.trim() && email.trim() && !submitting);
+
+  async function confirmAndPay() {
+    if (!selectedRoom || !canSubmit) return;
+    const guest = { fullName: fullName.trim(), email: email.trim(), phone: phone.trim() };
+    setSubmitting(true);
+    setSubmitError('');
+    setGuest(guest.fullName, guest.email, guest.phone);
+    try {
+      const created = await staysApi.createBooking({ roomId: selectedRoom._id, roomName: selectedRoom.name,
+        hotelName: selectedRoom.hotelName, partnerId: selectedRoom.partnerId, checkIn: checkInValue,
+        checkOut: checkOutValue, rooms: roomsRequested, adults, children, ...guest });
+      if (!created.bookingToken) throw new Error('The booking did not return a guest access token.');
+      await setBooking(created.bookingId, created.bookingToken);
+      router.replace('/payment');
+    } catch (caught) {
+      setSubmitError(caught instanceof Error ? caught.message : 'Could not create this booking.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <View style={styles.screen}>
@@ -116,6 +140,7 @@ export function CheckoutScreen() {
             </View>
             {isLoading ? <Text>Calculating your total...</Text> : null}
             {error ? <Text>Could not quote this stay. {error.message}</Text> : null}
+            {submitError ? <Text>{submitError}</Text> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -134,9 +159,8 @@ export function CheckoutScreen() {
             style={styles.payButton}
             contentStyle={styles.payButtonContent}
             labelStyle={styles.payButtonLabel}
-            onPress={() => { setGuest(fullName.trim(), email.trim(), phone.trim());
-              router.push({ pathname: '/phone-confirmation', params: { phone, roomId: selectedRoomId } }); }}>
-            Confirm &amp; pay
+            onPress={() => void confirmAndPay()}>
+            {submitting ? 'Creating booking...' : 'Confirm & pay'}
           </Button>
         </View>
       </View>

@@ -1,0 +1,142 @@
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Icon, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { BottomNavigation } from '@/features/home/components/bottom-navigation';
+import { staysApi } from '@/features/stays/stays-api';
+import { useBookingStore } from '@/store/booking-store';
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+
+type AccountRow = {
+  icon: string;
+  label: string;
+  detail?: string;
+  onPress?: () => void;
+};
+
+export function AccountScreen() {
+  const bookingId = useBookingStore((state) => state.bookingId);
+  const storedName = useBookingStore((state) => state.fullName);
+  const storedPhone = useBookingStore((state) => state.phone);
+  const clearSession = useBookingStore((state) => state.clearSession);
+  const { data: booking } = useQuery({
+    queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId),
+    enabled: !!bookingId,
+  });
+  const name = booking?.clientName || storedName || 'Sarah Adebayo';
+  const phone = formatPhone(booking?.clientPhone || storedPhone || '+2348031234567');
+  const settings = () => router.push('/settings');
+
+  const sections: { title: string; rows: AccountRow[] }[] = [
+    { title: 'Payments and escrow', rows: [
+      { icon: 'credit-card-outline', label: 'Payment methods', detail: '2 saved' },
+      { icon: 'shield-check-outline', label: 'Escrow protection' },
+      { icon: 'cash-refund', label: 'Refunds', onPress: () => router.push('/activity') },
+    ] },
+    { title: 'Preferences', rows: [
+      { icon: 'account-outline', label: 'Personal information', onPress: settings },
+      { icon: 'message-outline', label: 'Notifications', onPress: settings },
+    ] },
+    { title: 'Support', rows: [
+      { icon: 'phone-outline', label: 'Help centre', onPress: () => void Linking.openURL('https://airgo.ng') },
+      { icon: 'message-outline', label: 'Contact us', onPress: () => void Linking.openURL('mailto:support@airgo.ng') },
+    ] },
+  ];
+
+  async function signOut() {
+    await clearSession();
+    router.replace('/');
+  }
+
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+      <StatusBar style="dark" />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.profileHeader}>
+          <Text style={styles.title}>Account</Text>
+          <View style={styles.profileRow}>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
+            <View style={styles.profileCopy}>
+              <Text numberOfLines={1} style={styles.name}>{name}</Text>
+              <Text style={styles.phone}>{phone}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.body}>
+          {sections.map((section) => (
+            <View key={section.title} style={styles.section}>
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+              <View style={styles.group}>
+                {section.rows.map((row, index) => (
+                  <AccountMenuRow key={row.label} {...row} last={index === section.rows.length - 1} />
+                ))}
+              </View>
+            </View>
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.signOutButton}>
+            <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+      <BottomNavigation />
+    </SafeAreaView>
+  );
+}
+
+function AccountMenuRow({ detail, icon, label, last, onPress }: AccountRow & { last: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuRow,
+      !last && styles.menuRowBorder, pressed && styles.pressed]}>
+      <Icon source={icon} size={23} color={tokens.color.neutral[600]} />
+      <Text style={styles.menuLabel}>{label}</Text>
+      {detail ? <Text style={styles.menuDetail}>{detail}</Text> : null}
+      <Icon source="chevron-right" size={26} color={tokens.color.neutral[400]} />
+    </Pressable>
+  );
+}
+
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 13 && digits.startsWith('234')) {
+    return `+234 ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}`;
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return `+234 ${digits.slice(1, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+  }
+  return value;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+  scroll: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+  content: { flexGrow: 1 },
+  profileHeader: { paddingHorizontal: 16, paddingTop: 28, paddingBottom: 18,
+    borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200],
+    backgroundColor: tokens.color.neutral[0] },
+  title: { color: tokens.color.neutral[900], fontFamily: fontFamily.semibold, fontSize: 29, lineHeight: 38, letterSpacing: -0.6 },
+  profileRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  avatar: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26,
+    backgroundColor: tokens.color.navy[50] },
+  avatarText: { color: tokens.color.navy[700], fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 28 },
+  profileCopy: { flex: 1, gap: 2 },
+  name: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
+  phone: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  body: { flex: 1, paddingHorizontal: 16, paddingTop: 21, paddingBottom: 8, gap: 18,
+    backgroundColor: tokens.color.neutral[50] },
+  section: { gap: 8 },
+  sectionTitle: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  group: { overflow: 'hidden', borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[0] },
+  menuRow: { minHeight: 51, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
+  menuRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.color.neutral[200] },
+  menuLabel: { flex: 1, color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
+  menuDetail: { color: tokens.color.neutral[400], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  pressed: { backgroundColor: tokens.color.neutral[100] },
+  signOutButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  signOutText: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
+});

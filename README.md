@@ -11,7 +11,7 @@ The current implementation focuses on the stays flow. It includes:
 - Reusable, theme-driven UI components
 - Support for Android, iOS, and web from one TypeScript codebase
 
-The stays screens now use the AirGo backend for discovery, availability, quotes, bookings, payments, and cancellations. Set `EXPO_PUBLIC_API_URL` to a reachable backend URL. Phone verification requires Twilio Verify credentials on the backend, and payments require a configured Paystack account and webhook. Flights, Send, and Car hire remain visual entry points.
+The stays screens now use the AirGo backend for discovery, availability, quotes, bookings, payments, and cancellations. Set `EXPO_PUBLIC_API_URL` to a reachable backend URL. Phone verification is temporarily skipped in the checkout flow. Payments require a configured Paystack account and webhook. Flights, Send, and Car hire remain visual entry points.
 
 ## Technology
 

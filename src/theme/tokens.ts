@@ -12,6 +12,7 @@ export const tokens = {
       0: '#FFFFFF', 50: '#F6F8FB', 100: '#EFEEEB', 200: '#DCDCD6',
       400: '#8C8C86', 600: '#6E6E68', 900: '#1A1A18',
     },
+    success: { 50: '#E6F5EF', 600: '#138A5B' },
     danger: '#BA1A1A',
   },
   radius: { small: 8, medium: 12, large: 20, pill: 999 },

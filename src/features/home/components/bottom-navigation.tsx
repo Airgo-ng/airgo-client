@@ -7,7 +7,7 @@ import { fontFamily } from '@/theme/typography';
 
 const items = [
   { label: 'Home', icon: 'home-outline' },
-  { label: 'Activity', icon: 'calendar-blank-outline' },
+  { label: 'Activity', icon: 'briefcase-outline' },
   { label: 'Account', icon: 'account-outline' },
 ] as const;
 
@@ -17,12 +17,12 @@ export function BottomNavigation() {
     <View style={styles.navigation}>
       {items.map((item) => {
         const active = item.label === 'Activity' ? pathname === '/activity' :
-          item.label === 'Account' ? pathname === '/settings' : pathname === '/';
+          item.label === 'Account' ? pathname === '/account' || pathname === '/settings' : pathname === '/';
         return (
           <Pressable key={item.label} accessibilityRole="tab" accessibilityState={{ selected: active }}
-            onPress={() => router.replace(item.label === 'Activity' ? '/activity' : item.label === 'Account' ? '/settings' : '/')}
+            onPress={() => router.replace(item.label === 'Activity' ? '/activity' : item.label === 'Account' ? '/account' : '/')}
             style={styles.item}>
-            <Icon source={item.icon} size={20} color={active ? tokens.color.navy[700] : tokens.color.neutral[400]} />
+            <Icon source={item.icon} size={24} color={active ? tokens.color.navy[700] : tokens.color.neutral[400]} />
             <Text style={[styles.label, active && styles.activeLabel]}>{item.label}</Text>
           </Pressable>
         );
@@ -34,9 +34,9 @@ export function BottomNavigation() {
 const styles = StyleSheet.create({
   navigation: {
     width: '100%', height: 76, flexDirection: 'row', backgroundColor: tokens.color.neutral[0],
-    borderTopWidth: 1, borderTopColor: tokens.color.neutral[200], paddingTop: 10, paddingBottom: 22,
+    borderTopWidth: 1, borderTopColor: tokens.color.neutral[200], paddingTop: 8, paddingBottom: 12,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  label: { color: tokens.color.neutral[400], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
+  label: { color: tokens.color.neutral[400], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
   activeLabel: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
 });
