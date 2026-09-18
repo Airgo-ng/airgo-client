@@ -33,18 +33,29 @@ export default function RootLayout() {
   return (
     <AppProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack
+        screenOptions={{ headerShown: false, animation: "slide_from_right" }}
+      >
         <Stack.Screen name="index" />
         <Stack.Screen name="activity" />
         <Stack.Screen name="account" />
         <Stack.Screen name="destination-search" />
+        <Stack.Screen name="(auth)" />
         <Stack.Screen
           name="date-picker"
-          options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' }, presentation: 'transparentModal' }}
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
         />
         <Stack.Screen
           name="guests"
-          options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' }, presentation: 'transparentModal' }}
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
         />
         <Stack.Screen name="searching" />
         <Stack.Screen name="search-results" />
