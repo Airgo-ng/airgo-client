@@ -125,7 +125,7 @@ export default function CarHireBookingScreen() {
             onValueChange={setInterstate}
             trackColor={{
               false: tokens.color.neutral[200],
-              true: tokens.color.navy[200],
+              true: tokens.color.green[700],
             }}
             thumbColor={tokens.color.neutral[0]}
           />

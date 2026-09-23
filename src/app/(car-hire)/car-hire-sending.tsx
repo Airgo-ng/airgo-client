@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingHorizontal: 32,
-    paddingTop: "48%",
+    paddingTop: "30%",
   },
   avatar: {
     width: 144,
