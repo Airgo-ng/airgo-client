@@ -28,7 +28,7 @@ export default function CarHireBookedScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.successIcon}>
-          <Icon source="check" size={44} color={tokens.color.green[700]} />
+          <Icon source="check" size={22} color={tokens.color.green[700]} />
         </View>
         <Text style={styles.title}>Your car is booked</Text>
         <Text style={styles.subtitle}>
@@ -90,7 +90,7 @@ function ContactCard({
         onPress={() => Linking.openURL("tel:08000000000")}
         style={styles.call}
       >
-        <Icon source="phone-outline" size={30} color={tokens.color.navy[700]} />
+        <Icon source="phone-outline" size={15} color={tokens.color.navy[700]} />
       </Pressable>
     </View>
   );
@@ -105,8 +105,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   successIcon: {
-    width: 144,
-    height: 144,
+    width: 72,
+    height: 72,
     borderRadius: 72,
     backgroundColor: tokens.color.green[50],
     alignItems: "center",
@@ -115,74 +115,74 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fontFamily.bold,
-    fontSize: 42,
+    fontSize: 30,
     color: tokens.color.neutral[900],
     textAlign: "center",
   },
   subtitle: {
-    marginTop: 22,
+    marginTop: 10,
     fontFamily: fontFamily.regular,
-    fontSize: 24,
-    lineHeight: 34,
+    fontSize: 16,
+    lineHeight: 22,
     color: tokens.color.neutral[500],
     textAlign: "center",
   },
   summary: {
     width: "100%",
-    marginTop: 50,
-    padding: 24,
-    gap: 20,
+    marginTop: 25,
+    padding: 20,
+    gap: 10,
     borderRadius: 24,
     backgroundColor: tokens.color.neutral[0],
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
   label: {
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 15,
     color: tokens.color.neutral[500],
   },
   value: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   contactTitle: {
     alignSelf: "flex-start",
-    marginTop: 34,
-    marginBottom: 20,
+    marginTop: 17,
+    marginBottom: 10,
     fontFamily: fontFamily.bold,
-    fontSize: 34,
+    fontSize: 20,
     color: tokens.color.neutral[900],
   },
   contact: {
     width: "100%",
-    minHeight: 128,
+    minHeight: 64,
     marginBottom: 16,
-    padding: 24,
+    padding: 12,
     borderRadius: 24,
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    gap: 0,
+    gap: 5,
   },
-  avatar: { width: 80, height: 80, borderRadius: 40 },
+  avatar: { width: 40, height: 40, borderRadius: 40 },
   contactCopy: { flex: 1, marginLeft: 0 },
   role: {
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 13,
     color: tokens.color.neutral[500],
   },
   name: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   call: {
-    width: 64,
-    height: 64,
+    width: 32,
+    height: 32,
     borderRadius: 32,
     backgroundColor: tokens.color.navy[50],
     alignItems: "center",
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   footer: { padding: 32, backgroundColor: tokens.color.neutral[50] },
   button: {
-    height: 88,
+    height: 50,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontFamily: fontFamily.medium,
-    fontSize: 26,
+    fontSize: 18,
     color: tokens.color.neutral[900],
   },
 });

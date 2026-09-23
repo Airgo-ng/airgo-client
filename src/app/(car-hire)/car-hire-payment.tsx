@@ -22,7 +22,7 @@ export default function CarHirePaymentScreen() {
         >
           <Icon
             source="arrow-left"
-            size={32}
+            size={29}
             color={tokens.color.neutral[900]}
           />
         </Pressable>
@@ -60,14 +60,14 @@ export default function CarHirePaymentScreen() {
           selected
         />
         <PaymentOption
-          icon="card-outline"
+          icon="CreditCard"
           title="Debit card"
           subtitle="Visa ending 4417"
         />
         <View style={styles.escrow}>
           <Icon
             source="shield-check-outline"
-            size={28}
+            size={19}
             color={tokens.color.neutral[500]}
           />
           <Text style={styles.escrowText}>
@@ -115,7 +115,7 @@ function PaymentOption({
     >
       <Icon
         source={icon}
-        size={32}
+        size={19}
         color={selected ? tokens.color.navy[700] : tokens.color.neutral[500]}
       />
       <View style={styles.paymentCopy}>
@@ -132,7 +132,7 @@ function PaymentOption({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
   header: {
-    height: 96,
+    height: 70,
     paddingHorizontal: 32,
     flexDirection: "row",
     alignItems: "center",
@@ -143,88 +143,88 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontFamily: fontFamily.medium,
-    fontSize: 30,
+    fontSize: 20,
     color: tokens.color.neutral[900],
   },
   content: { padding: 32, paddingBottom: 36 },
-  carImage: { width: "100%", height: 280, borderRadius: 24 },
+  carImage: { width: "100%", height: 140, borderRadius: 12 },
   sectionTitle: {
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: 9,
+    marginBottom: 10,
     fontFamily: fontFamily.bold,
-    fontSize: 34,
+    fontSize: 20,
     color: tokens.color.neutral[900],
   },
   card: {
     backgroundColor: tokens.color.neutral[0],
     borderRadius: 24,
-    padding: 24,
-    gap: 20,
+    padding: 20,
+    gap: 10,
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
   label: {
     fontFamily: fontFamily.regular,
-    fontSize: 22,
+    fontSize: 15,
     color: tokens.color.neutral[500],
   },
   value: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   totalCard: {
     borderRadius: 24,
     backgroundColor: tokens.color.navy[700],
     alignItems: "center",
-    paddingVertical: 32,
+    paddingVertical: 20,
   },
   total: {
     fontFamily: fontFamily.bold,
-    fontSize: 60,
+    fontSize: 27,
     color: tokens.color.neutral[0],
   },
   totalCaption: {
-    marginTop: 14,
+    marginTop: 9,
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 13,
     color: tokens.color.neutral[0],
   },
   payment: {
-    minHeight: 128,
-    marginBottom: 16,
-    padding: 24,
+    minHeight: 92,
+    marginBottom: 8,
+    padding: 20,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: tokens.color.neutral[200],
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    gap: 20,
+    gap: 10,
   },
   selected: {
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: tokens.color.navy[700],
     backgroundColor: tokens.color.navy[50],
   },
   paymentCopy: { flex: 1 },
   paymentTitle: {
     fontFamily: fontFamily.medium,
-    fontSize: 25,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   paymentSubtitle: {
-    marginTop: 8,
+    marginTop: 4,
     fontFamily: fontFamily.regular,
-    fontSize: 19,
+    fontSize: 13,
     color: tokens.color.neutral[500],
   },
   radio: {
-    width: 44,
-    height: 44,
+    width: 22,
+    height: 22,
     borderRadius: 22,
-    borderWidth: 3,
+    borderWidth: 5,
     borderColor: tokens.color.neutral[300],
     alignItems: "center",
     justifyContent: "center",
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   escrowText: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 13,
     color: tokens.color.neutral[500],
   },
   footer: {
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     borderTopColor: tokens.color.neutral[200],
   },
   payButton: {
-    height: 88,
+    height: 44,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   payText: {
     fontFamily: fontFamily.medium,
-    fontSize: 27,
+    fontSize: 18,
     color: tokens.color.neutral[900],
   },
 });
