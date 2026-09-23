@@ -7,12 +7,13 @@ import { fontFamily } from '@/theme/typography';
 
 type SearchHeaderProps = {
   query: string;
+  placeholder?: string;
   onBack: () => void;
   onChangeQuery: (query: string) => void;
   onSubmit: () => void;
 };
 
-export function SearchHeader({ onBack, onChangeQuery, onSubmit, query }: SearchHeaderProps) {
+export function SearchHeader({ onBack, onChangeQuery, onSubmit, placeholder, query }: SearchHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,6 +26,8 @@ export function SearchHeader({ onBack, onChangeQuery, onSubmit, query }: SearchH
           <Icon source="magnify" size={24} color={tokens.color.neutral[600]} />
           <TextInput
             value={query}
+            placeholder={placeholder}
+            placeholderTextColor={tokens.color.neutral[400]}
             onChangeText={onChangeQuery}
             onSubmitEditing={onSubmit}
             accessibilityLabel="Search destination"

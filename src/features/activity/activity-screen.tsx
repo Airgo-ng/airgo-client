@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { type Booking, bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
+import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
@@ -19,6 +20,11 @@ const filters: ActivityFilter[] = ['All', 'Stays', 'Rides'];
 
 export function ActivityScreen() {
   const bookingId = useBookingStore((state) => state.bookingId);
+  const rideCompleted = useRideStore((state) => state.completed);
+  const ridePickup = useRideStore((state) => state.pickup);
+  const rideDropoff = useRideStore((state) => state.dropoff) || 'Jabi Motor Park';
+  const rideDriver = useRideStore((state) => state.selectedDriver);
+  const rideFare = useRideStore((state) => state.agreedFare);
   const [tab, setTab] = useState<TimeTab>('Upcoming');
   const [filter, setFilter] = useState<ActivityFilter>('All');
   const { data: booking, isLoading, error } = useQuery({
@@ -34,6 +40,8 @@ export function ActivityScreen() {
       (filter === 'Rides' && booking.itemType === 'car');
     return matchesType && (tab === 'Past') === isPastBooking(booking) ? booking : null;
   }, [booking, filter, tab]);
+  const showRide = rideCompleted && filter !== 'Stays';
+  const hasActivity = showRide || Boolean(visibleBooking);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
@@ -61,8 +69,9 @@ export function ActivityScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isLoading ? <Text style={styles.message}>Loading your activity...</Text> : null}
         {error ? <Text style={styles.message}>Could not load activity. {error.message}</Text> : null}
-        {!bookingId ? <EmptyActivity tab={tab} filter={filter} /> : null}
-        {booking && !visibleBooking ? <EmptyActivity tab={tab} filter={filter} /> : null}
+        {showRide ? <RideActivityCard pickup={ridePickup} dropoff={rideDropoff}
+          driverName={rideDriver.name} car={rideDriver.car} fare={rideFare} /> : null}
+        {!isLoading && !hasActivity ? <EmptyActivity tab={tab} filter={filter} /> : null}
         {visibleBooking ? (
           <ActivityCard booking={visibleBooking} image={room?.image} roomName={room?.name}
             hotelName={room?.hotelName} />
@@ -70,6 +79,32 @@ export function ActivityScreen() {
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
+  );
+}
+
+function RideActivityCard({ car, driverName, dropoff, fare, pickup }: {
+  car: string; driverName: string; dropoff: string; fare: number; pickup: string;
+}) {
+  const shortPickup = pickup.replace(/,\s*Abuja$/i, '');
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/trip-details')}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.cardMain}>
+        <View style={styles.rideIcon}><Icon source="bus" size={25} color={tokens.color.navy[700]} /></View>
+        <View style={styles.cardCopy}>
+          <View style={[styles.badge, { backgroundColor: tokens.color.success[50] }]}>
+            <Text style={[styles.badgeText, { color: tokens.color.success[600] }]}>COMPLETED</Text>
+          </View>
+          <Text numberOfLines={1} style={styles.cardTitle}>{shortPickup} → {dropoff}</Text>
+          <Text numberOfLines={1} style={styles.cardMeta}>{driverName} · {car}</Text>
+          <Text style={styles.cardMeta}>Sep 8 · 11:26 am</Text>
+        </View>
+      </View>
+      <View style={styles.cardFooter}>
+        <Text style={styles.reference}>Trip AGR-8842</Text>
+        <Text style={styles.amount}>{money(fare)}</Text>
+      </View>
+    </Pressable>
   );
 }
 

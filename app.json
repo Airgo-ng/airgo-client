@@ -37,7 +37,13 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow AirGo to use your location for pickup."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

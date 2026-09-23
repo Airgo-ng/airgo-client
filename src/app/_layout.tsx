@@ -41,6 +41,81 @@ export default function RootLayout() {
         <Stack.Screen name="account" />
         <Stack.Screen name="destination-search" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="ride-destination-search" />
+        <Stack.Screen name="choose-car" />
+        <Stack.Screen name="finding-drivers" options={{ animation: "fade" }} />
+        <Stack.Screen name="driver-bids" options={{ animation: "fade" }} />
+        <Stack.Screen name="no-drivers" options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="confirm-ride"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="send-price"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="waiting-driver"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="counter-offer"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="offer-declined"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen name="driver-on-way" options={{ animation: "fade" }} />
+        <Stack.Screen name="on-trip" options={{ animation: "fade" }} />
+        <Stack.Screen name="ride-safety" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="ride-cancelled" options={{ animation: "fade" }} />
+        <Stack.Screen name="ride-complete" options={{ animation: "fade" }} />
+        <Stack.Screen name="trip-details" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen
+          name="cancel-ride"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="share-trip"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="ride-payment"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
         <Stack.Screen
           name="date-picker"
           options={{
