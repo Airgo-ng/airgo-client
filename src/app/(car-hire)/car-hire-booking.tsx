@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
+  Modal,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -19,6 +20,10 @@ export default function CarHireBookingScreen() {
   const [duration, setDuration] = useState<"hour" | "day">("day");
   const [days, setDays] = useState(1);
   const [interstate, setInterstate] = useState(false);
+  const [stops, setStops] = useState<string[]>([]);
+  const [pickupDate, setPickupDate] = useState("");
+  const [pickupTime, setPickupTime] = useState("");
+  const [picker, setPicker] = useState<"date" | "time" | null>(null);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -47,7 +52,18 @@ export default function CarHireBookingScreen() {
         <Input icon="crosshairs-gps" placeholder="e.g. Wuse 2, Abuja" />
         <FieldLabel label="DESTINATION" />
         <Input icon="map-marker-outline" placeholder="e.g. Kaduna" />
-        <Pressable style={styles.addStop} accessibilityRole="button">
+        {stops.map((_, index) => (
+          <Input
+            key={index}
+            icon="map-marker-outline"
+            placeholder={`Stop ${index + 1}`}
+          />
+        ))}
+        <Pressable
+          style={styles.addStop}
+          accessibilityRole="button"
+          onPress={() => setStops((current) => [...current, ""])}
+        >
           <View style={styles.plus}>
             <Icon source="plus" size={20} color={tokens.color.neutral[500]} />
           </View>
@@ -58,11 +74,23 @@ export default function CarHireBookingScreen() {
         <View style={styles.twoColumns}>
           <View style={styles.column}>
             <FieldLabel label="PICKUP DATE" />
-            <Input icon="calendar-blank-outline" placeholder="Select date" />
+            <Pressable onPress={() => setPicker("date")}>
+              <Input
+                icon="calendar-blank-outline"
+                placeholder={pickupDate || "Select date"}
+                editable={false}
+              />
+            </Pressable>
           </View>
           <View style={styles.column}>
             <FieldLabel label="PICKUP TIME" />
-            <Input icon="clock-outline" placeholder="Select time" />
+            <Pressable onPress={() => setPicker("time")}>
+              <Input
+                icon="clock-outline"
+                placeholder={pickupTime || "Select time"}
+                editable={false}
+              />
+            </Pressable>
           </View>
         </View>
         <FieldLabel label="DURATION TYPE" />
@@ -137,6 +165,40 @@ export default function CarHireBookingScreen() {
           keyboardType="number-pad"
         />
       </ScrollView>
+      <Modal
+        visible={picker !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPicker(null)}
+      >
+        <Pressable
+          style={styles.pickerBackdrop}
+          onPress={() => setPicker(null)}
+        >
+          <View style={styles.pickerCard}>
+            <Text style={styles.pickerTitle}>
+              {picker === "date" ? "Select pickup date" : "Select pickup time"}
+            </Text>
+            {(picker === "date"
+              ? ["Fri, 19 Sep 2026", "Sat, 20 Sep 2026", "Sun, 21 Sep 2026"]
+              : ["8:00 AM", "10:00 AM", "12:00 PM", "3:00 PM"]
+            ).map((option) => (
+              <Pressable
+                key={option}
+                style={styles.pickerOption}
+                onPress={() => {
+                  picker === "date"
+                    ? setPickupDate(option)
+                    : setPickupTime(option);
+                  setPicker(null);
+                }}
+              >
+                <Text style={styles.pickerOptionText}>{option}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
@@ -157,10 +219,12 @@ function Input({
   icon,
   placeholder,
   keyboardType,
+  editable = true,
 }: {
   icon: string;
   placeholder: string;
   keyboardType?: "number-pad";
+  editable?: boolean;
 }) {
   return (
     <View style={styles.input}>
@@ -170,6 +234,7 @@ function Input({
         placeholderTextColor={tokens.color.neutral[400]}
         style={styles.inputText}
         keyboardType={keyboardType}
+        editable={editable}
       />
     </View>
   );
@@ -338,6 +403,33 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 3,
+  },
+  pickerBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    padding: 28,
+  },
+  pickerCard: {
+    backgroundColor: tokens.color.neutral[0],
+    borderRadius: 24,
+    padding: 24,
+  },
+  pickerTitle: {
+    fontFamily: fontFamily.bold,
+    fontSize: 20,
+    color: tokens.color.neutral[900],
+    marginBottom: 12,
+  },
+  pickerOption: {
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: tokens.color.neutral[200],
+  },
+  pickerOptionText: {
+    fontFamily: fontFamily.regular,
+    fontSize: 17,
+    color: tokens.color.neutral[900],
   },
   footer: {
     padding: 32,

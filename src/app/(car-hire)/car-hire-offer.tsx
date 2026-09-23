@@ -1,17 +1,19 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
 import {
   Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
-import { useState } from "react";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
 
@@ -42,7 +44,7 @@ export default function CarHireOfferScreen() {
             color={tokens.color.neutral[900]}
           />
         </Pressable>
-        <Text style={styles.headerTitle}>Owner&apos;s offer</Text>
+        <Text style={styles.headerTitle}>Owner's offer</Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -63,7 +65,7 @@ export default function CarHireOfferScreen() {
           </View>
         </View>
         <View style={styles.priceBlock}>
-          <Text style={styles.priceLabel}>Victor&apos;s price for 3 days</Text>
+          <Text style={styles.priceLabel}>Victor's price for 3 days</Text>
           <Text style={styles.price}>₦270,000</Text>
           <Text style={styles.savings}>₦15,000 less than your estimate</Text>
         </View>
@@ -93,7 +95,11 @@ export default function CarHireOfferScreen() {
             the hire starts.
           </Text>
         </View>
-        <Pressable accessibilityRole="button" style={styles.editButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/car-hire-booking")}
+          style={styles.editButton}
+        >
           <Text style={styles.editText}>Edit hours or days</Text>
         </Pressable>
       </ScrollView>
@@ -112,15 +118,22 @@ export default function CarHireOfferScreen() {
         >
           <Text style={styles.secondaryText}>Counter</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={styles.secondary}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.replace("/")}
+          style={styles.secondary}
+        >
           <Text style={styles.secondaryText}>Decline</Text>
         </Pressable>
       </View>
-      {acceptVisible ? (
+      <Modal
+        visible={acceptVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAcceptVisible(false)}
+      >
         <View style={styles.modalLayer}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close acceptance response"
             style={styles.modalBackdrop}
             onPress={() => setAcceptVisible(false)}
           />
@@ -151,7 +164,7 @@ export default function CarHireOfferScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setAcceptVisible(false)}
+              onPress={() => router.replace("/")}
               style={styles.declineLink}
             >
               <Text style={styles.declineLinkText}>
@@ -160,16 +173,22 @@ export default function CarHireOfferScreen() {
             </Pressable>
           </View>
         </View>
-      ) : null}
-      {counterVisible ? (
+      </Modal>
+      <Modal
+        visible={counterVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCounterVisible(false)}
+      >
         <View style={styles.modalLayer}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close counter offer"
             style={styles.modalBackdrop}
             onPress={() => setCounterVisible(false)}
           />
-          <View style={styles.sheet}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.sheet}
+          >
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>Send your price</Text>
             <View style={styles.sheetOwner}>
@@ -190,18 +209,26 @@ export default function CarHireOfferScreen() {
               onChangeText={(value) => setOffer(value.replace(/[^0-9,]/g, ""))}
               keyboardType="number-pad"
               style={styles.offerInput}
+              autoFocus
             />
             <Text style={styles.helper}>
               Victor can accept, decline, or send another price
             </Text>
-            <Pressable accessibilityRole="button" style={styles.sendOffer}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setCounterVisible(false);
+                router.push("/car-hire-sending");
+              }}
+              style={styles.sendOffer}
+            >
               <Text style={styles.sendOfferText}>
                 Send ₦{offer || "0"} offer
               </Text>
             </Pressable>
-          </View>
+          </KeyboardAvoidingView>
         </View>
-      ) : null}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -317,35 +344,34 @@ const styles = StyleSheet.create({
     color: tokens.color.neutral[900],
   },
   escrowNotice: {
-    marginTop: 20,
-    borderRadius: 22,
+    marginTop: 18,
+    borderRadius: 18,
     backgroundColor: tokens.color.navy[50],
-    padding: 15,
+    padding: 16,
     flexDirection: "row",
     gap: 12,
-    alignItems: "center",
   },
   escrowText: {
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[600],
+    color: tokens.color.neutral[500],
   },
-  editButton: { alignItems: "center", padding: 16 },
+  editButton: { alignItems: "center", paddingVertical: 18 },
   editText: {
-    color: tokens.color.navy[700],
     fontFamily: fontFamily.regular,
-    fontSize: 15,
+    fontSize: 16,
+    color: tokens.color.navy[700],
   },
   actions: {
-    padding: 20,
-    gap: 10,
+    padding: 28,
+    gap: 16,
     backgroundColor: tokens.color.neutral[0],
     borderTopWidth: 1,
     borderTopColor: tokens.color.neutral[200],
   },
   accept: {
-    height: 50,
+    height: 76,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -353,11 +379,11 @@ const styles = StyleSheet.create({
   },
   acceptText: {
     fontFamily: fontFamily.medium,
-    fontSize: 15,
+    fontSize: 23,
     color: tokens.color.neutral[900],
   },
   secondary: {
-    height: 50,
+    height: 70,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: tokens.color.neutral[200],
@@ -366,13 +392,13 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontFamily: fontFamily.medium,
-    fontSize: 15,
+    fontSize: 22,
     color: tokens.color.neutral[900],
   },
-  modalLayer: { ...StyleSheet.absoluteFill, justifyContent: "flex-end" },
+  modalLayer: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(10, 10, 16, 0.94)",
+    backgroundColor: "rgba(10,10,16,0.94)",
   },
   sheet: {
     backgroundColor: tokens.color.neutral[0],
@@ -387,63 +413,69 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 8,
     backgroundColor: tokens.color.neutral[300],
-    marginBottom: 20,
+    marginBottom: 28,
   },
   sheetTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 20,
+    fontSize: 30,
     color: tokens.color.neutral[900],
-    marginBottom: 20,
+    marginBottom: 24,
   },
   sheetOwner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    marginBottom: 20,
+    marginBottom: 28,
   },
-  sheetAvatar: { width: 44, height: 44, borderRadius: 41 },
+  sheetAvatar: { width: 78, height: 78, borderRadius: 39 },
   sheetOwnerName: {
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 22,
     color: tokens.color.neutral[900],
-  },
-  sheetTrip: {
-    marginTop: 8,
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    color: tokens.color.neutral[600],
   },
   requestedLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 15,
+    fontSize: 18,
     color: tokens.color.neutral[500],
-    marginBottom: 8,
+    marginBottom: 6,
   },
   requestedPrice: {
     fontFamily: fontFamily.bold,
-    fontSize: 20,
+    fontSize: 38,
     color: tokens.color.neutral[900],
-    marginBottom: 20,
+    marginBottom: 26,
+  },
+  counterSummary: {
+    fontFamily: fontFamily.regular,
+    fontSize: 20,
+    color: tokens.color.neutral[500],
+    marginBottom: 6,
+  },
+  middleMessage: {
+    fontFamily: fontFamily.regular,
+    fontSize: 17,
+    color: tokens.color.neutral[600],
+    marginBottom: 26,
   },
   offerInput: {
-    height: 57,
+    height: 96,
     borderWidth: 3,
     borderColor: tokens.color.navy[700],
     borderRadius: 16,
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
     fontFamily: fontFamily.bold,
-    fontSize: 15,
+    fontSize: 34,
     color: tokens.color.neutral[900],
-    marginBottom: 28,
+    marginBottom: 22,
   },
   helper: {
     fontFamily: fontFamily.regular,
-    fontSize: 15,
+    fontSize: 17,
     color: tokens.color.neutral[500],
-    marginBottom: 30,
+    marginBottom: 26,
   },
   sendOffer: {
-    height: 52,
+    height: 78,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -451,25 +483,19 @@ const styles = StyleSheet.create({
   },
   sendOfferText: {
     fontFamily: fontFamily.medium,
-    fontSize: 15,
+    fontSize: 23,
     color: tokens.color.neutral[900],
   },
-  counterSummary: {
+  declineLink: { alignItems: "center", paddingTop: 24 },
+  declineLinkText: {
     fontFamily: fontFamily.regular,
-    fontSize: 15,
-    color: tokens.color.neutral[500],
-    marginBottom: 8,
+    fontSize: 22,
+    color: tokens.color.navy[700],
   },
-  middleMessage: {
+  sheetTrip: {
+    marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 14,
     color: tokens.color.neutral[600],
-    marginBottom: 20,
-  },
-  declineLink: { alignItems: "center", paddingTop: 28 },
-  declineLinkText: {
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-    color: tokens.color.navy[700],
   },
 });

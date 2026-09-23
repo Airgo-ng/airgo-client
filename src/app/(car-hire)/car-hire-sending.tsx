@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import { tokens } from "@/theme/tokens";
@@ -12,7 +12,14 @@ const victorAvatar =
   "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-gbb8DGzLAaAHiblfXflPqzarfWm03C.png";
 
 export default function CarHireSendingScreen() {
+  const progress = new Animated.Value(0.38);
+
   useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 2200,
+      useNativeDriver: false,
+    }).start();
     const timer = setTimeout(() => router.replace("/car-hire-offer"), 2200);
     return () => clearTimeout(timer);
   }, []);
@@ -35,7 +42,17 @@ export default function CarHireSendingScreen() {
           style={styles.progressTrack}
           accessibilityLabel="Request progress"
         >
-          <View style={styles.progress} />
+          <Animated.View
+            style={[
+              styles.progress,
+              {
+                width: progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ["0%", "100%"],
+                }),
+              },
+            ]}
+          />
         </View>
       </View>
     </View>
