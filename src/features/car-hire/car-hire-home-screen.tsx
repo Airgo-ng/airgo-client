@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -51,6 +52,9 @@ const cars: Car[] = [
 ];
 
 export function CarHireHomeScreen() {
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const visibleCars = selectedCategory === "All" ? cars : cars.filter((car) => car.category === selectedCategory);
+
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
@@ -70,15 +74,16 @@ export function CarHireHomeScreen() {
             {categories.map((category, index) => (
               <Pressable
                 key={category}
+                onPress={() => setSelectedCategory(category)}
                 style={[
                   styles.category,
-                  index === 0 && styles.selectedCategory,
+                  selectedCategory === category && styles.selectedCategory,
                 ]}
               >
                 <Text
                   style={[
                     styles.categoryLabel,
-                    index === 0 && styles.selectedCategoryLabel,
+                    selectedCategory === category && styles.selectedCategoryLabel,
                   ]}
                 >
                   {category}
@@ -87,7 +92,7 @@ export function CarHireHomeScreen() {
             ))}
           </ScrollView>
           <View style={styles.list}>
-            {cars.map((car) => (
+            {visibleCars.map((car) => (
               <CarCard key={car.name} car={car} />
             ))}
           </View>
