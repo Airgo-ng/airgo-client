@@ -27,7 +27,7 @@ export default function CarHireBookingDetailScreen() {
         >
           <Icon
             source="arrow-left"
-            size={32}
+            size={29}
             color={tokens.color.neutral[900]}
           />
         </Pressable>

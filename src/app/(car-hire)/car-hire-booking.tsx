@@ -32,7 +32,7 @@ export default function CarHireBookingScreen() {
         >
           <Icon
             source="arrow-left"
-            size={32}
+            size={29}
             color={tokens.color.neutral[900]}
           />
         </Pressable>
@@ -49,7 +49,7 @@ export default function CarHireBookingScreen() {
         <Input icon="map-marker-outline" placeholder="e.g. Kaduna" />
         <Pressable style={styles.addStop} accessibilityRole="button">
           <View style={styles.plus}>
-            <Icon source="plus" size={32} color={tokens.color.neutral[500]} />
+            <Icon source="plus" size={20} color={tokens.color.neutral[500]} />
           </View>
           <Text style={styles.addStopText}>Add another stop</Text>
         </Pressable>
@@ -164,7 +164,7 @@ function Input({
 }) {
   return (
     <View style={styles.input}>
-      <Icon source={icon} size={32} color={tokens.color.neutral[500]} />
+      <Icon source={icon} size={20} color={tokens.color.neutral[500]} />
       <TextInput
         placeholder={placeholder}
         placeholderTextColor={tokens.color.neutral[400]}
@@ -181,7 +181,7 @@ function RoundButton({ icon, onPress }: { icon: string; onPress: () => void }) {
       onPress={onPress}
       style={styles.roundButton}
     >
-      <Icon source={icon} size={32} color={tokens.color.neutral[900]} />
+      <Icon source={icon} size={20} color={tokens.color.neutral[900]} />
     </Pressable>
   );
 }
@@ -189,14 +189,14 @@ function RoundButton({ icon, onPress }: { icon: string; onPress: () => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
   header: {
-    height: 104,
+    height: 80,
     backgroundColor: tokens.color.neutral[0],
     borderBottomWidth: 1,
     borderBottomColor: tokens.color.neutral[200],
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 32,
-    gap: 28,
+    paddingHorizontal: 20,
+    gap: 15,
   },
   backButton: {
     width: 42,
@@ -207,38 +207,38 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 32,
+    fontSize: 20,
   },
   content: { padding: 32, gap: 16, paddingBottom: 28 },
   pageTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 40,
-    marginTop: 22,
-    marginBottom: 12,
+    fontSize: 20,
+    marginTop: 10,
+    marginBottom: 2,
   },
   label: {
     color: tokens.color.neutral[400],
     fontFamily: fontFamily.medium,
-    fontSize: 19,
-    marginTop: 10,
+    fontSize: 13,
+    marginTop: 2,
   },
   input: {
-    minHeight: 96,
+    minHeight: 55,
     borderWidth: 1.5,
     borderColor: tokens.color.neutral[200],
     borderRadius: 18,
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 22,
+    paddingHorizontal: 18,
     gap: 16,
   },
   inputText: {
     flex: 1,
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 28,
+    fontSize: 15,
   },
   addStop: {
     flexDirection: "row",
@@ -247,8 +247,8 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   plus: {
-    width: 58,
-    height: 58,
+    width: 40,
+    height: 40,
     borderWidth: 1.5,
     borderColor: tokens.color.neutral[200],
     borderRadius: 29,
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   addStopText: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.regular,
-    fontSize: 28,
+    fontSize: 20,
   },
   twoColumns: { flexDirection: "row", gap: 20 },
   column: { flex: 1, gap: 10 },
@@ -266,14 +266,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: tokens.color.neutral[0],
     borderRadius: 36,
+    gap: 10,
   },
   segment: {
     flex: 1,
-    height: 68,
+    height: 40,
     borderRadius: 34,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
+    // gap: 5,
     borderColor: tokens.color.neutral[200],
   },
   segmentActive: {
@@ -283,11 +285,11 @@ const styles = StyleSheet.create({
   segmentText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 15,
   },
   activeText: { color: tokens.color.navy[700] },
   counter: {
-    height: 156,
+    height: 90,
     borderWidth: 1.5,
     borderColor: tokens.color.neutral[200],
     borderRadius: 20,
@@ -295,11 +297,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 26,
+    paddingHorizontal: 20,
   },
   roundButton: {
-    width: 76,
-    height: 76,
+    width: 40,
+    height: 40,
     borderWidth: 3,
     borderColor: tokens.color.neutral[200],
     borderRadius: 38,
@@ -310,32 +312,32 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 56,
-    lineHeight: 62,
+    fontSize: 30,
+    lineHeight: 30,
   },
   unit: {
     textAlign: "center",
     color: tokens.color.neutral[400],
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 14,
   },
   toggleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 16,
+    gap: 10,
     marginVertical: 18,
   },
   toggleTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 18,
   },
   toggleHint: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 18,
-    marginTop: 4,
+    fontSize: 13,
+    marginTop: 3,
   },
   footer: {
     padding: 32,
@@ -344,7 +346,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.neutral[0],
   },
   submit: {
-    height: 104,
+    height: 52,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -353,6 +355,6 @@ const styles = StyleSheet.create({
   submitText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 29,
+    fontSize: 18,
   },
 });
