@@ -5,13 +5,13 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold,
   useFonts,
-} from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { StatusBar } from 'expo-status-bar';
+} from "@expo-google-fonts/inter";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
+import { StatusBar } from "expo-status-bar";
 
-import { AppProvider } from '@/providers/app-provider';
+import { AppProvider } from "@/providers/app-provider";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -88,10 +88,16 @@ export default function RootLayout() {
         />
         <Stack.Screen name="driver-on-way" options={{ animation: "fade" }} />
         <Stack.Screen name="on-trip" options={{ animation: "fade" }} />
-        <Stack.Screen name="ride-safety" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen
+          name="ride-safety"
+          options={{ animation: "slide_from_right" }}
+        />
         <Stack.Screen name="ride-cancelled" options={{ animation: "fade" }} />
         <Stack.Screen name="ride-complete" options={{ animation: "fade" }} />
-        <Stack.Screen name="trip-details" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen
+          name="trip-details"
+          options={{ animation: "slide_from_right" }}
+        />
         <Stack.Screen
           name="cancel-ride"
           options={{
@@ -143,6 +149,13 @@ export default function RootLayout() {
         <Stack.Screen name="cancel-booking" />
         <Stack.Screen name="booking-cancelled" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="car-hire-details" />
+        <Stack.Screen name="car-hire-booking" />
+        <Stack.Screen name="car-hire-sending" />
+        <Stack.Screen name="car-hire-offer" />
+        <Stack.Screen name="car-hire-payment" />
+        <Stack.Screen name="car-hire-booked" />
+        <Stack.Screen name="car-hire-booking-detail" />
       </Stack>
     </AppProvider>
   );

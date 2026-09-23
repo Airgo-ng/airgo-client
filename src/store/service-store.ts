@@ -1,6 +1,6 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-export type HomeService = 'flights' | 'stays' | 'rides' | 'send' | 'car-hire';
+export type HomeService = "flights" | "stays" | "rides" | "send" | "car-hire";
 
 type ServiceState = {
   activeService: HomeService;
@@ -8,6 +8,6 @@ type ServiceState = {
 };
 
 export const useServiceStore = create<ServiceState>((set) => ({
-  activeService: 'stays',
+  activeService: "car-hire",
   setActiveService: (service) => set({ activeService: service }),
 }));
