@@ -110,7 +110,7 @@ function CarCard({ car }: { car: Car }) {
         <View style={styles.escrowBadge}>
           <Icon
             source="shield-check-outline"
-            size={20}
+            size={12}
             color={tokens.color.navy[700]}
           />
           <Text style={styles.escrowText}>Escrow</Text>
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   content: { paddingTop: 16, paddingBottom: 24, gap: 16 },
   categories: { gap: 10, paddingHorizontal: 16 },
   category: {
-    height: 48,
+    height: 40,
     paddingHorizontal: 18,
     borderRadius: tokens.radius.medium,
     borderWidth: 1,
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   categoryLabel: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 16,
+    fontSize: 13,
   },
   selectedCategoryLabel: {
     color: tokens.color.neutral[0],
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   escrowText: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.medium,
-    fontSize: 13,
+    fontSize: 12,
   },
   cardBody: { padding: 16, gap: 8 },
   titleRow: {

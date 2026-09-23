@@ -36,7 +36,7 @@ export default function CarHireDetailsScreen() {
           >
             <Icon
               source="arrow-left"
-              size={30}
+              size={19}
               color={tokens.color.neutral[900]}
             />
           </Pressable>
@@ -47,7 +47,7 @@ export default function CarHireDetailsScreen() {
           >
             <Icon
               source="share-variant-outline"
-              size={28}
+              size={19}
               color={tokens.color.neutral[900]}
             />
           </Pressable>
@@ -58,7 +58,7 @@ export default function CarHireDetailsScreen() {
             <View style={styles.escrow}>
               <Icon
                 source="shield-check-outline"
-                size={27}
+                size={19}
                 color={tokens.color.navy[700]}
               />
               <Text style={styles.escrowText}>Escrow</Text>
@@ -67,7 +67,7 @@ export default function CarHireDetailsScreen() {
           <View style={styles.location}>
             <Icon
               source="map-marker-outline"
-              size={28}
+              size={19}
               color={tokens.color.neutral[500]}
             />
             <Text style={styles.locationText}>Wuse 2, Abuja</Text>
@@ -80,7 +80,7 @@ export default function CarHireDetailsScreen() {
           <View style={styles.notice}>
             <Icon
               source="shield-check-outline"
-              size={32}
+              size={19}
               color={tokens.color.navy[700]}
             />
             <Text style={styles.noticeText}>
@@ -134,7 +134,7 @@ function Stat({
 }) {
   return (
     <View style={[styles.stat, wide && styles.wideStat]}>
-      <Icon source={icon} size={30} color={tokens.color.neutral[500]} />
+      <Icon source={icon} size={19} color={tokens.color.neutral[500]} />
       <Text style={styles.statText}>{label}</Text>
     </View>
   );
@@ -165,13 +165,13 @@ function PersonCard({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
   scrollContent: { paddingBottom: 24 },
-  hero: { height: 520, position: "relative" },
+  hero: { height: 280, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
   floatingButton: {
     position: "absolute",
-    top: 104,
-    width: 72,
-    height: 72,
+    top: 60,
+    width: 30,
+    height: 30,
     borderRadius: 36,
     backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
@@ -190,33 +190,33 @@ const styles = StyleSheet.create({
     flex: 1,
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 42,
-    lineHeight: 50,
+    fontSize: 25,
+    lineHeight: 30,
   },
   escrow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 14,
-    height: 48,
+    paddingHorizontal: 12,
+    height: 30,
     borderRadius: 12,
     backgroundColor: tokens.color.navy[50],
   },
   escrowText: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 13,
   },
   location: { flexDirection: "row", alignItems: "center", gap: 10 },
   locationText: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 15,
   },
   stats: { flexDirection: "row", gap: 16 },
   stat: {
     flex: 1,
-    height: 88,
+    height: 50,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: tokens.color.neutral[200],
@@ -224,20 +224,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    paddingHorizontal: 12,
+    gap: 5,
+    paddingHorizontal: 13,
   },
   wideStat: { flex: 1.7 },
   statText: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 14,
   },
   notice: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,
-    padding: 24,
+    padding: 18,
     borderRadius: 24,
     backgroundColor: tokens.color.navy[50],
   },
@@ -245,19 +245,19 @@ const styles = StyleSheet.create({
     flex: 1,
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: 15,
+    lineHeight: 18,
   },
   sectionTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 28,
-    marginTop: 22,
+    fontSize: 18,
+    marginTop: 10,
   },
-  featureRow: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  featureRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   feature: {
-    paddingHorizontal: 26,
-    height: 72,
+    paddingHorizontal: 15,
+    height: 40,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: tokens.color.neutral[200],
@@ -267,30 +267,30 @@ const styles = StyleSheet.create({
   featureText: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 12,
   },
   personCard: {
-    height: 136,
+    height: 90,
     borderRadius: 24,
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 24,
-    gap: 22,
+    paddingHorizontal: 19,
+    gap: 20,
   },
-  avatar: { width: 88, height: 88, borderRadius: 44 },
+  avatar: { width: 50, height: 50, borderRadius: 44 },
   personName: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 19,
   },
   personDetail: {
     color: tokens.color.neutral[600],
     fontFamily: fontFamily.regular,
-    fontSize: 17,
-    marginTop: 6,
+    fontSize: 13,
+    marginTop: 4,
   },
-  star: { color: tokens.color.amber[400], fontSize: 22 },
+  star: { color: tokens.color.amber[400], fontSize: 13 },
   footer: {
     padding: 28,
     borderTopWidth: 1,
@@ -298,8 +298,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.neutral[0],
   },
   bookButton: {
-    width: 248,
-    height: 104,
+    width: 124,
+    height: 52,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -308,7 +308,8 @@ const styles = StyleSheet.create({
   bookText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 28,
+    fontSize: 15,
+    fontWeight: "500",
   },
 });
 
