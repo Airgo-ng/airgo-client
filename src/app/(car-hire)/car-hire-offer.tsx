@@ -38,7 +38,7 @@ export default function CarHireOfferScreen() {
         >
           <Icon
             source="arrow-left"
-            size={32}
+            size={29}
             color={tokens.color.neutral[900]}
           />
         </Pressable>
@@ -85,12 +85,12 @@ export default function CarHireOfferScreen() {
         <View style={styles.escrowNotice}>
           <Icon
             source="shield-check-outline"
-            size={30}
+            size={20}
             color={tokens.color.navy[700]}
           />
           <Text style={styles.escrowText}>
-            Accepting holds this amount in escrow. Victor is paid after your
-            hire.
+            Accepting holds this amount in escrow. Victor is paid 1 hour after
+            the hire starts.
           </Text>
         </View>
         <Pressable accessibilityRole="button" style={styles.editButton}>
@@ -218,11 +218,11 @@ function TripRow({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
   header: {
-    height: 96,
+    height: 80,
     paddingHorizontal: 32,
     flexDirection: "row",
     alignItems: "center",
-    gap: 30,
+    gap: 20,
     backgroundColor: tokens.color.neutral[0],
     borderBottomWidth: 1,
     borderBottomColor: tokens.color.neutral[200],
@@ -230,97 +230,97 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 30,
+    fontSize: 20,
   },
   content: { padding: 32, paddingBottom: 28 },
-  carImage: { width: "100%", height: 272, borderRadius: 24 },
+  carImage: { width: "100%", height: 140, borderRadius: 12 },
   ownerCard: {
-    marginTop: 0,
-    minHeight: 132,
+    marginTop: 10,
+    minHeight: 68,
     borderRadius: 24,
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    padding: 24,
+    padding: 19,
     gap: 22,
   },
-  ownerAvatar: { width: 88, height: 88, borderRadius: 44 },
+  ownerAvatar: { width: 44, height: 44, borderRadius: 44 },
   ownerName: {
     fontFamily: fontFamily.medium,
-    fontSize: 28,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   ownerTrip: {
-    marginTop: 8,
+    marginTop: 4,
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 11,
     color: tokens.color.neutral[600],
   },
-  priceBlock: { alignItems: "center", paddingVertical: 50 },
+  priceBlock: { alignItems: "center", paddingVertical: 30 },
   priceLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 24,
+    fontSize: 15,
     color: tokens.color.neutral[500],
   },
   price: {
     fontFamily: fontFamily.bold,
-    fontSize: 72,
-    lineHeight: 82,
+    fontSize: 45,
+    lineHeight: 50,
     color: tokens.color.neutral[900],
   },
-  savings: { fontFamily: fontFamily.regular, fontSize: 23, color: "#168b5b" },
+  savings: { fontFamily: fontFamily.regular, fontSize: 15, color: "#168b5b" },
   sectionTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 32,
+    fontSize: 18,
     color: tokens.color.neutral[900],
-    marginBottom: 20,
+    marginBottom: 10,
   },
   tripCard: {
     backgroundColor: tokens.color.neutral[0],
     borderRadius: 24,
-    padding: 24,
+    padding: 20,
     gap: 18,
   },
   tripRow: { flexDirection: "row", justifyContent: "space-between", gap: 18 },
   tripLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 22,
+    fontSize: 13,
     color: tokens.color.neutral[500],
   },
   tripValue: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 13,
     color: tokens.color.neutral[900],
   },
   driverCard: {
-    marginTop: 24,
-    minHeight: 160,
+    marginTop: 10,
+    minHeight: 90,
     borderRadius: 24,
     backgroundColor: tokens.color.neutral[0],
     flexDirection: "row",
     alignItems: "center",
-    padding: 24,
-    gap: 22,
+    padding: 19,
+    gap: 20,
   },
-  driverAvatar: { width: 78, height: 78, borderRadius: 39 },
+  driverAvatar: { width: 44, height: 44, borderRadius: 39 },
   driverLabel: {
     fontFamily: fontFamily.medium,
-    fontSize: 16,
+    fontSize: 13,
     color: tokens.color.neutral[500],
   },
   driverName: {
     marginTop: 8,
     fontFamily: fontFamily.regular,
-    fontSize: 24,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   escrowNotice: {
-    marginTop: 24,
+    marginTop: 20,
     borderRadius: 22,
     backgroundColor: tokens.color.navy[50],
-    padding: 20,
+    padding: 15,
     flexDirection: "row",
     gap: 12,
     alignItems: "center",
@@ -328,24 +328,24 @@ const styles = StyleSheet.create({
   escrowText: {
     flex: 1,
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 13,
     color: tokens.color.neutral[600],
   },
   editButton: { alignItems: "center", padding: 16 },
   editText: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.regular,
-    fontSize: 24,
+    fontSize: 15,
   },
   actions: {
-    padding: 28,
-    gap: 16,
+    padding: 20,
+    gap: 10,
     backgroundColor: tokens.color.neutral[0],
     borderTopWidth: 1,
     borderTopColor: tokens.color.neutral[200],
   },
   accept: {
-    height: 88,
+    height: 50,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -353,11 +353,11 @@ const styles = StyleSheet.create({
   },
   acceptText: {
     fontFamily: fontFamily.medium,
-    fontSize: 26,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   secondary: {
-    height: 84,
+    height: 50,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: tokens.color.neutral[200],
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontFamily: fontFamily.medium,
-    fontSize: 26,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   modalLayer: { ...StyleSheet.absoluteFill, justifyContent: "flex-end" },
@@ -387,63 +387,63 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 8,
     backgroundColor: tokens.color.neutral[300],
-    marginBottom: 34,
+    marginBottom: 20,
   },
   sheetTitle: {
     fontFamily: fontFamily.bold,
-    fontSize: 32,
+    fontSize: 20,
     color: tokens.color.neutral[900],
-    marginBottom: 34,
+    marginBottom: 20,
   },
   sheetOwner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    marginBottom: 34,
+    marginBottom: 20,
   },
-  sheetAvatar: { width: 82, height: 82, borderRadius: 41 },
+  sheetAvatar: { width: 44, height: 44, borderRadius: 41 },
   sheetOwnerName: {
     fontFamily: fontFamily.medium,
-    fontSize: 25,
+    fontSize: 18,
     color: tokens.color.neutral[900],
   },
   sheetTrip: {
     marginTop: 8,
     fontFamily: fontFamily.regular,
-    fontSize: 19,
+    fontSize: 13,
     color: tokens.color.neutral[600],
   },
   requestedLabel: {
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 15,
     color: tokens.color.neutral[500],
     marginBottom: 8,
   },
   requestedPrice: {
     fontFamily: fontFamily.bold,
-    fontSize: 40,
+    fontSize: 20,
     color: tokens.color.neutral[900],
-    marginBottom: 38,
+    marginBottom: 20,
   },
   offerInput: {
-    height: 112,
+    height: 57,
     borderWidth: 3,
     borderColor: tokens.color.navy[700],
     borderRadius: 16,
     paddingHorizontal: 24,
     fontFamily: fontFamily.bold,
-    fontSize: 38,
+    fontSize: 15,
     color: tokens.color.neutral[900],
     marginBottom: 28,
   },
   helper: {
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 15,
     color: tokens.color.neutral[500],
     marginBottom: 30,
   },
   sendOffer: {
-    height: 88,
+    height: 52,
     borderRadius: 18,
     backgroundColor: tokens.color.amber[400],
     alignItems: "center",
@@ -451,25 +451,25 @@ const styles = StyleSheet.create({
   },
   sendOfferText: {
     fontFamily: fontFamily.medium,
-    fontSize: 25,
+    fontSize: 15,
     color: tokens.color.neutral[900],
   },
   counterSummary: {
     fontFamily: fontFamily.regular,
-    fontSize: 22,
+    fontSize: 15,
     color: tokens.color.neutral[500],
     marginBottom: 8,
   },
   middleMessage: {
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 14,
     color: tokens.color.neutral[600],
-    marginBottom: 30,
+    marginBottom: 20,
   },
   declineLink: { alignItems: "center", paddingTop: 28 },
   declineLinkText: {
     fontFamily: fontFamily.regular,
-    fontSize: 24,
+    fontSize: 15,
     color: tokens.color.navy[700],
   },
 });
