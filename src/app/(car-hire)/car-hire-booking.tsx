@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   addStopText: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 18,
   },
   twoColumns: { flexDirection: "row", gap: 20 },
   column: { flex: 1, gap: 10 },
