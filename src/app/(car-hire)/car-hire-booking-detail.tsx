@@ -76,6 +76,13 @@ export default function CarHireBookingDetailScreen() {
         >
           <Text style={styles.cancelText}>Cancel booking</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.replace("/")}
+          style={styles.homeButton}
+        >
+          <Text style={styles.homeText}>Go to Home</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -214,6 +221,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cancelText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 15,
+    color: tokens.color.neutral[900],
+  },
+  homeButton: {
+    height: 44,
+    marginTop: 12,
+    borderRadius: 9,
+    backgroundColor: tokens.color.amber[400],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  homeText: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
     color: tokens.color.neutral[900],
