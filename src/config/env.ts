@@ -6,6 +6,8 @@ const environmentSchema = z.object({
   apiUrl: z.url().refine((url) => url.startsWith('http://') || url.startsWith('https://'), {
     message: 'EXPO_PUBLIC_API_URL must use http:// or https://',
   }),
+  mapboxAccessToken: z.string().trim().min(1).optional(),
+  mapboxCountryCode: z.string().trim().length(2).transform((value) => value.toUpperCase()),
 });
 
 function resolveApiUrl(configuredUrl: string) {
@@ -31,4 +33,6 @@ function resolveApiUrl(configuredUrl: string) {
 
 export const env = environmentSchema.parse({
   apiUrl: resolveApiUrl(process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000/api/'),
+  mapboxAccessToken: process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || undefined,
+  mapboxCountryCode: process.env.EXPO_PUBLIC_MAPBOX_COUNTRY_CODE ?? 'NG',
 });

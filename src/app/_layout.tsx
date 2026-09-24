@@ -37,17 +37,17 @@ export default function RootLayout() {
         screenOptions={{ headerShown: false, animation: "slide_from_right" }}
       >
         <Stack.Screen name="index" />
-        <Stack.Screen name="activity" />
-        <Stack.Screen name="account" />
-        <Stack.Screen name="destination-search" />
+        <Stack.Screen name="(shared)/activity" />
+        <Stack.Screen name="(shared)/account" />
+        <Stack.Screen name="(shared)/destination-search" />
         <Stack.Screen name="(auth)" />
-        <Stack.Screen name="ride-destination-search" />
-        <Stack.Screen name="choose-car" />
-        <Stack.Screen name="finding-drivers" options={{ animation: "fade" }} />
-        <Stack.Screen name="driver-bids" options={{ animation: "fade" }} />
-        <Stack.Screen name="no-drivers" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/ride-destination-search" />
+        <Stack.Screen name="(rides)/choose-car" />
+        <Stack.Screen name="(rides)/finding-drivers" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/driver-bids" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/no-drivers" options={{ animation: "fade" }} />
         <Stack.Screen
-          name="confirm-ride"
+          name="(rides)/confirm-ride"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -55,7 +55,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="send-price"
+          name="(rides)/send-price"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -63,7 +63,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="waiting-driver"
+          name="(rides)/waiting-driver"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -71,7 +71,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="counter-offer"
+          name="(rides)/counter-offer"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -79,27 +79,27 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="offer-declined"
+          name="(rides)/offer-declined"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
             presentation: "transparentModal",
           }}
         />
-        <Stack.Screen name="driver-on-way" options={{ animation: "fade" }} />
-        <Stack.Screen name="on-trip" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/driver-on-way" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/on-trip" options={{ animation: "fade" }} />
         <Stack.Screen
-          name="ride-safety"
+          name="(rides)/ride-safety"
           options={{ animation: "slide_from_right" }}
         />
-        <Stack.Screen name="ride-cancelled" options={{ animation: "fade" }} />
-        <Stack.Screen name="ride-complete" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/ride-cancelled" options={{ animation: "fade" }} />
+        <Stack.Screen name="(rides)/ride-complete" options={{ animation: "fade" }} />
         <Stack.Screen
-          name="trip-details"
+          name="(rides)/trip-details"
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen
-          name="cancel-ride"
+          name="(rides)/cancel-ride"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -107,7 +107,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="share-trip"
+          name="(rides)/share-trip"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -115,7 +115,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="ride-payment"
+          name="(rides)/ride-payment"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -123,7 +123,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="date-picker"
+          name="(shared)/date-picker"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
@@ -131,23 +131,23 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
-          name="guests"
+          name="(shared)/guests"
           options={{
             animation: "fade",
             contentStyle: { backgroundColor: "transparent" },
             presentation: "transparentModal",
           }}
         />
-        <Stack.Screen name="searching" />
-        <Stack.Screen name="search-results" />
-        <Stack.Screen name="hotel-details" />
-        <Stack.Screen name="hotel-photos" />
-        <Stack.Screen name="checkout" />
-        <Stack.Screen name="payment" />
-        <Stack.Screen name="booking-confirmation" />
-        <Stack.Screen name="booking-details" />
-        <Stack.Screen name="cancel-booking" />
-        <Stack.Screen name="booking-cancelled" />
+        <Stack.Screen name="(rides)/searching" />
+        <Stack.Screen name="(stays)/search-results" />
+        <Stack.Screen name="(stays)/hotel-details" />
+        <Stack.Screen name="(stays)/hotel-photos" />
+        <Stack.Screen name="(shared)/checkout" />
+        <Stack.Screen name="(shared)/payment" />
+        <Stack.Screen name="(shared)/booking-confirmation" />
+        <Stack.Screen name="(shared)/booking-details" />
+        <Stack.Screen name="(shared)/cancel-booking" />
+        <Stack.Screen name="(shared)/booking-cancelled" />
         <Stack.Screen name="(shared)/settings" />
         <Stack.Screen name="(car-hire)/car-hire-details" />
         <Stack.Screen name="(car-hire)/car-hire-booking" />

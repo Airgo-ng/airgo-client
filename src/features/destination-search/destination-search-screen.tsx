@@ -1,26 +1,41 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ScrollView, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native-paper';
 
 import { PopularCities } from '@/features/destination-search/components/popular-cities';
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import { SuggestionRow } from '@/features/destination-search/components/suggestion-row';
+import { locationsApi, MapboxLocationError } from '@/features/rides/locations-api';
 import { useStaySearchStore } from '@/store/stay-search-store';
-import { useBookingStore } from '@/store/booking-store';
 import { staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
 
 export function DestinationSearchScreen() {
-  const selectStay = useBookingStore((state) => state.selectStay);
   const savedDestination = useStaySearchStore((state) => state.destination);
   const setDestination = useStaySearchStore((state) => state.setDestination);
   const [query, setQuery] = useState(savedDestination);
-  const { data, error } = useQuery({ queryKey: ['destination-suggest', query.trim()],
-    queryFn: () => staysApi.suggestions(query.trim()), enabled: query.trim().length >= 2 });
+  const [debouncedQuery, setDebouncedQuery] = useState(savedDestination);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [query]);
+
+  const search = useQuery({
+    queryKey: ['stay-location-suggestions', debouncedQuery],
+    queryFn: ({ signal }) => locationsApi.autocomplete(debouncedQuery, {
+      signal,
+      types: 'place,locality,district,region',
+    }),
+    enabled: debouncedQuery.length >= 2,
+    gcTime: 0,
+  });
   const popular = useQuery({ queryKey: ['popular-cities'], queryFn: staysApi.popularCities });
+  const suggestions = search.data?.suggestions ?? [];
 
   function selectDestination(destination: string) {
     setDestination(destination);
@@ -41,23 +56,58 @@ export function DestinationSearchScreen() {
         onChangeQuery={setQuery}
         onSubmit={submitQuery}
       />
-      {error ? <Text>Could not load suggestions. {error.message}</Text> : null}
-      {data?.suggestions.map((suggestion) => (
+      {search.isFetching ? (
+        <View style={styles.statusRow}>
+          <ActivityIndicator size={20} color={tokens.color.navy[700]} />
+          <Text style={styles.statusText}>Searching destinations…</Text>
+        </View>
+      ) : null}
+      {search.isError ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {readableError(search.error)}
+        </Text>
+      ) : null}
+      {suggestions.map((suggestion) => (
         <SuggestionRow
-          key={`${suggestion.type}-${suggestion.id || suggestion.title}`}
-          icon={suggestion.type === 'stay' ? 'bed-outline' : 'city-variant-outline'}
+          key={suggestion.placeId}
+          icon="city-variant-outline"
           title={suggestion.title} subtitle={suggestion.subtitle}
-          onPress={() => { if (suggestion.type === 'stay' && suggestion.id) {
-            selectStay(suggestion.id); router.push({ pathname: '/hotel-details', params: { hotelId: suggestion.id } });
-          } else selectDestination(suggestion.title); }}
+          onPress={() => selectDestination(suggestion.title)}
         />
       ))}
+      {suggestions.length > 0 ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL('https://www.mapbox.com/')}
+          style={styles.attribution}
+        >
+          <Text style={styles.attributionText}>© Mapbox</Text>
+        </Pressable>
+      ) : null}
+      {debouncedQuery.length >= 2 && !search.isFetching && !search.isError && suggestions.length === 0 ? (
+        <Text style={styles.empty}>No destinations found.</Text>
+      ) : null}
       <PopularCities cities={popular.data?.map((item) => item.city) || []} onSelect={selectDestination} />
     </ScrollView>
   );
 }
 
+function readableError(error: unknown) {
+  return error instanceof MapboxLocationError
+    ? error.message
+    : 'Could not load destination suggestions. Please try again.';
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
   content: { flexGrow: 1, backgroundColor: tokens.color.neutral[0] },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
+  statusText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
+  error: {
+    paddingHorizontal: 16, paddingVertical: 10, color: tokens.color.danger,
+    backgroundColor: tokens.color.amber[50], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18,
+  },
+  empty: { padding: 24, textAlign: 'center', color: tokens.color.neutral[600], fontFamily: fontFamily.regular },
+  attribution: { alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10 },
+  attributionText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
 });

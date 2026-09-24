@@ -59,9 +59,13 @@ Update `.env` with the URL of the API you want the app to use:
 
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:5000/api/
+EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN=pk.your_public_mapbox_token
+EXPO_PUBLIC_MAPBOX_COUNTRY_CODE=NG
 ```
 
 Variables beginning with `EXPO_PUBLIC_` are included in the client bundle. Do not place secrets, private keys, or privileged credentials in them.
+Use a public Mapbox token with only the scopes the app needs; add URL restrictions for web deployments.
+The country code limits ride destination suggestions and defaults to Nigeria (`NG`).
 
 Use `http://10.0.2.2:5000/api/` for the Android Emulator. For a physical device,
 replace `localhost` with your computer's LAN IP address and ensure both devices

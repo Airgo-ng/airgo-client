@@ -20,6 +20,21 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
+export const signupSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name."),
+    email: emailField,
+    phone: phoneField,
+    password: passwordField,
+    confirmPassword: z.string().min(1, "Confirm your password."),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
+
+export type SignupFormValues = z.infer<typeof signupSchema>;
+
 export const registerStepOneSchema = z
   .object({
     email: emailField,

@@ -9,6 +9,7 @@ import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { ServiceSwitcher } from '@/features/home/components/service-switcher';
 import { RideMap } from '@/features/rides/components/ride-map';
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
+import { useCurrentRideLocation } from '@/features/rides/use-current-ride-location';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -16,6 +17,7 @@ import { fontFamily } from '@/theme/typography';
 export function RideHomeScreen() {
   const pickup = useRideStore((state) => state.pickup);
   const dropoff = useRideStore((state) => state.dropoff);
+  const currentLocation = useCurrentRideLocation();
 
   function continueRide() {
     router.push(dropoff ? '/choose-car' : '/ride-destination-search');
@@ -37,12 +39,17 @@ export function RideHomeScreen() {
           </View>
           <View style={styles.routeCopy}>
             <Text style={styles.label}>PICKUP</Text>
-            <Text style={styles.value}>{pickup}</Text>
+            <Text numberOfLines={1} style={styles.value}>
+              {currentLocation.locating ? 'Getting your current location…' : pickup}
+            </Text>
             <View style={styles.divider} />
             <Text style={styles.label}>DROP OFF</Text>
             <Text style={[styles.value, !dropoff && styles.placeholder]}>{dropoff || 'Where to?'}</Text>
           </View>
         </Pressable>
+        {currentLocation.error ? (
+          <Text accessibilityRole="alert" style={styles.locationError}>{currentLocation.error}</Text>
+        ) : null}
         <RidePrimaryButton label="Find a ride" onPress={continueRide} />
       </View>
       <BottomNavigation />
@@ -66,5 +73,6 @@ const styles = StyleSheet.create({
   label: { color: tokens.color.neutral[400], fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 16 },
   value: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 23 },
   placeholder: { color: tokens.color.neutral[400] },
+  locationError: { color: tokens.color.danger, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
   divider: { height: 1, marginVertical: 10, backgroundColor: tokens.color.neutral[200] },
 });

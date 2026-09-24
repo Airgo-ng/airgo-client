@@ -8,11 +8,11 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SecondaryButton } from "@/components/ui/SecondaryButton";
 import { tokens } from "@/theme/tokens";
 
-const BENEFITS: Array<{
+const BENEFITS: {
   icon: ComponentType<{ size: number; color: string }>;
   title: string;
   body: string;
-}> = [
+}[] = [
   {
     icon: ShieldCheck,
     title: "You always get paid",
@@ -65,7 +65,7 @@ export function PartnerIntroScreen() {
         />
         <SecondaryButton
           label="I already have an account"
-        //   onPress={() => router.push("/(auth)/login")}
+          onPress={() => router.push("/(auth)/login")}
         />
       </View>
     </SafeAreaView>

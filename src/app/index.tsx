@@ -1,9 +1,12 @@
-import { useEffect, useRef } from "react";
-import { Animated, LayoutAnimation, Platform, UIManager } from "react-native";
+import { Redirect } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Animated, LayoutAnimation, Platform, StyleSheet, UIManager, View } from "react-native";
 import { useServiceStore } from "@/store/service-store";
+import { useAuthStore } from "@/store/auth-store";
 import { HomeScreen } from "@/features/home/home-screen";
 import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
+import { tokens } from "@/theme/tokens";
 
 if (
   Platform.OS === "android" &&
@@ -13,8 +16,10 @@ if (
 }
 
 export default function Index() {
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const token = useAuthStore((state) => state.token);
   const activeService = useServiceStore((state) => state.activeService);
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     LayoutAnimation.configureNext({
@@ -37,6 +42,16 @@ export default function Index() {
     }).start();
   }, [activeService, opacity]);
 
+  if (!hasHydrated) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={tokens.color.navy[700]} />
+      </View>
+    );
+  }
+
+  if (!token) return <Redirect href="/(auth)/login" />;
+
   return (
     <Animated.View style={{ flex: 1, opacity }}>
       {activeService === "rides" ? (
@@ -49,3 +64,7 @@ export default function Index() {
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: tokens.color.neutral[0] },
+});

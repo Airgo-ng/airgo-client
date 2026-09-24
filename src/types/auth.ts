@@ -18,6 +18,27 @@ export type LoginPayload = {
   password: string;
 };
 
+export type ClientRegisterPayload = {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  role: "client";
+  app: "rides";
+};
+
+export type RegisterResponse = {
+  message: string;
+  userId: string;
+  role: UserRole;
+  membership?: {
+    id: string | null;
+    app: string;
+    role: string;
+    status: string;
+  } | null;
+};
+
 /** Step 1 of the partner registration wizard — identity + payout details. */
 export type RegisterStepOnePayload = {
   email: string;

@@ -48,7 +48,7 @@ type RideState = {
 };
 
 export const useRideStore = create<RideState>((set) => ({
-  pickup: 'Wuse 2, Abuja',
+  pickup: 'Current location',
   dropoff: '',
   pickupLocation: null,
   dropoffLocation: null,
