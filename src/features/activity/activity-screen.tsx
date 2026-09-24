@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { type Booking, bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
-import { useBookingStore } from '@/store/booking-store';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -19,7 +18,6 @@ type ActivityFilter = 'All' | 'Stays' | 'Rides';
 const filters: ActivityFilter[] = ['All', 'Stays', 'Rides'];
 
 export function ActivityScreen() {
-  const bookingId = useBookingStore((state) => state.bookingId);
   const rideCompleted = useRideStore((state) => state.completed);
   const ridePickup = useRideStore((state) => state.pickup);
   const rideDropoff = useRideStore((state) => state.dropoff) || 'Jabi Motor Park';
@@ -27,21 +25,17 @@ export function ActivityScreen() {
   const rideFare = useRideStore((state) => state.agreedFare);
   const [tab, setTab] = useState<TimeTab>('Upcoming');
   const [filter, setFilter] = useState<ActivityFilter>('All');
-  const { data: booking, isLoading, error } = useQuery({
-    queryKey: ['booking', bookingId], queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId,
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['bookings'], queryFn: staysApi.bookings,
   });
-  const { data: room } = useQuery({
-    queryKey: ['room', booking?.itemId], queryFn: () => staysApi.room(booking!.itemId),
-    enabled: booking?.itemType === 'hotel' && !!booking.itemId,
-  });
-  const visibleBooking = useMemo(() => {
-    if (!booking) return null;
+  const bookings = useMemo(() => Array.isArray(data) ? data : [], [data]);
+  const visibleBookings = useMemo(() => bookings.filter((booking) => {
     const matchesType = filter === 'All' || (filter === 'Stays' && booking.itemType === 'hotel') ||
       (filter === 'Rides' && booking.itemType === 'car');
-    return matchesType && (tab === 'Past') === isPastBooking(booking) ? booking : null;
-  }, [booking, filter, tab]);
-  const showRide = rideCompleted && filter !== 'Stays';
-  const hasActivity = showRide || Boolean(visibleBooking);
+    return matchesType && (tab === 'Past') === isPastBooking(booking);
+  }), [bookings, filter, tab]);
+  const showRide = rideCompleted && filter !== 'Stays' && tab === 'Past';
+  const hasActivity = showRide || visibleBookings.length > 0;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
@@ -72,10 +66,7 @@ export function ActivityScreen() {
         {showRide ? <RideActivityCard pickup={ridePickup} dropoff={rideDropoff}
           driverName={rideDriver.name} car={rideDriver.car} fare={rideFare} /> : null}
         {!isLoading && !hasActivity ? <EmptyActivity tab={tab} filter={filter} /> : null}
-        {visibleBooking ? (
-          <ActivityCard booking={visibleBooking} image={room?.image} roomName={room?.name}
-            hotelName={room?.hotelName} />
-        ) : null}
+        {visibleBookings.map((booking) => <ActivityCard key={booking._id} booking={booking} />)}
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
@@ -108,13 +99,15 @@ function RideActivityCard({ car, driverName, dropoff, fare, pickup }: {
   );
 }
 
-function ActivityCard({ booking, hotelName, image, roomName }: {
-  booking: Booking; hotelName?: string; image?: string; roomName?: string;
-}) {
+function ActivityCard({ booking }: { booking: Booking }) {
   const isStay = booking.itemType === 'hotel';
+  const { data: room } = useQuery({
+    queryKey: ['room', booking.itemId], queryFn: () => staysApi.room(booking.itemId),
+    enabled: isStay && Boolean(booking.itemId),
+  });
   const [storedHotel, storedRoom] = booking.itemName.split(' - ');
-  const title = isStay ? hotelName || storedHotel || booking.itemName : booking.itemName;
-  const subtitle = isStay ? roomName || storedRoom || 'Stay' : booking.deliveryAddress || 'Airgo ride';
+  const title = isStay ? room?.hotelName || storedHotel || booking.itemName : booking.itemName;
+  const subtitle = isStay ? room?.name || storedRoom || 'Stay' : booking.deliveryAddress || 'Airgo ride';
   const status = bookingStatus(booking.status);
   const reference = `${isStay ? 'AGO' : 'AGR'}-${booking._id.slice(-5).toUpperCase()}`;
 
@@ -123,7 +116,7 @@ function ActivityCard({ booking, hotelName, image, roomName }: {
       onPress={() => router.push({ pathname: '/booking-details', params: { bookingId: booking._id } })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.cardMain}>
-        {isStay ? <Image source={imageSource(image)} style={styles.thumbnail} resizeMode="cover" /> :
+        {isStay ? <Image source={imageSource(room?.image)} style={styles.thumbnail} resizeMode="cover" /> :
           <View style={styles.rideIcon}><Icon source="bus" size={25} color={tokens.color.navy[700]} /></View>}
         <View style={styles.cardCopy}>
           <View style={[styles.badge, { backgroundColor: status.background }]}>
@@ -147,7 +140,7 @@ function EmptyActivity({ filter, tab }: { filter: ActivityFilter; tab: TimeTab }
   return <View style={styles.empty}>
     <Icon source="briefcase-outline" size={34} color={tokens.color.neutral[400]} />
     <Text style={styles.emptyTitle}>No {tab.toLowerCase()} {filter === 'All' ? 'activity' : filter.toLowerCase()}</Text>
-    <Text style={styles.emptyText}>Your bookings on this device will appear here.</Text>
+    <Text style={styles.emptyText}>Your bookings will appear here.</Text>
   </View>;
 }
 
@@ -168,9 +161,11 @@ function bookingStatus(status: string) {
 function formatBookingDates(booking: Booking) {
   const start = new Date(booking.checkIn);
   const end = new Date(booking.checkOut);
+  if (Number.isNaN(start.getTime())) return 'Date unavailable';
   if (booking.itemType !== 'hotel') {
     return new Intl.DateTimeFormat('en-NG', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(start);
   }
+  if (Number.isNaN(end.getTime())) return 'Date unavailable';
   const nights = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000));
   const month = new Intl.DateTimeFormat('en-NG', { month: 'short' }).format(start);
   const endLabel = start.getMonth() === end.getMonth() ? String(end.getDate()) :

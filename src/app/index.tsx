@@ -1,19 +1,12 @@
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Animated, LayoutAnimation, Platform, StyleSheet, UIManager, View } from "react-native";
+import { ActivityIndicator, Animated, LayoutAnimation, StyleSheet, View } from "react-native";
 import { useServiceStore } from "@/store/service-store";
 import { useAuthStore } from "@/store/auth-store";
 import { HomeScreen } from "@/features/home/home-screen";
 import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
 import { tokens } from "@/theme/tokens";
-
-if (
-  Platform.OS === "android" &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 export default function Index() {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);

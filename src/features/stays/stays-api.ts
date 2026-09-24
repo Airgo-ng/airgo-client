@@ -77,6 +77,7 @@ export const staysApi = {
       { bookingId, method }),
   paymentStatus: (reference: string) => api.get<{ status: string; bookingStatus: string }>(
     `payments/${encodeURIComponent(reference)}/status`),
+  bookings: () => api.get<Booking[]>('bookings'),
   booking: (id: string) => api.get<Booking>(`bookings/${id}`),
   cancellationQuote: (id: string) => api.get<CancellationQuote>(`bookings/${id}/cancellation-quote`),
   cancel: (id: string) => api.post<{ refundAmount: number; refundStatus: string; bookingId: string }>(

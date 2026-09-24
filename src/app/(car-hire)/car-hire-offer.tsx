@@ -44,7 +44,7 @@ export default function CarHireOfferScreen() {
             color={tokens.color.neutral[900]}
           />
         </Pressable>
-        <Text style={styles.headerTitle}>Owner's offer</Text>
+        <Text style={styles.headerTitle}>Owner offer</Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -65,7 +65,7 @@ export default function CarHireOfferScreen() {
           </View>
         </View>
         <View style={styles.priceBlock}>
-          <Text style={styles.priceLabel}>Victor's price for 3 days</Text>
+          <Text style={styles.priceLabel}>Owner price for 3 days</Text>
           <Text style={styles.price}>₦270,000</Text>
           <Text style={styles.savings}>₦15,000 less than your estimate</Text>
         </View>
