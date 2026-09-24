@@ -6,12 +6,6 @@ import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
 
 const services = [
-  {
-    label: "Flights",
-    icon: "airplane",
-    key: "flights" as HomeService,
-    enabled: false,
-  },
   { label: "Stays", icon: "bed", key: "stays" as HomeService, enabled: true },
   {
     label: "Rides",
@@ -20,16 +14,22 @@ const services = [
     enabled: true,
   },
   {
-    label: "Send",
-    icon: "bike-fast",
-    key: "send" as HomeService,
-    enabled: false,
-  },
-  {
     label: "Car hire",
     icon: "car-outline",
     key: "car-hire" as HomeService,
     enabled: true,
+  },
+  {
+    label: "Flights",
+    icon: "airplane",
+    key: "flights" as HomeService,
+    enabled: false,
+  },
+  {
+    label: "Send",
+    icon: "bike-fast",
+    key: "send" as HomeService,
+    enabled: false,
   },
 ] as const;
 
