@@ -148,14 +148,14 @@ export default function RootLayout() {
         <Stack.Screen name="booking-details" />
         <Stack.Screen name="cancel-booking" />
         <Stack.Screen name="booking-cancelled" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="car-hire-details" />
-        <Stack.Screen name="car-hire-booking" />
-        <Stack.Screen name="car-hire-sending" />
-        <Stack.Screen name="car-hire-offer" />
-        <Stack.Screen name="car-hire-payment" />
-        <Stack.Screen name="car-hire-booked" />
-        <Stack.Screen name="car-hire-booking-detail" />
+        <Stack.Screen name="(shared)/settings" />
+        <Stack.Screen name="(car-hire)/car-hire-details" />
+        <Stack.Screen name="(car-hire)/car-hire-booking" />
+        <Stack.Screen name="(car-hire)/car-hire-sending" />
+        <Stack.Screen name="(car-hire)/car-hire-offer" />
+        <Stack.Screen name="(car-hire)/car-hire-payment" />
+        <Stack.Screen name="(car-hire)/car-hire-booked" />
+        <Stack.Screen name="(car-hire)/car-hire-booking-detail" />
       </Stack>
     </AppProvider>
   );

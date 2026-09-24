@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +12,8 @@ const carImage =
   "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1200&q=90";
 
 export default function CarHirePaymentScreen() {
+  const [paymentMethod, setPaymentMethod] = useState<"bank" | "card">("bank");
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style="dark" />
@@ -57,12 +60,15 @@ export default function CarHirePaymentScreen() {
           icon="bank"
           title="Bank transfer"
           subtitle="Paystack secured"
-          selected
+          selected={paymentMethod === "bank"}
+          onPress={() => setPaymentMethod("bank")}
         />
         <PaymentOption
-          icon="CreditCard"
+          icon="credit-card-outline"
           title="Debit card"
           subtitle="Visa ending 4417"
+          selected={paymentMethod === "card"}
+          onPress={() => setPaymentMethod("card")}
         />
         <View style={styles.escrow}>
           <Icon
@@ -101,16 +107,19 @@ function PaymentOption({
   title,
   subtitle,
   selected = false,
+  onPress,
 }: {
   icon: string;
   title: string;
   subtitle: string;
   selected?: boolean;
+  onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
+      onPress={onPress}
       style={[styles.payment, selected && styles.selected]}
     >
       <Icon

@@ -69,7 +69,11 @@ export default function CarHireBookingDetailScreen() {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable accessibilityRole="button" style={styles.cancelButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/cancel-booking")}
+          style={styles.cancelButton}
+        >
           <Text style={styles.cancelText}>Cancel booking</Text>
         </Pressable>
       </View>

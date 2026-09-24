@@ -157,14 +157,20 @@ export default function CarHireOfferScreen() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push("/car-hire-payment")}
+              onPress={() => {
+                setAcceptVisible(false);
+                router.push("/(car-hire)/car-hire-payment");
+              }}
               style={styles.sendOffer}
             >
               <Text style={styles.sendOfferText}>Accept ₦255,000</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.replace("/")}
+              onPress={() => {
+                setAcceptVisible(false);
+                router.replace("/");
+              }}
               style={styles.declineLink}
             >
               <Text style={styles.declineLinkText}>
@@ -218,7 +224,7 @@ export default function CarHireOfferScreen() {
               accessibilityRole="button"
               onPress={() => {
                 setCounterVisible(false);
-                router.push("/car-hire-sending");
+                router.push("/(car-hire)/car-hire-sending");
               }}
               style={styles.sendOffer}
             >
@@ -443,11 +449,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: 38,
     color: tokens.color.neutral[900],
-    marginBottom: 26,
+    marginBottom: 13,
   },
   counterSummary: {
     fontFamily: fontFamily.regular,
-    fontSize: 20,
+    fontSize: 15,
     color: tokens.color.neutral[500],
     marginBottom: 6,
   },
@@ -455,7 +461,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 17,
     color: tokens.color.neutral[600],
-    marginBottom: 26,
+    marginBottom: 13,
   },
   offerInput: {
     height: 64,
@@ -487,10 +493,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: tokens.color.neutral[900],
   },
-  declineLink: { alignItems: "center", paddingTop: 24 },
+  declineLink: { alignItems: "center", paddingTop: 12 },
   declineLinkText: {
     fontFamily: fontFamily.regular,
-    fontSize: 22,
+    fontSize: 15,
     color: tokens.color.navy[700],
   },
   sheetTrip: {
