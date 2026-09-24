@@ -1,0 +1,70 @@
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppHeader } from '@/features/home/components/app-header';
+import { BottomNavigation } from '@/features/home/components/bottom-navigation';
+import { ServiceSwitcher } from '@/features/home/components/service-switcher';
+import { RideMap } from '@/features/rides/components/ride-map';
+import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
+import { useRideStore } from '@/store/ride-store';
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+
+export function RideHomeScreen() {
+  const pickup = useRideStore((state) => state.pickup);
+  const dropoff = useRideStore((state) => state.dropoff);
+
+  function continueRide() {
+    router.push(dropoff ? '/choose-car' : '/ride-destination-search');
+  }
+
+  return (
+    <SafeAreaView edges={['left', 'right']} style={styles.screen}>
+      <StatusBar style="light" />
+      <AppHeader />
+      <ServiceSwitcher />
+      <RideMap height={324} />
+      <View style={styles.searchArea}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/ride-destination-search')}
+          style={({ pressed }) => [styles.routeCard, pressed && styles.pressed]}>
+          <View style={styles.timeline}>
+            <View style={styles.pickupDot} />
+            <View style={styles.line} />
+            <View style={styles.dropoffDot} />
+          </View>
+          <View style={styles.routeCopy}>
+            <Text style={styles.label}>PICKUP</Text>
+            <Text style={styles.value}>{pickup}</Text>
+            <View style={styles.divider} />
+            <Text style={styles.label}>DROP OFF</Text>
+            <Text style={[styles.value, !dropoff && styles.placeholder]}>{dropoff || 'Where to?'}</Text>
+          </View>
+        </Pressable>
+        <RidePrimaryButton label="Find a ride" onPress={continueRide} />
+      </View>
+      <BottomNavigation />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+  searchArea: { flex: 1, minHeight: 228, gap: 12, paddingHorizontal: 16, paddingTop: 30, paddingBottom: 12 },
+  routeCard: {
+    minHeight: 121, flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 15,
+    borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[50],
+  },
+  pressed: { opacity: 0.82 },
+  timeline: { width: 21, alignItems: 'center', paddingTop: 22, paddingBottom: 21 },
+  pickupDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tokens.color.success[600] },
+  line: { flex: 1, width: 2, backgroundColor: tokens.color.neutral[200] },
+  dropoffDot: { width: 10, height: 10, borderRadius: 2, backgroundColor: tokens.color.amber[400] },
+  routeCopy: { flex: 1, paddingLeft: 9 },
+  label: { color: tokens.color.neutral[400], fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 16 },
+  value: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 23 },
+  placeholder: { color: tokens.color.neutral[400] },
+  divider: { height: 1, marginVertical: 10, backgroundColor: tokens.color.neutral[200] },
+});

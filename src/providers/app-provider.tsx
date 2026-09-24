@@ -7,6 +7,7 @@ import * as SecureStore from 'expo-secure-store';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppErrorBoundary } from '@/components/app-error-boundary';
+import { useAuthStore } from '@/store/auth-store';
 import { setAccessTokenProvider } from '@/lib/api-client';
 import { useBookingStore } from '@/store/booking-store';
 import { usePreferencesStore } from '@/store/preferences-store';
@@ -15,13 +16,22 @@ import { createNavigationTheme, darkTheme, lightTheme } from '@/theme/themes';
 export function AppProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     setAccessTokenProvider(async () => {
-      const current = useBookingStore.getState().bookingToken;
+      const authToken = useAuthStore.getState().token; //this helps in the case Once a user logs in, the real auth token should take priority
+      if (authToken) return authToken;
+      const current = useBookingStore.getState().bookingToken; //prolly a fallback for the case where a user is not logged in but has a booking token
       if (current) return current;
-      if (Platform.OS === 'web') {
-        try { return window.sessionStorage.getItem('airgo-booking-token'); } catch { return null; }
+      if (Platform.OS === "web") {
+        try {
+          return window.sessionStorage.getItem("airgo-booking-token");
+        } catch {
+          return null;
+        }
       }
-      try { return await SecureStore.getItemAsync('airgo-booking-token'); }
-      catch { return null; }
+      try {
+        return await SecureStore.getItemAsync("airgo-booking-token");
+      } catch {
+        return null;
+      }
     });
     return () => setAccessTokenProvider(undefined);
   }, []);
