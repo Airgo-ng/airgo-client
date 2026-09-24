@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Image,
   Linking,
   Pressable,
@@ -19,10 +21,63 @@ const driverImage =
 const ownerImage =
   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85";
 
+const confettiColors = ["#11118F", "#FFB71B", "#138A5B", "#E76F51", "#7B61FF"];
+
 export default function CarHireBookedScreen() {
+  const confettiProgress = useRef(new Animated.Value(0)).current;
+  const [showConfetti, setShowConfetti] = useState(true);
+
+  useEffect(() => {
+    const animation = Animated.timing(confettiProgress, {
+      toValue: 1,
+      duration: 2600,
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished) setShowConfetti(false);
+    });
+    return () => animation.stop();
+  }, [confettiProgress]);
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style="dark" />
+      {showConfetti ? (
+        <View pointerEvents="none" style={styles.confettiLayer}>
+          {Array.from({ length: 72 }, (_, index) => (
+            <Animated.View
+              key={index}
+              style={[
+                styles.confetti,
+                {
+                  left: `${(index * 37) % 101}%`,
+                  top: (index * 53) % 80,
+                  width: 5 + (index % 4) * 2,
+                  height: 8 + (index % 5) * 3,
+                  backgroundColor:
+                    confettiColors[index % confettiColors.length],
+                  opacity: confettiProgress.interpolate({
+                    inputRange: [0, 0.8, 1],
+                    outputRange: [1, 1, 0],
+                  }),
+                  transform: [
+                    {
+                      translateY: confettiProgress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [
+                          -80 - (index % 5) * 35,
+                          680 + (index % 7) * 80,
+                        ],
+                      }),
+                    },
+                    { rotate: `${index * 47}deg` },
+                  ],
+                },
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -98,6 +153,14 @@ function ContactCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+  confettiLayer: { ...StyleSheet.absoluteFill, zIndex: 5, overflow: "hidden" },
+  confetti: {
+    position: "absolute",
+    top: 0,
+    width: 8,
+    height: 14,
+    borderRadius: 2,
+  },
   content: {
     padding: 32,
     paddingTop: 112,
