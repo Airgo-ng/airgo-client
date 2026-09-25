@@ -1,0 +1,231 @@
+import { StatusBar } from "expo-status-bar";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Icon, Text } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { AppHeader } from "@/features/home/components/app-header";
+import { BottomNavigation } from "@/features/home/components/bottom-navigation";
+import { ServiceSwitcher } from "@/features/home/components/service-switcher";
+import { tokens } from "@/theme/tokens";
+import { fontFamily } from "@/theme/typography";
+
+export function SendHomeScreen() {
+  return (
+    <SafeAreaView edges={["left", "right"]} style={styles.screen}>
+      <StatusBar style="light" />
+      <AppHeader />
+      <ServiceSwitcher />
+      <View style={styles.map} accessibilityLabel="Delivery route map">
+        <View style={[styles.road, styles.roadOne]} />
+        <View style={[styles.road, styles.roadTwo]} />
+        <View style={[styles.road, styles.roadThree]} />
+        <View style={[styles.road, styles.roadFour]} />
+        <View style={styles.river} />
+        <View style={styles.route} />
+        <View style={styles.pickupMarker}>
+          <View style={styles.pickupDot} />
+        </View>
+        <View style={styles.dropoffMarker}>
+          <Icon source="map-marker" size={42} color={tokens.color.navy[700]} />
+        </View>
+      </View>
+      <View style={styles.content}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/destination-search")}
+          style={styles.routeCard}
+        >
+          <View style={styles.timeline}>
+            <View style={styles.pickupDotSmall} />
+            <View style={styles.timelineLine} />
+            <View style={styles.dropoffSquare} />
+          </View>
+          <View style={styles.routeCopy}>
+            <Text style={styles.label}>PICKUP</Text>
+            <Text style={styles.value}>Wuse 2, Abuja</Text>
+            <View style={styles.divider} />
+            <Text style={styles.label}>DROP OFF</Text>
+            <Text style={styles.placeholder}>Where to?</Text>
+          </View>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.primaryButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.primaryText}>Send a package</Text>
+        </Pressable>
+        <View style={styles.trustRow}>
+          <Icon
+            source="shield-check-outline"
+            size={22}
+            color={tokens.color.navy[700]}
+          />
+          <Text style={styles.trustText}>
+            Verified riders · you or your recipient pays the rider
+          </Text>
+        </View>
+      </View>
+      <BottomNavigation />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+  map: {
+    height: 286,
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: "#e7eee5",
+  },
+  river: {
+    position: "absolute",
+    width: 520,
+    height: 96,
+    left: -90,
+    top: 160,
+    backgroundColor: "#c9ddeb",
+    transform: [{ rotate: "22deg" }],
+  },
+  road: {
+    position: "absolute",
+    height: 7,
+    borderRadius: 5,
+    backgroundColor: "rgba(255,255,255,0.9)",
+  },
+  roadOne: { width: 380, left: -34, top: 70, transform: [{ rotate: "22deg" }] },
+  roadTwo: {
+    width: 420,
+    left: 120,
+    top: 208,
+    transform: [{ rotate: "-28deg" }],
+  },
+  roadThree: {
+    width: 310,
+    left: 200,
+    top: 118,
+    transform: [{ rotate: "-8deg" }],
+  },
+  roadFour: {
+    width: 350,
+    left: -50,
+    top: 228,
+    transform: [{ rotate: "7deg" }],
+  },
+  route: {
+    position: "absolute",
+    width: 218,
+    height: 5,
+    left: 116,
+    top: 164,
+    borderRadius: 4,
+    backgroundColor: tokens.color.navy[700],
+    transform: [{ rotate: "-40deg" }],
+  },
+  pickupMarker: {
+    position: "absolute",
+    left: 75,
+    top: 227,
+    width: 26,
+    height: 26,
+    borderRadius: 15,
+    borderWidth: 7,
+    borderColor: "rgba(33,145,93,0.25)",
+    backgroundColor: tokens.color.neutral[0],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pickupDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: tokens.color.success[600],
+  },
+  dropoffMarker: { position: "absolute", left: 292, top: 61 },
+  content: { flex: 1, paddingHorizontal: 16, paddingTop: 28, gap: 12 },
+  routeCard: {
+    minHeight: 121,
+    flexDirection: "row",
+    paddingHorizontal: 12,
+    paddingVertical: 15,
+    borderRadius: tokens.radius.medium,
+    backgroundColor: tokens.color.neutral[50],
+  },
+  timeline: {
+    width: 21,
+    alignItems: "center",
+    paddingTop: 22,
+    paddingBottom: 21,
+  },
+  pickupDotSmall: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: tokens.color.success[600],
+  },
+  timelineLine: {
+    flex: 1,
+    width: 2,
+    backgroundColor: tokens.color.neutral[200],
+  },
+  dropoffSquare: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+    backgroundColor: tokens.color.amber[400],
+  },
+  routeCopy: { flex: 1, paddingLeft: 9 },
+  label: {
+    color: tokens.color.neutral[400],
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  value: {
+    color: tokens.color.neutral[900],
+    fontFamily: fontFamily.regular,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  placeholder: {
+    color: tokens.color.neutral[400],
+    fontFamily: fontFamily.regular,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 10,
+    backgroundColor: tokens.color.neutral[200],
+  },
+  primaryButton: {
+    height: 56,
+    borderRadius: tokens.radius.medium,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tokens.color.amber[400],
+  },
+  primaryText: {
+    color: tokens.color.neutral[950],
+    fontFamily: fontFamily.medium,
+    fontSize: 18,
+  },
+  pressed: { opacity: 0.82 },
+  trustRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingTop: 2,
+  },
+  trustText: {
+    color: tokens.color.neutral[600],
+    fontFamily: fontFamily.regular,
+    fontSize: 12,
+    flexShrink: 1,
+  },
+});

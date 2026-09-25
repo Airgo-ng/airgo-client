@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import { Icon, Text } from "react-native-paper";
 
 import { useServiceStore, type HomeService } from "@/store/service-store";
@@ -29,7 +30,7 @@ const services = [
     label: "Send",
     icon: "bike-fast",
     key: "send" as HomeService,
-    enabled: false,
+    enabled: true,
   },
 ] as const;
 
@@ -50,7 +51,10 @@ export function ServiceSwitcher() {
               disabled: !service.enabled,
             }}
             disabled={!service.enabled}
-            onPress={() => setActiveService(service.key)}
+            onPress={() => {
+              setActiveService(service.key);
+              if (service.key === "send") router.push("/send");
+            }}
             style={[
               styles.item,
               active && styles.active,

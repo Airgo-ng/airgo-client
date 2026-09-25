@@ -37,6 +37,7 @@ export default function RootLayout() {
         screenOptions={{ headerShown: false, animation: "slide_from_right" }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="(send)/send" />
         <Stack.Screen name="activity" />
         <Stack.Screen name="account" />
         <Stack.Screen name="destination-search" />
