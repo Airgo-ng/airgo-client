@@ -170,7 +170,7 @@ export function SendPackageDetailsScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.requestButton}
-          onPress={() => router.push("/rider-search")}
+          onPress={() => router.push("./rider-search")}
         >
           <Text style={styles.requestText}>Request a rider</Text>
         </Pressable>

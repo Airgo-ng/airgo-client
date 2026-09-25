@@ -4,6 +4,7 @@ import { useServiceStore } from "@/store/service-store";
 import { HomeScreen } from "@/features/home/home-screen";
 import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
+import { FlightComingSoonScreen } from "@/features/home/flight-coming-soon-screen";
 
 if (
   Platform.OS === "android" &&
@@ -43,6 +44,8 @@ export default function Index() {
         <RideHomeScreen />
       ) : activeService === "car-hire" ? (
         <CarHireHomeScreen />
+      ) : activeService === "flights" ? (
+        <FlightComingSoonScreen />
       ) : (
         <HomeScreen />
       )}

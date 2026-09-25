@@ -1,8 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -34,6 +41,25 @@ export function ActivityScreen() {
   const rideFare = useRideStore((state) => state.agreedFare);
   const [tab, setTab] = useState<TimeTab>("Upcoming");
   const [filter, setFilter] = useState<ActivityFilter>("All");
+  const contentOpacity = useRef(new Animated.Value(1)).current;
+  const contentTranslateY = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    contentOpacity.setValue(0.35);
+    contentTranslateY.setValue(8);
+    Animated.parallel([
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [tab, filter, contentOpacity, contentTranslateY]);
   const {
     data: booking,
     isLoading,
@@ -114,34 +140,41 @@ export function ActivityScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {isLoading ? (
-          <Text style={styles.message}>Loading your activity...</Text>
-        ) : null}
-        {error ? (
-          <Text style={styles.message}>
-            Could not load activity. {error.message}
-          </Text>
-        ) : null}
-        {showRide ? (
-          <RideActivityCard
-            pickup={ridePickup}
-            dropoff={rideDropoff}
-            driverName={rideDriver.name}
-            car={rideDriver.car}
-            fare={rideFare}
-          />
-        ) : null}
-        {!isLoading && !hasActivity ? (
-          <EmptyActivity tab={tab} filter={filter} />
-        ) : null}
-        {visibleBooking ? (
-          <ActivityCard
-            booking={visibleBooking}
-            image={room?.image}
-            roomName={room?.name}
-            hotelName={room?.hotelName}
-          />
-        ) : null}
+        <Animated.View
+          style={{
+            opacity: contentOpacity,
+            transform: [{ translateY: contentTranslateY }],
+          }}
+        >
+          {isLoading ? (
+            <Text style={styles.message}>Loading your activity...</Text>
+          ) : null}
+          {error ? (
+            <Text style={styles.message}>
+              Could not load activity. {error.message}
+            </Text>
+          ) : null}
+          {showRide ? (
+            <RideActivityCard
+              pickup={ridePickup}
+              dropoff={rideDropoff}
+              driverName={rideDriver.name}
+              car={rideDriver.car}
+              fare={rideFare}
+            />
+          ) : null}
+          {!isLoading && !hasActivity ? (
+            <EmptyActivity tab={tab} filter={filter} />
+          ) : null}
+          {visibleBooking ? (
+            <ActivityCard
+              booking={visibleBooking}
+              image={room?.image}
+              roomName={room?.name}
+              hotelName={room?.hotelName}
+            />
+          ) : null}
+        </Animated.View>
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>

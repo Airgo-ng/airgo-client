@@ -56,7 +56,7 @@ export function SendHomeScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/package-details")}
+          onPress={() => router.push("./package-details")}
           style={({ pressed }) => [
             styles.primaryButton,
             pressed && styles.pressed,

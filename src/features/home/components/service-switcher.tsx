@@ -24,7 +24,7 @@ const services = [
     label: "Flights",
     icon: "airplane",
     key: "flights" as HomeService,
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Send",
