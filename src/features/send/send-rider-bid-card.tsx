@@ -60,15 +60,15 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
 const styles = StyleSheet.create({
   card: {
     marginTop: 22,
-    padding: 20,
+    padding: 10,
     borderRadius: 20,
     borderWidth: 2,
     borderColor: tokens.color.neutral[200],
   },
   topRow: { flexDirection: "row", alignItems: "center" },
   avatar: {
-    width: 72,
-    height: 72,
+    width: 40,
+    height: 40,
     borderRadius: 36,
     backgroundColor: "#cbd2e1",
   },
@@ -76,23 +76,23 @@ const styles = StyleSheet.create({
   name: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 17,
   },
-  star: { color: "#cc8a00" },
+  star: { color: "#cc8a00", fontSize: 13 },
   muted: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 16,
+    fontSize: 13,
   },
   price: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 23,
   },
-  actions: { flexDirection: "row", gap: 16, marginTop: 22 },
+  actions: { flexDirection: "row", gap: 16, marginTop: 18 },
   counter: {
     flex: 1,
-    height: 58,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   accept: {
     flex: 1,
-    height: 58,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   actionText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 15,
   },
 });
 

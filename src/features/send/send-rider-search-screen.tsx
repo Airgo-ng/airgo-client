@@ -542,7 +542,7 @@ function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
       <StatusBar style="dark" />
       <View style={styles.emptyContent}>
         <View style={styles.successIcon}>
-          <Icon source="check" size={34} color={tokens.color.success[600]} />
+          <Icon source="check" size={29} color={tokens.color.success[600]} />
         </View>
         <Text style={styles.emptyTitle}>Package delivered</Text>
         <Text style={styles.emptyBody}>
@@ -640,8 +640,8 @@ function EmptyState({ onRetry }: { onRetry: () => void }) {
 const styles = StyleSheet.create({
   acceptedContent: { padding: 32, gap: 16 },
   successIcon: {
-    width: 128,
-    height: 128,
+    width: 90,
+    height: 90,
     borderRadius: 64,
     alignItems: "center",
     justifyContent: "center",
@@ -794,18 +794,18 @@ const styles = StyleSheet.create({
   title: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 27,
+    fontSize: 21,
   },
   timer: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 15,
   },
   subtitle: {
     marginTop: 4,
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 15,
   },
   progress: {
     height: 8,
@@ -826,15 +826,15 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
   avatarStack: {
-    width: 96,
-    height: 34,
+    width: 48,
+    height: 17,
     flexDirection: "row",
     alignItems: "center",
   },
   muted: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 16,
+    fontSize: 13,
   },
   verified: {
     flexDirection: "row",
@@ -893,13 +893,13 @@ const styles = StyleSheet.create({
     height: 58,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 8,
     backgroundColor: tokens.color.amber[400],
   },
   actionText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 15,
   },
   modalBackdrop: {
     position: "absolute",
@@ -1039,9 +1039,10 @@ const styles = StyleSheet.create({
     fontSize: 42,
   },
   secondaryButton: {
-    minHeight: 70,
+    minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 30,
     marginTop: 12,
     borderRadius: 16,
     borderWidth: 2,
@@ -1072,8 +1073,8 @@ const styles = StyleSheet.create({
     paddingTop: 150,
   },
   emptyIcon: {
-    width: 128,
-    height: 128,
+    width: 70,
+    height: 70,
     borderRadius: 64,
     alignItems: "center",
     justifyContent: "center",
@@ -1084,16 +1085,16 @@ const styles = StyleSheet.create({
     color: tokens.color.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.bold,
-    fontSize: 34,
+    fontSize: 30,
     lineHeight: 42,
   },
   emptyBody: {
-    marginTop: 34,
+    marginTop: 12,
     color: tokens.color.neutral[500],
     textAlign: "center",
     fontFamily: fontFamily.regular,
-    fontSize: 18,
-    lineHeight: 27,
+    fontSize: 15,
+    lineHeight: 16,
   },
   retry: {
     width: "100%",
@@ -1101,13 +1102,13 @@ const styles = StyleSheet.create({
     marginTop: 58,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 8,
     backgroundColor: tokens.color.amber[400],
   },
   retryText: {
     color: tokens.color.neutral[950],
     fontFamily: fontFamily.medium,
-    fontSize: 20,
+    fontSize: 18,
   },
 });
 
