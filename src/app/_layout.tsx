@@ -38,6 +38,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="(send)/send" />
+        <Stack.Screen name="(send)/package-details" />
         <Stack.Screen name="activity" />
         <Stack.Screen name="account" />
         <Stack.Screen name="destination-search" />

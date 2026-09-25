@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useStaySearchStore } from "@/store/stay-search-store";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -11,6 +12,8 @@ import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
 
 export function SendHomeScreen() {
+  const destination = useStaySearchStore((state) => state.destination);
+
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
@@ -46,11 +49,14 @@ export function SendHomeScreen() {
             <Text style={styles.value}>Wuse 2, Abuja</Text>
             <View style={styles.divider} />
             <Text style={styles.label}>DROP OFF</Text>
-            <Text style={styles.placeholder}>Where to?</Text>
+            <Text style={destination ? styles.value : styles.placeholder}>
+              {destination || "Where to?"}
+            </Text>
           </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
+          onPress={() => router.push("/package-details")}
           style={({ pressed }) => [
             styles.primaryButton,
             pressed && styles.pressed,
