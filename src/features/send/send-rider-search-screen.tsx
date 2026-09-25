@@ -67,12 +67,9 @@ export function SendRiderSearchScreen() {
         <View style={styles.origin}>
           <View style={styles.originDot} />
         </View>
-        <Icon
-          source="map-marker"
-          size={48}
-          color={tokens.color.navy[700]}
-          style={styles.destination}
-        />
+        <View style={styles.destination}>
+          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -412,7 +409,7 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
   if (riderArrived)
     return (
       <DeliveredPrompt
-        onCheckReceipt={() => router.push("/(send)/delivery-receipt")}
+        onCheckReceipt={() => router.push("./delivery-receipt")}
       />
     );
   if (cancelled)
@@ -428,7 +425,7 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
             You have not been charged. Nothing was taken from your account.
           </Text>
           <Pressable
-            onPress={() => router.replace("/(send)/send")}
+            onPress={() => router.replace("./send")}
             style={styles.retry}
           >
             <Text style={styles.retryText}>Send another package</Text>
@@ -445,12 +442,9 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
         <View style={styles.roadTwo} />
         <View style={styles.roadThree} />
         <View style={styles.route} />
-        <Icon
-          source="map-marker"
-          size={48}
-          color={tokens.color.navy[700]}
-          style={styles.destination}
-        />
+        <View style={styles.destination}>
+          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
+        </View>
         <Pressable onPress={onCancel} style={styles.back}>
           <Icon
             source="arrow-left"
@@ -528,7 +522,7 @@ function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
           <Text style={styles.retryText}>Check Receipt</Text>
         </Pressable>
         <Pressable
-          onPress={() => router.replace("/(send)/send")}
+          onPress={() => router.replace("./send")}
           style={styles.secondaryButton}
         >
           <Text style={styles.actionText}>Done</Text>
@@ -600,7 +594,7 @@ function EmptyState({ onRetry }: { onRetry: () => void }) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.replace("/(send)/send")}
+          onPress={() => router.replace("./send")}
         >
           <Text style={styles.link}>Back to home</Text>
         </Pressable>
