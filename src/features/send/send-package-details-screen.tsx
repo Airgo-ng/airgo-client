@@ -78,7 +78,7 @@ export function SendPackageDetailsScreen() {
                 <View style={[styles.boxIcon, selected && styles.selectedIcon]}>
                   <Icon
                     source="cube-outline"
-                    size={28}
+                    size={19}
                     color={
                       selected
                         ? tokens.color.neutral[0]
@@ -259,26 +259,26 @@ const styles = StyleSheet.create({
   },
   content: { padding: 28, paddingBottom: 32, gap: 14 },
   sectionTitle: {
-    marginTop: 18,
+    marginTop: 9,
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 25,
+    lineHeight: 25,
   },
   sectionHint: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 17,
-    lineHeight: 24,
-    marginBottom: 4,
+    fontSize: 15,
+    lineHeight: 20,
+    marginBottom: 2,
   },
   sizeList: { gap: 14 },
   sizeCard: {
-    minHeight: 114,
+    minHeight: 57,
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    padding: 16,
+    padding: 8,
     borderRadius: 20,
     borderWidth: 2,
     borderColor: tokens.color.neutral[200],
@@ -289,11 +289,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.navy[50],
   },
   boxIcon: {
-    width: 66,
-    height: 66,
+    width: 33,
+    height: 33,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 9,
     backgroundColor: tokens.color.neutral[50],
   },
   selectedIcon: { backgroundColor: tokens.color.navy[700] },
@@ -301,23 +301,24 @@ const styles = StyleSheet.create({
   sizeTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 16,
     lineHeight: 31,
   },
   sizeLimit: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
+    fontSize: 13,
   },
   sizeDetail: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 15,
     lineHeight: 25,
   },
   selectedText: { color: tokens.color.navy[700] },
   radio: {
-    width: 34,
-    height: 34,
+    width: 17,
+    height: 17,
     borderRadius: 17,
     borderWidth: 3,
     borderColor: tokens.color.neutral[200],
