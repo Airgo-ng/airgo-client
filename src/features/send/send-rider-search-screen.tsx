@@ -8,9 +8,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useStaySearchStore } from "@/store/stay-search-store";
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
+import { SendRiderBidCard, type RiderBid } from "./send-rider-bid-card";
 
 type SearchState = "loading" | "available" | "empty";
-const bids = [
+const bids: RiderBid[] = [
   {
     name: "Tunde K.",
     rating: "4.9",
@@ -36,6 +37,7 @@ export function SendRiderSearchScreen() {
   const destination =
     useStaySearchStore((state) => state.destination) || "Jabi Motor Park";
   const [state, setState] = useState<SearchState>("loading");
+  const [deliveryAccepted, setDeliveryAccepted] = useState(false);
 
   useEffect(() => {
     if (state !== "loading") return;
@@ -48,6 +50,10 @@ export function SendRiderSearchScreen() {
 
   if (state === "empty")
     return <EmptyState onRetry={() => setState("loading")} />;
+  if (deliveryAccepted)
+    return (
+      <AcceptedDeliveryScreen onCancel={() => setDeliveryAccepted(false)} />
+    );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
@@ -87,7 +93,7 @@ export function SendRiderSearchScreen() {
             onCancel={() => router.back()}
           />
         ) : (
-          <BidsPanel />
+          <BidsPanel onAccept={() => setDeliveryAccepted(true)} />
         )}
       </View>
     </SafeAreaView>
@@ -140,7 +146,7 @@ function LoadingPanel({
   );
 }
 
-function BidsPanel() {
+function BidsPanel({ onAccept }: { onAccept: () => void }) {
   const [selectedBid, setSelectedBid] = useState<(typeof bids)[number] | null>(
     null,
   );
@@ -172,30 +178,12 @@ function BidsPanel() {
         </View>
         <Text style={styles.subtitle}>Accept a price or send your own</Text>
         {bids.map((bid) => (
-          <View key={bid.name} style={styles.bidCard}>
-            <View style={styles.bidTop}>
-              <View style={styles.avatar} />
-              <View style={styles.bidInfo}>
-                <Text style={styles.bidName}>
-                  {bid.name} · <Text style={styles.star}>★</Text> {bid.rating}
-                </Text>
-                <Text style={styles.muted}>{bid.car}</Text>
-              </View>
-              <Text style={styles.price}>{bid.price}</Text>
-            </View>
-            <View style={styles.bidActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => openCounter(bid)}
-                style={styles.counter}
-              >
-                <Text style={styles.actionText}>Counter</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" style={styles.accept}>
-                <Text style={styles.actionText}>Accept</Text>
-              </Pressable>
-            </View>
-          </View>
+          <SendRiderBidCard
+            key={bid.name}
+            bid={bid}
+            onCounter={openCounter}
+            onAccept={onAccept}
+          />
         ))}
       </ScrollView>
       {selectedBid && modalState && (
@@ -213,6 +201,7 @@ function BidsPanel() {
           onDecline={() => {
             setModalState(null);
           }}
+          onAccept={onAccept}
         />
       )}
     </>
@@ -228,6 +217,7 @@ function OfferModal({
   onSend,
   onHigher,
   onDecline,
+  onAccept,
 }: {
   bid: (typeof bids)[number];
   state: "counter" | "waiting" | "countered" | "declined";
@@ -237,6 +227,7 @@ function OfferModal({
   onSend: () => void;
   onHigher: () => void;
   onDecline: () => void;
+  onAccept: () => void;
 }) {
   const amount = `₦${offer.toLocaleString("en-NG")}`;
   return (
@@ -295,7 +286,7 @@ function OfferModal({
           <CounteredOffer
             bid={bid}
             amount={amount}
-            onAccept={onClose}
+            onAccept={onAccept}
             onDecline={onDecline}
           />
         ) : (
@@ -413,6 +404,172 @@ function DeclinedOffer({
   );
 }
 
+function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const [riderArrived, setRiderArrived] = useState(false);
+
+  if (riderArrived)
+    return (
+      <DeliveredPrompt
+        onCheckReceipt={() => router.push("/(send)/delivery-receipt")}
+      />
+    );
+  if (cancelled)
+    return (
+      <SafeAreaView style={styles.emptyScreen}>
+        <StatusBar style="dark" />
+        <View style={styles.emptyContent}>
+          <View style={styles.declinedIcon}>
+            <Icon source="close" size={34} color="#df4545" />
+          </View>
+          <Text style={styles.emptyTitle}>Delivery canceled</Text>
+          <Text style={styles.emptyBody}>
+            You have not been charged. Nothing was taken from your account.
+          </Text>
+          <Pressable
+            onPress={() => router.replace("/(send)/send")}
+            style={styles.retry}
+          >
+            <Text style={styles.retryText}>Send another package</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  return (
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <StatusBar style="light" />
+      <View style={styles.map}>
+        <View style={styles.water} />
+        <View style={styles.roadOne} />
+        <View style={styles.roadTwo} />
+        <View style={styles.roadThree} />
+        <View style={styles.route} />
+        <Icon
+          source="map-marker"
+          size={48}
+          color={tokens.color.navy[700]}
+          style={styles.destination}
+        />
+        <Pressable onPress={onCancel} style={styles.back}>
+          <Icon
+            source="arrow-left"
+            size={30}
+            color={tokens.color.neutral[900]}
+          />
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={styles.acceptedContent}>
+        <Text style={styles.acceptedTitle}>Tunde is 4 minutes away</Text>
+        <Text style={styles.subtitle}>Pickup at Aminu Kano Cres, Wuse 2</Text>
+        <BidIdentity bid={bids[0]} />
+        <View style={styles.codeCard}>
+          <Text style={styles.link}>DELIVERY CODE</Text>
+          <Text style={styles.code}>4 8 2 1</Text>
+          <Text style={styles.muted}>
+            We sent this to Chidinma by SMS. She gives it to Tunde only after
+            she gets the package.
+          </Text>
+        </View>
+        <View style={styles.contactRow}>
+          <Pressable style={styles.secondaryButton}>
+            <Text style={styles.actionText}>Call</Text>
+          </Pressable>
+          <Pressable style={styles.secondaryButton}>
+            <Text style={styles.actionText}>Message</Text>
+          </Pressable>
+        </View>
+        <View style={styles.verified}>
+          <Icon
+            source="shield-check-outline"
+            size={24}
+            color={tokens.color.navy[700]}
+          />
+          <Text style={styles.muted}>
+            Pay Tunde ₦2,150 in cash or transfer when he picks up.
+          </Text>
+        </View>
+        <Pressable onPress={() => setCancelOpen(true)} style={styles.cancel}>
+          <Text style={styles.danger}>Cancel delivery</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setRiderArrived(true)}
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.actionText}>Rider has arrived</Text>
+        </Pressable>
+      </ScrollView>
+      {cancelOpen && (
+        <CancelSheet
+          onKeep={() => setCancelOpen(false)}
+          onCancel={() => setCancelled(true)}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
+  return (
+    <SafeAreaView style={styles.emptyScreen}>
+      <StatusBar style="dark" />
+      <View style={styles.emptyContent}>
+        <View style={styles.successIcon}>
+          <Icon source="check" size={34} color={tokens.color.success[600]} />
+        </View>
+        <Text style={styles.emptyTitle}>Package delivered</Text>
+        <Text style={styles.emptyBody}>
+          Jabi · Chidinma confirmed with her code
+        </Text>
+        <View style={styles.deliverySummary}>
+          <Text style={styles.muted}>Paid to Tunde at pickup</Text>
+          <Text style={styles.deliveryAmount}>₦2,150</Text>
+        </View>
+        <Pressable onPress={onCheckReceipt} style={styles.retry}>
+          <Text style={styles.retryText}>Check Receipt</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.replace("/(send)/send")}
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.actionText}>Done</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function CancelSheet({
+  onKeep,
+  onCancel,
+}: {
+  onKeep: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <View style={styles.modalBackdrop}>
+      <View style={styles.cancelSheet}>
+        <View style={styles.handle} />
+        <Text style={styles.modalTitle}>Cancel this delivery?</Text>
+        <Text style={styles.modalBody}>
+          Tunde is already on the way to you. Cancelling now may affect your
+          rating.
+        </Text>
+        <View style={styles.warning}>
+          <Text style={styles.muted}>
+            Nothing has been charged. You only pay the rider at pickup.
+          </Text>
+        </View>
+        <Pressable onPress={onKeep} style={styles.primaryButton}>
+          <Text style={styles.primaryText}>Keep my delivery</Text>
+        </Pressable>
+        <Pressable onPress={onCancel} style={styles.secondaryButton}>
+          <Text style={styles.actionText}>Cancel delivery</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 function EmptyState({ onRetry }: { onRetry: () => void }) {
   return (
     <SafeAreaView style={styles.emptyScreen}>
@@ -453,6 +610,64 @@ function EmptyState({ onRetry }: { onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  acceptedContent: { padding: 32, gap: 16 },
+  successIcon: {
+    width: 128,
+    height: 128,
+    borderRadius: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#e8f6ef",
+  },
+  deliverySummary: {
+    width: "100%",
+    padding: 22,
+    borderRadius: 20,
+    alignItems: "center",
+    backgroundColor: "#fff",
+  },
+  deliveryAmount: {
+    marginTop: 8,
+    color: tokens.color.neutral[900],
+    fontFamily: fontFamily.bold,
+    fontSize: 38,
+  },
+  acceptedTitle: {
+    color: tokens.color.neutral[900],
+    fontFamily: fontFamily.bold,
+    fontSize: 28,
+  },
+  codeCard: {
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: tokens.color.navy[700],
+    backgroundColor: tokens.color.navy[50],
+    gap: 12,
+  },
+  code: {
+    color: tokens.color.navy[700],
+    fontFamily: fontFamily.bold,
+    fontSize: 34,
+    letterSpacing: 12,
+  },
+  contactRow: { flexDirection: "row", gap: 16 },
+  danger: { color: "#df4545", fontFamily: fontFamily.medium, fontSize: 18 },
+  warning: {
+    marginVertical: 20,
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: "#fff4df",
+  },
+  cancelSheet: {
+    paddingHorizontal: 32,
+    paddingTop: 18,
+    paddingBottom: 28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: tokens.color.neutral[0],
+    gap: 12,
+  },
   screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
   map: {
     flex: 1.25,
