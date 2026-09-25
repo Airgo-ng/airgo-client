@@ -452,7 +452,7 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
         <StatusBar style="dark" />
         <View style={styles.emptyContent}>
           <View style={styles.declinedIcon}>
-            <Icon source="close" size={34} color="#df4545" />
+            <Icon source="close" size={29} color="#df4545" />
           </View>
           <Text style={styles.emptyTitle}>Delivery canceled</Text>
           <Text style={styles.emptyBody}>
@@ -552,9 +552,9 @@ function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
           <Text style={styles.muted}>Paid to Tunde at pickup</Text>
           <Text style={styles.deliveryAmount}>₦2,150</Text>
         </View>
-        <Pressable onPress={onCheckReceipt} style={styles.retry}>
+        {/* <Pressable onPress={onCheckReceipt} style={styles.retry}>
           <Text style={styles.retryText}>Check Receipt</Text>
-        </Pressable>
+        </Pressable> */}
         <Pressable
           onPress={() => router.replace("./send")}
           style={styles.secondaryButton}
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 28,
+    fontSize: 22,
   },
   identity: {
     flexDirection: "row",
@@ -998,13 +998,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 20,
-    borderRadius: 16,
+    borderRadius: 8,
     backgroundColor: tokens.color.amber[400],
   },
   primaryText: {
     color: tokens.color.neutral[950],
     fontFamily: fontFamily.medium,
-    fontSize: 22,
+    fontSize: 18,
   },
   waitIcon: {
     alignSelf: "center",
@@ -1050,8 +1050,8 @@ const styles = StyleSheet.create({
   },
   declinedIcon: {
     alignSelf: "center",
-    width: 112,
-    height: 112,
+    width: 70,
+    height: 70,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 26,
