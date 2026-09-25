@@ -349,22 +349,22 @@ const styles = StyleSheet.create({
   fragileTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 25,
+    fontSize: 16,
   },
   fieldHint: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 18,
+    fontSize: 13,
     marginTop: 3,
   },
   field: { gap: 8, marginTop: 8 },
   fieldLabel: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.medium,
-    fontSize: 15,
+    fontSize: 13,
   },
   input: {
-    minHeight: 74,
+    minHeight: 50,
     paddingHorizontal: 20,
     borderRadius: 18,
     borderWidth: 2,
@@ -372,13 +372,13 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.neutral[0],
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 15,
   },
   payerCard: {
-    minHeight: 110,
+    minHeight: 90,
     flexDirection: "row",
     alignItems: "center",
-    padding: 20,
+    padding: 10,
     gap: 12,
     borderRadius: 20,
     borderWidth: 2,
@@ -389,12 +389,12 @@ const styles = StyleSheet.create({
   payerTitle: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 22,
+    fontSize: 15,
   },
   payerDetail: {
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 13,
     marginTop: 4,
   },
   footer: {
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   requestText: {
     color: tokens.color.neutral[950],
     fontFamily: fontFamily.bold,
-    fontSize: 21,
+    fontSize: 18,
   },
 });
 
