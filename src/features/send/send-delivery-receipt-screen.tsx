@@ -53,7 +53,7 @@ export function SendDeliveryReceiptScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.replace("/(send)/send")}
+          onPress={() => router.replace("./send")}
           style={styles.doneButton}
         >
           <Text style={styles.doneText}>Done</Text>
