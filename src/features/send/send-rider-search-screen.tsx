@@ -17,6 +17,8 @@ import { fontFamily } from "@/theme/typography";
 import { SendRiderBidCard, type RiderBid } from "./send-rider-bid-card";
 
 type SearchState = "loading" | "available" | "empty";
+type ModalState = "counter" | "waiting" | "countered" | "declined" | null;
+
 const bids: RiderBid[] = [
   {
     name: "Tunde K.",
@@ -45,6 +47,15 @@ export function SendRiderSearchScreen() {
   const [state, setState] = useState<SearchState>("loading");
   const [deliveryAccepted, setDeliveryAccepted] = useState(false);
 
+  // Modal state now lives at the screen level so OfferModal can be
+  // rendered as a sibling of `panel`, positioned relative to the
+  // whole screen instead of being clipped inside it.
+  const [selectedBid, setSelectedBid] = useState<(typeof bids)[number] | null>(
+    null,
+  );
+  const [modalState, setModalState] = useState<ModalState>(null);
+  const [offer, setOffer] = useState(2150);
+
   useEffect(() => {
     if (state !== "loading") return;
     const timer = setTimeout(
@@ -53,6 +64,25 @@ export function SendRiderSearchScreen() {
     );
     return () => clearTimeout(timer);
   }, [noRiders, state]);
+
+  const openCounter = (bid: (typeof bids)[number]) => {
+    setSelectedBid(bid);
+    setOffer(Number(bid.price.replace(/[^0-9]/g, "")) - 150);
+    setModalState("counter");
+  };
+
+  const sendOffer = () => {
+    setModalState("waiting");
+    setTimeout(
+      () => setModalState(Math.random() > 0.45 ? "countered" : "declined"),
+      2800,
+    );
+  };
+
+  const acceptDelivery = () => {
+    setModalState(null);
+    setDeliveryAccepted(true);
+  };
 
   if (state === "empty")
     return <EmptyState onRetry={() => setState("loading")} />;
@@ -96,9 +126,27 @@ export function SendRiderSearchScreen() {
             onCancel={() => router.back()}
           />
         ) : (
-          <BidsPanel onAccept={() => setDeliveryAccepted(true)} />
+          <BidsPanel onCounter={openCounter} onAccept={acceptDelivery} />
         )}
       </View>
+      {/* Sibling of `panel`, direct child of the full-screen SafeAreaView —
+          so the backdrop covers the whole screen, not just the panel area. */}
+      {selectedBid && modalState && (
+        <OfferModal
+          bid={selectedBid}
+          state={modalState}
+          offer={offer}
+          onOfferChange={setOffer}
+          onClose={() => setModalState(null)}
+          onSend={sendOffer}
+          onHigher={() => {
+            setModalState("counter");
+            setOffer((value) => value + 150);
+          }}
+          onDecline={() => setModalState(null)}
+          onAccept={acceptDelivery}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -177,65 +225,33 @@ function LoadingPanel({
   );
 }
 
-function BidsPanel({ onAccept }: { onAccept: () => void }) {
-  const [selectedBid, setSelectedBid] = useState<(typeof bids)[number] | null>(
-    null,
-  );
-  const [modalState, setModalState] = useState<
-    "counter" | "waiting" | "countered" | "declined" | null
-  >(null);
-  const [offer, setOffer] = useState(2150);
-
-  const openCounter = (bid: (typeof bids)[number]) => {
-    setSelectedBid(bid);
-    setOffer(Number(bid.price.replace(/[^0-9]/g, "")) - 150);
-    setModalState("counter");
-  };
-
-  const sendOffer = () => {
-    setModalState("waiting");
-    setTimeout(
-      () => setModalState(Math.random() > 0.45 ? "countered" : "declined"),
-      2800,
-    );
-  };
-
+function BidsPanel({
+  onCounter,
+  onAccept,
+}: {
+  onCounter: (bid: (typeof bids)[number]) => void;
+  onAccept: () => void;
+}) {
   return (
-    <>
-      <ScrollView contentContainerStyle={styles.bidsContent}>
-        <View style={styles.panelHeading}>
-          <Text style={styles.title}>3 riders bid</Text>
-          <Text style={styles.timer}>1:24 left</Text>
-        </View>
-        <Text style={styles.subtitle}>Accept a price or send your own</Text>
-        {bids.map((bid) => (
-          <SendRiderBidCard
-            key={bid.name}
-            bid={bid}
-            onCounter={openCounter}
-            onAccept={onAccept}
-          />
-        ))}
-      </ScrollView>
-      {selectedBid && modalState && (
-        <OfferModal
-          bid={selectedBid}
-          state={modalState}
-          offer={offer}
-          onOfferChange={setOffer}
-          onClose={() => setModalState(null)}
-          onSend={sendOffer}
-          onHigher={() => {
-            setModalState("counter");
-            setOffer((value) => value + 150);
-          }}
-          onDecline={() => {
-            setModalState(null);
-          }}
+    <ScrollView
+      style={styles.bidsScroll}
+      contentContainerStyle={styles.bidsContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.panelHeading}>
+        <Text style={styles.title}>3 riders bid</Text>
+        <Text style={styles.timer}>1:24 left</Text>
+      </View>
+      <Text style={styles.subtitle}>Accept a price or send your own</Text>
+      {bids.map((bid) => (
+        <SendRiderBidCard
+          key={bid.name}
+          bid={bid}
+          onCounter={onCounter}
           onAccept={onAccept}
         />
-      )}
-    </>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -265,68 +281,73 @@ function OfferModal({
     <View style={styles.modalBackdrop}>
       <View style={styles.offerSheet}>
         <View style={styles.handle} />
-        {state === "counter" ? (
-          <>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Send your price</Text>
-              <Pressable accessibilityLabel="Close offer" onPress={onClose}>
-                <Icon
-                  source="close"
-                  size={28}
-                  color={tokens.color.neutral[900]}
-                />
-              </Pressable>
-            </View>
-            <BidIdentity bid={bid} />
-            <Text style={styles.asked}>
-              Tunde asked for{`\n`}
-              <Text style={styles.struck}>{bid.price}</Text>
-            </Text>
-            <Text style={styles.offerLabel}>Your offer</Text>
-            <View style={styles.offerStepper}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.sheetScrollContent}
+        >
+          {state === "counter" ? (
+            <>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Send your price</Text>
+                <Pressable accessibilityLabel="Close offer" onPress={onClose}>
+                  <Icon
+                    source="close"
+                    size={28}
+                    color={tokens.color.neutral[900]}
+                  />
+                </Pressable>
+              </View>
+              <BidIdentity bid={bid} />
+              <Text style={styles.asked}>
+                Tunde asked for{`\n`}
+                <Text style={styles.struck}>{bid.price}</Text>
+              </Text>
+              <Text style={styles.offerLabel}>Your offer</Text>
+              <View style={styles.offerStepper}>
+                <Pressable
+                  accessibilityLabel="Decrease offer"
+                  onPress={() => onOfferChange(Math.max(500, offer - 50))}
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>−</Text>
+                </Pressable>
+                <Text style={styles.offerAmount}>{amount}</Text>
+                <Pressable
+                  accessibilityLabel="Increase offer"
+                  onPress={() => onOfferChange(offer + 50)}
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>+</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.centerHint}>
+                Tunde can accept, decline, or send another price
+              </Text>
               <Pressable
-                accessibilityLabel="Decrease offer"
-                onPress={() => onOfferChange(Math.max(500, offer - 50))}
-                style={styles.stepButton}
+                accessibilityRole="button"
+                onPress={onSend}
+                style={styles.primaryButton}
               >
-                <Text style={styles.stepText}>−</Text>
+                <Text style={styles.primaryText}>Send {amount} offer</Text>
               </Pressable>
-              <Text style={styles.offerAmount}>{amount}</Text>
-              <Pressable
-                accessibilityLabel="Increase offer"
-                onPress={() => onOfferChange(offer + 50)}
-                style={styles.stepButton}
-              >
-                <Text style={styles.stepText}>+</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.centerHint}>
-              Tunde can accept, decline, or send another price
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onSend}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryText}>Send {amount} offer</Text>
-            </Pressable>
-          </>
-        ) : state === "waiting" ? (
-          <WaitingOffer bid={bid} amount={amount} onClose={onClose} />
-        ) : state === "countered" ? (
-          <CounteredOffer
-            bid={bid}
-            amount={amount}
-            onAccept={onAccept}
-            onDecline={onDecline}
-          />
-        ) : (
-          <DeclinedOffer
-            amount={amount}
-            onHigher={onHigher}
-            onOther={onClose}
-          />
-        )}
+            </>
+          ) : state === "waiting" ? (
+            <WaitingOffer bid={bid} amount={amount} onClose={onClose} />
+          ) : state === "countered" ? (
+            <CounteredOffer
+              bid={bid}
+              amount={amount}
+              onAccept={onAccept}
+              onDecline={onDecline}
+            />
+          ) : (
+            <DeclinedOffer
+              amount={amount}
+              onHigher={onHigher}
+              onOther={onClose}
+            />
+          )}
+        </ScrollView>
       </View>
     </View>
   );
@@ -415,7 +436,7 @@ function DeclinedOffer({
   return (
     <>
       <View style={styles.declinedIcon}>
-        <Icon source="close" size={34} color="#df4545" />
+        <Icon source="close" size={29} color="#df4545" />
       </View>
       <Text style={styles.waitTitle}>Tunde declined your offer</Text>
       <Text style={styles.modalBody}>
@@ -688,6 +709,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff4df",
   },
   cancelSheet: {
+    maxHeight: "85%",
     paddingHorizontal: 32,
     paddingTop: 18,
     paddingBottom: 28,
@@ -698,8 +720,8 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
   map: {
-    flex: 1.25,
-    minHeight: 380,
+    flex: 0.85,
+    minHeight: 260,
     overflow: "hidden",
     backgroundColor: "#e7eee5",
   },
@@ -780,7 +802,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#fff",
   },
+  // flex: 1 bounds this View to the space left under the map, so the
+  // ScrollView inside BidsPanel has a real height to scroll within
+  // instead of growing to fit all bid cards.
   panel: {
+    flex: 1.4,
     backgroundColor: "#fff",
     paddingHorizontal: 32,
     paddingTop: 28,
@@ -849,9 +875,14 @@ const styles = StyleSheet.create({
   link: {
     color: tokens.color.navy[700],
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 15,
+    textAlign: "center",
+    marginTop: 10,
   },
-  bidsContent: { paddingBottom: 10 },
+  // ScrollView itself needs flex: 1 to actually take up `panel`'s
+  // bounded height — contentContainerStyle alone isn't enough.
+  bidsScroll: { flex: 1 },
+  bidsContent: { paddingBottom: 24 },
   bidCard: {
     marginTop: 22,
     padding: 20,
@@ -861,8 +892,8 @@ const styles = StyleSheet.create({
   },
   bidTop: { flexDirection: "row", alignItems: "center" },
   avatar: {
-    width: 72,
-    height: 72,
+    width: 40,
+    height: 40,
     borderRadius: 36,
     backgroundColor: "#cbd2e1",
   },
@@ -870,7 +901,7 @@ const styles = StyleSheet.create({
   bidName: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 21,
+    fontSize: 15,
   },
   star: { color: "#cc8a00" },
   price: {
@@ -901,21 +932,34 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.medium,
     fontSize: 15,
   },
+  // Explicit top/left/right/bottom: 0 (rather than the mistyped
+  // absoluteFillObject, or inset + a fixed height) so the backdrop
+  // always fills its parent exactly, covering everything behind the
+  // sheet on any screen size, whichever screen it's rendered in.
   modalBackdrop: {
     position: "absolute",
-    inset: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     justifyContent: "flex-end",
     backgroundColor: "rgba(12,12,20,0.92)",
   },
+  // minHeight gives the sheet real presence even with short content
+  // (e.g. the "counter" state); maxHeight caps it so it can never
+  // exceed the screen — its ScrollView child handles any overflow.
   offerSheet: {
-    maxHeight: "84%",
+    minHeight: "50%",
+    maxHeight: "92%",
     paddingHorizontal: 32,
-    paddingTop: 14,
+    paddingTop: 18,
     paddingBottom: 28,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     backgroundColor: tokens.color.neutral[0],
+    gap: 12,
   },
+  sheetScrollContent: { paddingBottom: 12 },
   handle: {
     alignSelf: "center",
     width: 72,
@@ -937,39 +981,48 @@ const styles = StyleSheet.create({
   identity: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 22,
+    marginTop: 2,
     gap: 18,
   },
   asked: {
-    marginTop: 28,
+    marginTop: 3,
     textAlign: "center",
+    display: "flex",
+    justifyContent: "center",
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 24,
   },
-  struck: { textDecorationLine: "line-through", fontSize: 25 },
+  struck: {
+    color: tokens.color.neutral[500],
+    textDecorationLine: "line-through",
+    fontSize: 20,
+    textAlign: "center",
+    marginTop: 5,
+  },
   offerLabel: {
-    marginTop: 26,
+    marginTop: 3,
     color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 16,
   },
   offerStepper: {
-    minHeight: 122,
+    minHeight: 100,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 12,
+    marginTop: 6,
     paddingHorizontal: 24,
     borderRadius: 16,
     backgroundColor: tokens.color.neutral[50],
   },
   stepButton: {
-    width: 76,
-    height: 76,
+    width: 45,
+    height: 45,
     alignItems: "center",
     justifyContent: "center",
+    gap: 5,
     borderRadius: 40,
     borderWidth: 3,
     borderColor: tokens.color.neutral[200],
@@ -978,13 +1031,13 @@ const styles = StyleSheet.create({
   stepText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.regular,
-    fontSize: 42,
-    lineHeight: 44,
+    fontSize: 30,
+    lineHeight: 33,
   },
   offerAmount: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.bold,
-    fontSize: 40,
+    fontSize: 30,
   },
   centerHint: {
     marginVertical: 18,
@@ -1008,8 +1061,8 @@ const styles = StyleSheet.create({
   },
   waitIcon: {
     alignSelf: "center",
-    width: 112,
-    height: 112,
+    width: 70,
+    height: 70,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 38,
@@ -1017,18 +1070,19 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.navy[50],
   },
   waitTitle: {
-    marginTop: 28,
+    marginTop: 14,
     color: tokens.color.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.medium,
-    fontSize: 24,
+    fontSize: 18,
   },
   modalBody: {
-    marginTop: 18,
+    marginTop: 9,
+    marginBottom: 3,
     color: tokens.color.neutral[500],
     textAlign: "center",
     fontFamily: fontFamily.regular,
-    fontSize: 17,
+    fontSize: 13,
     lineHeight: 25,
   },
   counterAmount: {
@@ -1050,17 +1104,17 @@ const styles = StyleSheet.create({
   },
   declinedIcon: {
     alignSelf: "center",
-    width: 70,
-    height: 70,
+    width: 50,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 26,
+    marginTop:1,
     borderRadius: 60,
     backgroundColor: "#fdebed",
   },
   tip: {
     alignItems: "center",
-    marginTop: 28,
+    marginTop: 14,
     padding: 20,
     borderRadius: 16,
     backgroundColor: tokens.color.neutral[50],
