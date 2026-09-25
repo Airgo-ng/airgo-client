@@ -1,6 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -78,7 +84,7 @@ export function SendRiderSearchScreen() {
         >
           <Icon
             source="arrow-left"
-            size={30}
+            size={19}
             color={tokens.color.neutral[900]}
           />
         </Pressable>
@@ -104,6 +110,32 @@ function LoadingPanel({
   destination: string;
   onCancel: () => void;
 }) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: 2200,
+          useNativeDriver: false,
+        }),
+        Animated.timing(progress, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: false,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [progress]);
+
+  const progressWidth = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["8%", "100%"],
+  });
+
   return (
     <View>
       <View style={styles.panelHeading}>
@@ -114,7 +146,9 @@ function LoadingPanel({
         Sending your delivery to nearby riders
       </Text>
       <View style={styles.progress}>
-        <View style={styles.progressFill} />
+        <Animated.View
+          style={[styles.progressFill, { width: progressWidth }]}
+        />
       </View>
       <View style={styles.seeing}>
         <View style={styles.avatarStack}>
@@ -739,8 +773,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 24,
     left: 24,
-    width: 80,
-    height: 80,
+    width: 40,
+    height: 40,
     borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
