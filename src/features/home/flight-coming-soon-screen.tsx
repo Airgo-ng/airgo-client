@@ -1,89 +1,88 @@
-import { StyleSheet, View } from "react-native";
-import { Icon, Text } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useServiceStore } from "@/store/service-store";
 
-import { BottomNavigation } from "@/features/home/components/bottom-navigation";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Icon, Text } from "react-native-paper";
+
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
 
 export function FlightComingSoonScreen() {
+  const setActiveService = useServiceStore((state) => state.setActiveService);
+
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+      <Pressable
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+        onPress={() => setActiveService("car-hire")}
+        style={styles.backButton}
+      >
+        <Icon source="arrow-left" size={24} color={tokens.color.neutral[900]} />
+        <Text style={styles.backLabel}>Back</Text>
+      </Pressable>
+
       <View style={styles.content}>
         <View style={styles.iconCircle}>
           <Icon source="airplane" size={42} color={tokens.color.navy[700]} />
         </View>
         <Text style={styles.title}>Flights are coming soon</Text>
         <Text style={styles.description}>
-          We are preparing a better way to discover and book your next flight.
+          We&apos;re working on making flight bookings simple and reliable.
+          Check back soon.
         </Text>
-        <View style={styles.notice}>
-          <Icon
-            source="bell-outline"
-            size={22}
-            color={tokens.color.navy[700]}
-          />
-          <Text style={styles.noticeText}>
-            We&apos;ll let you know when flights are available.
-          </Text>
-        </View>
       </View>
-      <BottomNavigation />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+  screen: {
+    flex: 1,
+    backgroundColor: tokens.color.neutral[50],
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  backLabel: {
+    color: tokens.color.neutral[900],
+    fontFamily: fontFamily.medium,
+    fontSize: 16,
+  },
   content: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 32,
+    paddingHorizontal: 32,
+    paddingBottom: 80,
   },
   iconCircle: {
-    width: 92,
-    height: 92,
+    width: 112,
+    height: 112,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 46,
+    marginBottom: 28,
+    borderRadius: 56,
     backgroundColor: tokens.color.navy[50],
-    marginBottom: 24,
   },
   title: {
     color: tokens.color.neutral[900],
-    fontFamily: fontFamily.semibold,
-    fontSize: 28,
-    lineHeight: 36,
+    fontFamily: fontFamily.bold,
+    fontSize: 30,
     textAlign: "center",
-    letterSpacing: -0.4,
   },
   description: {
-    maxWidth: 320,
-    marginTop: 12,
-    color: tokens.color.neutral[600],
+    maxWidth: 340,
+    marginTop: 14,
+    color: tokens.color.neutral[500],
     fontFamily: fontFamily.regular,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 17,
+    lineHeight: 25,
     textAlign: "center",
   },
-  notice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginTop: 28,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0],
-  },
-  noticeText: {
-    flex: 1,
-    color: tokens.color.neutral[600],
-    fontFamily: fontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
 });
-
-export default FlightComingSoonScreen;

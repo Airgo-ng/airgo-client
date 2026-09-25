@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
 import { Icon, Text } from "react-native-paper";
 
 import { useServiceStore, type HomeService } from "@/store/service-store";
@@ -51,27 +50,19 @@ export function ServiceSwitcher() {
               disabled: !service.enabled,
             }}
             disabled={!service.enabled}
-            onPress={() => {
-              setActiveService(service.key);
-              if (service.key === "send") router.push("/send");
-            }}
-            style={[
-              styles.item,
-              active && styles.active,
-              !service.enabled && styles.disabled,
-            ]}
+            onPress={() => setActiveService(service.key)}
+            style={[styles.item, !service.enabled && styles.disabled]}
           >
-            <Icon
-              source={service.icon}
-              size={18}
-              color={
-                active ? tokens.color.navy[700] : tokens.color.neutral[600]
-              }
-            />
-            <Text
-              numberOfLines={1}
-              style={[styles.label, active && styles.activeLabel]}
-            >
+            <View style={styles.iconSlot}>
+              <Icon
+                source={service.icon}
+                size={18}
+                color={
+                  active ? tokens.color.navy[700] : tokens.color.neutral[600]
+                }
+              />
+            </View>
+            <Text numberOfLines={1} style={styles.label}>
               {service.label}
             </Text>
           </Pressable>
@@ -99,8 +90,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     gap: 6,
     borderRadius: tokens.radius.medium,
+    backgroundColor: tokens.color.neutral[0],
   },
-  active: { backgroundColor: tokens.color.navy[50] },
+  iconSlot: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   disabled: { opacity: 0.45 },
   label: {
     color: tokens.color.neutral[600],
@@ -110,5 +107,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     flexShrink: 0,
   },
-  activeLabel: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
+  activeLabel: { color: tokens.color.navy[700] },
 });
