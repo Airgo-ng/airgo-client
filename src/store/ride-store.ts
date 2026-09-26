@@ -32,6 +32,8 @@ type RideState = {
   selectedDriver: RideDriver;
   agreedFare: number;
   offer: number;
+  fare: number;
+  driver: string;
   completed: boolean;
   rating: number;
   setPickup: (pickup: string) => void;
@@ -48,29 +50,38 @@ type RideState = {
 };
 
 export const useRideStore = create<RideState>((set) => ({
-  pickup: 'Current location',
-  dropoff: '',
+  pickup: "Current location",
+  dropoff: "",
   pickupLocation: null,
   dropoffLocation: null,
-  rideType: 'Standard',
-  paymentMethod: 'Bank transfer',
+  rideType: "Standard",
+  paymentMethod: "Bank transfer",
   selectedDriver: defaultDriver,
   agreedFare: defaultDriver.price,
   offer: 4000,
+  fare: defaultDriver.price,
+  driver: defaultDriver.name,
   completed: false,
   rating: 4,
+
   setPickup: (pickup) => set({ pickup }),
-  setDropoff: (dropoff) => set((state) => ({
-    dropoff,
-    dropoffLocation: dropoff ? state.dropoffLocation : null,
-  })),
-  setPickupLocation: (location) => set({ pickup: location.label, pickupLocation: location }),
-  setDropoffLocation: (location) => set({ dropoff: location.label, dropoffLocation: location }),
+  setDropoff: (dropoff) =>
+    set((state) => ({
+      dropoff,
+      dropoffLocation: dropoff ? state.dropoffLocation : null,
+    })),
+  setPickupLocation: (location) =>
+    set({ pickup: location.label, pickupLocation: location }),
+  setDropoffLocation: (location) =>
+    set({ dropoff: location.label, dropoffLocation: location }),
   setRideType: (rideType) => set({ rideType }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
-  setSelectedDriver: (selectedDriver) => set({
-    selectedDriver, agreedFare: selectedDriver.price, offer: Math.max(500, selectedDriver.price - 500),
-  }),
+  setSelectedDriver: (selectedDriver) =>
+    set({
+      selectedDriver,
+      agreedFare: selectedDriver.price,
+      offer: Math.max(500, selectedDriver.price - 500),
+    }),
   setAgreedFare: (agreedFare) => set({ agreedFare }),
   setOffer: (offer) => set({ offer }),
   completeRide: () => set({ completed: true }),

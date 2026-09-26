@@ -40,12 +40,25 @@ export default function RootLayout() {
         <Stack.Screen name="(shared)/activity" />
         <Stack.Screen name="(shared)/account" />
         <Stack.Screen name="(shared)/destination-search" />
+        <Stack.Screen name="(send)/send" />
+        <Stack.Screen name="(send)/package-details" />
+        <Stack.Screen name="(send)/rider-search" />
+        <Stack.Screen name="(send)/delivery-receipt" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(rides)/ride-destination-search" />
         <Stack.Screen name="(rides)/choose-car" />
-        <Stack.Screen name="(rides)/finding-drivers" options={{ animation: "fade" }} />
-        <Stack.Screen name="(rides)/driver-bids" options={{ animation: "fade" }} />
-        <Stack.Screen name="(rides)/no-drivers" options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="(rides)/finding-drivers"
+          options={{ animation: "fade" }}
+        />
+        <Stack.Screen
+          name="(rides)/driver-bids"
+          options={{ animation: "fade" }}
+        />
+        <Stack.Screen
+          name="(rides)/no-drivers"
+          options={{ animation: "fade" }}
+        />
         <Stack.Screen
           name="(rides)/confirm-ride"
           options={{
@@ -86,14 +99,23 @@ export default function RootLayout() {
             presentation: "transparentModal",
           }}
         />
-        <Stack.Screen name="(rides)/driver-on-way" options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="(rides)/driver-on-way"
+          options={{ animation: "fade" }}
+        />
         <Stack.Screen name="(rides)/on-trip" options={{ animation: "fade" }} />
         <Stack.Screen
           name="(rides)/ride-safety"
           options={{ animation: "slide_from_right" }}
         />
-        <Stack.Screen name="(rides)/ride-cancelled" options={{ animation: "fade" }} />
-        <Stack.Screen name="(rides)/ride-complete" options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="(rides)/ride-cancelled"
+          options={{ animation: "fade" }}
+        />
+        <Stack.Screen
+          name="(rides)/ride-complete"
+          options={{ animation: "fade" }}
+        />
         <Stack.Screen
           name="(rides)/trip-details"
           options={{ animation: "slide_from_right" }}
