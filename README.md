@@ -65,7 +65,8 @@ EXPO_PUBLIC_MAPBOX_COUNTRY_CODE=NG
 
 Variables beginning with `EXPO_PUBLIC_` are included in the client bundle. Do not place secrets, private keys, or privileged credentials in them.
 Use a public Mapbox token with only the scopes the app needs; add URL restrictions for web deployments.
-The country code limits ride destination suggestions and defaults to Nigeria (`NG`).
+The Mapbox country code limits stay suggestions and defaults to Nigeria (`NG`). Ride destination suggestions use the
+backend's Google Places endpoints; set `GOOGLE_MAPS_API_KEY` on the AirGo backend and enable Places API (New).
 
 Use `http://10.0.2.2:5000/api/` for the Android Emulator. For a physical device,
 replace `localhost` with your computer's LAN IP address and ensure both devices

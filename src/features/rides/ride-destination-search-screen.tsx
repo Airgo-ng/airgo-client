@@ -7,11 +7,12 @@ import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import {
-  locationsApi,
-  MapboxLocationError,
-  type PlaceSuggestion,
-} from '@/features/rides/locations-api';
+  createRideLocationSessionToken,
+  rideLocationsApi,
+  type RidePlaceSuggestion,
+} from '@/features/rides/ride-locations-api';
 import { useCurrentRideLocation } from '@/features/rides/use-current-ride-location';
+import { ApiError, ApiNetworkError, ApiTimeoutError } from '@/lib/api-client';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -25,6 +26,7 @@ export function RideDestinationSearchScreen() {
   const [debouncedQuery, setDebouncedQuery] = useState(savedDropoff);
   const [selectingPlaceId, setSelectingPlaceId] = useState<string>();
   const [message, setMessage] = useState<string>();
+  const [sessionToken] = useState(createRideLocationSessionToken);
   const currentLocation = useCurrentRideLocation({ auto: !pickupLocation });
 
   useEffect(() => {
@@ -33,12 +35,19 @@ export function RideDestinationSearchScreen() {
   }, [query]);
 
   const search = useQuery({
-    queryKey: ['ride-location-suggestions', debouncedQuery, pickupLocation?.latitude, pickupLocation?.longitude],
-    queryFn: ({ signal }) => locationsApi.autocomplete(debouncedQuery, {
+    queryKey: [
+      'ride-location-suggestions',
+      sessionToken,
+      debouncedQuery,
+      pickupLocation?.latitude,
+      pickupLocation?.longitude,
+    ],
+    queryFn: ({ signal }) => rideLocationsApi.autocomplete(debouncedQuery, {
       location: pickupLocation ? {
         latitude: pickupLocation.latitude,
         longitude: pickupLocation.longitude,
       } : undefined,
+      sessionToken,
       signal,
     }),
     enabled: debouncedQuery.length >= 2,
@@ -47,17 +56,18 @@ export function RideDestinationSearchScreen() {
 
   const suggestions = search.data?.suggestions ?? [];
 
-  async function selectDestination(destination: PlaceSuggestion) {
+  async function selectDestination(destination: RidePlaceSuggestion) {
     if (selectingPlaceId) return;
     setMessage(undefined);
     setSelectingPlaceId(destination.placeId);
     try {
+      const details = await rideLocationsApi.placeDetails(destination.placeId, sessionToken);
       setDropoffLocation({
         label: destination.title,
-        address: destination.address,
-        latitude: destination.coordinates.latitude,
-        longitude: destination.coordinates.longitude,
-        placeId: destination.placeId,
+        address: details.address || [destination.title, destination.subtitle].filter(Boolean).join(', '),
+        latitude: details.latitude,
+        longitude: details.longitude,
+        placeId: details.placeId,
       });
       router.replace('/choose-car');
     } catch (error) {
@@ -120,10 +130,11 @@ export function RideDestinationSearchScreen() {
       {suggestions.length > 0 ? (
         <Pressable
           accessibilityRole="link"
-          onPress={() => void Linking.openURL('https://www.mapbox.com/')}
+          accessibilityLabel="Google Maps"
+          onPress={() => void Linking.openURL('https://maps.google.com/')}
           style={styles.attribution}
         >
-          <Text style={styles.attributionText}>© Mapbox</Text>
+          <Text style={styles.attributionText}>Google Maps</Text>
         </Pressable>
       ) : null}
       {showPrompt ? <Text style={styles.empty}>Enter at least two letters to search.</Text> : null}
@@ -146,7 +157,9 @@ function HighlightedTitle({ query, title }: { query: string; title: string }) {
 }
 
 function readableError(error: unknown, fallback: string) {
-  return error instanceof MapboxLocationError ? error.message : fallback;
+  return error instanceof ApiError || error instanceof ApiNetworkError || error instanceof ApiTimeoutError
+    ? error.message
+    : fallback;
 }
 
 const styles = StyleSheet.create({
@@ -180,5 +193,5 @@ const styles = StyleSheet.create({
   attribution: {
     alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10,
   },
-  attributionText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
+  attributionText: { color: '#5E5E5E', fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
 });
