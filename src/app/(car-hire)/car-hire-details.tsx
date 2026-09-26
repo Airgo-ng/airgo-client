@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
@@ -6,15 +7,43 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
+import { carHireApi, carImage, carPrice } from "@/features/car-hire/api";
+import { useCarHireStore } from "@/store/car-hire-store";
 
-const carImage =
-  "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1200&q=90";
 const driverImage =
   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=85";
 const ownerImage =
   "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=85";
 
 export default function CarHireDetailsScreen() {
+  const params = useLocalSearchParams<{ carId?: string }>();
+  const cachedCar = useCarHireStore((state) => state.selectedCar);
+  const selectCar = useCarHireStore((state) => state.selectCar);
+  const carId = params.carId || cachedCar?._id;
+  const query = useQuery({
+    queryKey: ["car-hire-car", carId],
+    queryFn: () => carHireApi.getCar(carId!),
+    enabled: Boolean(carId),
+    initialData: cachedCar?._id === carId ? cachedCar : undefined,
+  });
+  const car = query.data;
+  const book = () => {
+    if (!car) return;
+    selectCar(car);
+    router.push({ pathname: "/car-hire-booking", params: { carId: car._id } });
+  };
+
+  if (!car) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.loading}>
+          <Text style={styles.locationText}>{query.isError ? "This car is no longer available." : "Loading car…"}</Text>
+          {query.isError ? <Pressable onPress={() => router.back()}><Text style={styles.star}>Go back</Text></Pressable> : null}
+        </View>
+      </SafeAreaView>
+    );
+  }
+  const features = (car.features || "Air conditioning").split(/[,·]/).map((item) => item.trim()).filter(Boolean);
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <StatusBar style="light" />
@@ -24,7 +53,7 @@ export default function CarHireDetailsScreen() {
       >
         <View style={styles.hero}>
           <Image
-            source={{ uri: carImage }}
+            source={{ uri: carImage(car) }}
             style={styles.heroImage}
             resizeMode="cover"
           />
@@ -54,7 +83,7 @@ export default function CarHireDetailsScreen() {
         </View>
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={styles.title}>Mercedes-Benz G-Class</Text>
+            <Text style={styles.title}>{car.name}</Text>
             <View style={styles.escrow}>
               <Icon
                 source="shield-check-outline"
@@ -70,11 +99,11 @@ export default function CarHireDetailsScreen() {
               size={19}
               color={tokens.color.neutral[500]}
             />
-            <Text style={styles.locationText}>Wuse 2, Abuja</Text>
+            <Text style={styles.locationText}>{[car.location, car.state].filter(Boolean).join(", ") || "Location available after booking"}</Text>
           </View>
           <View style={styles.stats}>
-            <Stat icon="car" label="SUV" />
-            <Stat icon="account-outline" label="4 seats" />
+            <Stat icon="car" label={car.type} />
+            <Stat icon="account-outline" label={car.capacity ? `${car.capacity} seats` : "Seats"} />
             <Stat icon="steering" label="Driver included" wide />
           </View>
           <View style={styles.notice}>
@@ -90,7 +119,7 @@ export default function CarHireDetailsScreen() {
           </View>
           <Text style={styles.sectionTitle}>Features</Text>
           <View style={styles.featureRow}>
-            {["AC", "Bluetooth", "Wi-Fi", "Leather seats"].map((feature) => (
+            {features.map((feature) => (
               <View key={feature} style={styles.feature}>
                 <Text style={styles.featureText}>{feature}</Text>
               </View>
@@ -99,24 +128,24 @@ export default function CarHireDetailsScreen() {
           <Text style={styles.sectionTitle}>Your driver</Text>
           <PersonCard
             image={driverImage}
-            name="David Okonkwo"
-            detail="4.9 · licensed driver"
+            name={car.driverName || "Assigned after booking"}
+            detail="Licensed driver"
           />
           <Text style={styles.sectionTitle}>Car owned by</Text>
           <PersonCard
             image={ownerImage}
-            name="Victor O."
-            detail="4.8 · 12 cars hired"
+            name="Verified AirGo partner"
+            detail="Vehicle owner"
           />
         </View>
       </ScrollView>
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/car-hire-booking")}
+          onPress={book}
           style={styles.bookButton}
         >
-          <Text style={styles.bookText}>Book now</Text>
+          <Text style={styles.bookText}>Book for ₦{carPrice(car).toLocaleString()} / day</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -164,6 +193,7 @@ function PersonCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   scrollContent: { paddingBottom: 24 },
   hero: { height: 280, position: "relative" },
   heroImage: { width: "100%", height: "100%" },

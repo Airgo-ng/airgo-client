@@ -1,10 +1,11 @@
 import { router } from "expo-router";
+import { useMutation } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   Modal,
+  Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -12,18 +13,68 @@ import {
   View,
 } from "react-native";
 import { Icon, Text } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
+import { carHireApi } from "@/features/car-hire/api";
+import { useAuthStore } from "@/store/auth-store";
+import { useCarHireStore } from "@/store/car-hire-store";
+
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+const defaultDate = tomorrow.toISOString().slice(0, 10);
 
 export default function CarHireBookingScreen() {
   const [duration, setDuration] = useState<"hour" | "day">("day");
   const [days, setDays] = useState(1);
   const [interstate, setInterstate] = useState(false);
   const [stops, setStops] = useState<string[]>([]);
-  const [pickupDate, setPickupDate] = useState("");
-  const [pickupTime, setPickupTime] = useState("");
+  const [pickup, setPickup] = useState("");
+  const [destination, setDestination] = useState("");
+  const [passengers, setPassengers] = useState("1");
+  const [pickupDate, setPickupDate] = useState(defaultDate);
+  const [pickupTime, setPickupTime] = useState("09:00");
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
+  const car = useCarHireStore((state) => state.selectedCar);
+  const setDraft = useCarHireStore((state) => state.setDraft);
+  const setBooking = useCarHireStore((state) => state.setBooking);
+  const user = useAuthStore((state) => state.user);
+  const createBooking = useMutation({
+    mutationFn: async () => {
+      if (!car || !user) throw new Error("Please sign in and select a car first.");
+      const passengerCount = Number(passengers);
+      if (!pickup.trim() || !destination.trim()) throw new Error("Enter a pickup and destination.");
+      if (!Number.isInteger(passengerCount) || passengerCount < 1) throw new Error("Enter a valid passenger count.");
+      const pickupAt = new Date(`${pickupDate}T${pickupTime}:00`);
+      if (Number.isNaN(pickupAt.getTime()) || pickupAt <= new Date()) throw new Error("Choose a future pickup date and time.");
+      const draft = {
+        pickupAddress: pickup.trim(),
+        destinationAddress: destination.trim(),
+        stops: stops.map((stop) => stop.trim()).filter(Boolean),
+        pickupAt: pickupAt.toISOString(),
+        durationUnit: duration,
+        durationValue: days,
+        passengers: passengerCount,
+        interstate,
+      } as const;
+      setDraft(draft);
+      const created = await carHireApi.createBooking({
+        userId: user.id,
+        car,
+        draft,
+        clientName: user.name,
+        clientEmail: user.email,
+        clientPhone: user.phone,
+      });
+      return carHireApi.getBooking(created.bookingId);
+    },
+    onSuccess: (booking) => {
+      setBooking(booking);
+      router.replace("/car-hire-payment");
+    },
+    onError: (error) => Alert.alert("Could not create booking", error.message),
+  });
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -49,14 +100,16 @@ export default function CarHireBookingScreen() {
       >
         <Text style={styles.pageTitle}>Where to</Text>
         <FieldLabel label="PICKUP LOCATION" />
-        <Input icon="crosshairs-gps" placeholder="e.g. Wuse 2, Abuja" />
+        <Input icon="crosshairs-gps" placeholder="e.g. Wuse 2, Abuja" value={pickup} onChangeText={setPickup} />
         <FieldLabel label="DESTINATION" />
-        <Input icon="map-marker-outline" placeholder="e.g. Kaduna" />
-        {stops.map((_, index) => (
+        <Input icon="map-marker-outline" placeholder="e.g. Kaduna" value={destination} onChangeText={setDestination} />
+        {stops.map((stop, index) => (
           <Input
             key={index}
             icon="map-marker-outline"
             placeholder={`Stop ${index + 1}`}
+            value={stop}
+            onChangeText={(value) => setStops((current) => current.map((item, itemIndex) => itemIndex === index ? value : item))}
           />
         ))}
         <Pressable
@@ -163,6 +216,8 @@ export default function CarHireBookingScreen() {
           icon="account-outline"
           placeholder="e.g. 2"
           keyboardType="number-pad"
+          value={passengers}
+          onChangeText={setPassengers}
         />
       </ScrollView>
       <Modal
@@ -180,16 +235,19 @@ export default function CarHireBookingScreen() {
               {picker === "date" ? "Select pickup date" : "Select pickup time"}
             </Text>
             {(picker === "date"
-              ? ["Fri, 19 Sep 2026", "Sat, 20 Sep 2026", "Sun, 21 Sep 2026"]
-              : ["8:00 AM", "10:00 AM", "12:00 PM", "3:00 PM"]
+              ? [0, 1, 2].map((offset) => {
+                  const date = new Date(tomorrow);
+                  date.setDate(date.getDate() + offset);
+                  return date.toISOString().slice(0, 10);
+                })
+              : ["08:00", "10:00", "12:00", "15:00"]
             ).map((option) => (
               <Pressable
                 key={option}
                 style={styles.pickerOption}
                 onPress={() => {
-                  picker === "date"
-                    ? setPickupDate(option)
-                    : setPickupTime(option);
+                  if (picker === "date") setPickupDate(option);
+                  else setPickupTime(option);
                   setPicker(null);
                 }}
               >
@@ -202,10 +260,11 @@ export default function CarHireBookingScreen() {
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/car-hire-sending")}
-          style={styles.submit}
+          onPress={() => createBooking.mutate()}
+          disabled={createBooking.isPending || !car}
+          style={[styles.submit, (createBooking.isPending || !car) && styles.submitDisabled]}
         >
-          <Text style={styles.submitText}>Send to owner</Text>
+          <Text style={styles.submitText}>{createBooking.isPending ? "Creating booking…" : "Continue to payment"}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -220,11 +279,15 @@ function Input({
   placeholder,
   keyboardType,
   editable = true,
+  value,
+  onChangeText,
 }: {
   icon: string;
   placeholder: string;
   keyboardType?: "number-pad";
   editable?: boolean;
+  value?: string;
+  onChangeText?: (value: string) => void;
 }) {
   return (
     <View style={styles.input}>
@@ -235,6 +298,8 @@ function Input({
         style={styles.inputText}
         keyboardType={keyboardType}
         editable={editable}
+        value={value}
+        onChangeText={onChangeText}
       />
     </View>
   );
@@ -444,6 +509,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  submitDisabled: { opacity: 0.5 },
   submitText: {
     color: tokens.color.neutral[900],
     fontFamily: fontFamily.medium,

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { staysApi } from '@/features/stays/stays-api';
+import { useAuthStore } from '@/store/auth-store';
 import { useBookingStore } from '@/store/booking-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -19,6 +20,8 @@ type AccountRow = {
 };
 
 export function AccountScreen() {
+  const authUser = useAuthStore((state) => state.user);
+  const clearAuthSession = useAuthStore((state) => state.clearSession);
   const bookingId = useBookingStore((state) => state.bookingId);
   const storedName = useBookingStore((state) => state.fullName);
   const storedPhone = useBookingStore((state) => state.phone);
@@ -28,8 +31,8 @@ export function AccountScreen() {
     queryFn: () => staysApi.booking(bookingId),
     enabled: !!bookingId,
   });
-  const name = booking?.clientName || storedName || 'Sarah Adebayo';
-  const phone = formatPhone(booking?.clientPhone || storedPhone || '+2348031234567');
+  const name = authUser?.name || booking?.clientName || storedName || 'Airgo traveller';
+  const phone = formatPhone(authUser?.phone || booking?.clientPhone || storedPhone || '');
   const settings = () => router.push('/settings');
 
   const sections: { title: string; rows: AccountRow[] }[] = [
@@ -49,8 +52,9 @@ export function AccountScreen() {
   ];
 
   async function signOut() {
+    clearAuthSession();
     await clearSession();
-    router.replace('/');
+    router.replace('/(auth)/login');
   }
 
   return (
@@ -63,7 +67,7 @@ export function AccountScreen() {
             <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
             <View style={styles.profileCopy}>
               <Text numberOfLines={1} style={styles.name}>{name}</Text>
-              <Text style={styles.phone}>{phone}</Text>
+              <Text style={styles.phone}>{phone || authUser?.email}</Text>
             </View>
           </View>
         </View>

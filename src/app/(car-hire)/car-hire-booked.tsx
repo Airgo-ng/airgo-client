@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Image,
@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
+import { useCarHireStore } from "@/store/car-hire-store";
 
 const driverImage =
   "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=85";
@@ -24,8 +25,11 @@ const ownerImage =
 const confettiColors = ["#11118F", "#FFB71B", "#138A5B", "#E76F51", "#7B61FF"];
 
 export default function CarHireBookedScreen() {
-  const confettiProgress = useRef(new Animated.Value(0)).current;
+  const [confettiProgress] = useState(() => new Animated.Value(0));
   const [showConfetti, setShowConfetti] = useState(true);
+  const booking = useCarHireStore((state) => state.booking);
+  const car = useCarHireStore((state) => state.selectedCar);
+  const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
 
   useEffect(() => {
     const animation = Animated.timing(confettiProgress, {
@@ -87,20 +91,21 @@ export default function CarHireBookedScreen() {
         </View>
         <Text style={styles.title}>Your car is booked</Text>
         <Text style={styles.subtitle}>
-          Victor and David are expecting you Fri, 19{`\n`}Sep at 8:00 AM in Wuse
-          2.
+          {booking
+            ? "Your " + booking.itemName + " is reserved for " + new Date(booking.checkIn).toLocaleString() + "."
+            : "Your payment has been confirmed."}
         </Text>
         <View style={styles.summary}>
-          <SummaryRow label="Booking ref" value="AGO-CH8204" />
-          <SummaryRow label="Paid" value="₦299,700" />
+          <SummaryRow label="Booking ref" value={booking ? "AGO-CH" + booking._id.slice(-6).toUpperCase() : "AirGo"} />
+          <SummaryRow label="Paid" value={"₦" + amount.toLocaleString()} />
           <SummaryRow
-            label="Released to Victor"
+            label="Released to partner"
             value="1 hour after your hire starts"
           />
         </View>
         <Text style={styles.contactTitle}>Their contact</Text>
-        <ContactCard image={driverImage} role="DRIVER" name="David Okonkwo" />
-        <ContactCard image={ownerImage} role="OWNER" name="Victor O." />
+        <ContactCard image={driverImage} role="DRIVER" name={booking?.driverName || car?.driverName || "Assigned driver"} phone={booking?.driverPhone} />
+        <ContactCard image={ownerImage} role="OWNER" name={booking?.partnerName || "Verified AirGo partner"} />
       </ScrollView>
       <View style={styles.footer}>
         <Pressable
@@ -127,10 +132,12 @@ function ContactCard({
   image,
   role,
   name,
+  phone,
 }: {
   image: string;
   role: string;
   name: string;
+  phone?: string;
 }) {
   return (
     <View style={styles.contact}>
@@ -142,8 +149,9 @@ function ContactCard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Call ${name}`}
-        onPress={() => Linking.openURL("tel:08000000000")}
-        style={styles.call}
+        onPress={() => phone && Linking.openURL("tel:" + phone)}
+        disabled={!phone}
+        style={[styles.call, !phone && styles.callDisabled]}
       >
         <Icon source="phone-outline" size={15} color={tokens.color.navy[700]} />
       </Pressable>
@@ -251,6 +259,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  callDisabled: { opacity: 0.35 },
   footer: { padding: 32, backgroundColor: tokens.color.neutral[50] },
   button: {
     height: 50,

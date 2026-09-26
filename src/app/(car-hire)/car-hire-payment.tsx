@@ -1,18 +1,51 @@
 import { router } from "expo-router";
+import * as ExpoLinking from "expo-linking";
+import { useMutation } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
-
-const carImage =
-  "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1200&q=90";
+import { carHireApi, carImage } from "@/features/car-hire/api";
+import { useCarHireStore } from "@/store/car-hire-store";
 
 export default function CarHirePaymentScreen() {
   const [paymentMethod, setPaymentMethod] = useState<"bank" | "card">("bank");
+  const car = useCarHireStore((state) => state.selectedCar);
+  const booking = useCarHireStore((state) => state.booking);
+  const reference = useCarHireStore((state) => state.paymentReference);
+  const setReference = useCarHireStore((state) => state.setPaymentReference);
+  const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
+  const payment = useMutation({
+    mutationFn: async () => {
+      if (!booking) throw new Error("Booking details are missing.");
+      if (reference) {
+        return { kind: "status" as const, result: await carHireApi.paymentStatus(reference) };
+      }
+      const initialized = await carHireApi.initializePayment(
+        booking._id,
+        paymentMethod === "bank" ? "Bank transfer" : "Debit or credit card",
+        ExpoLinking.createURL("/car-hire-payment"),
+      );
+      setReference(initialized.reference);
+      await Linking.openURL(initialized.authorizationUrl);
+      return { kind: "opened" as const };
+    },
+    onSuccess: (result) => {
+      if (result.kind === "status") {
+        if (result.result.status === "success") router.replace("/car-hire-booked");
+        else Alert.alert("Payment not confirmed", "Complete the Paystack payment, then check again.");
+      }
+    },
+    onError: (error) => Alert.alert("Payment failed", error.message),
+  });
+
+  if (!booking || !car) {
+    return <SafeAreaView style={styles.screen}><View style={styles.missing}><Text>No active car booking was found.</Text><Pressable onPress={() => router.replace("/")}><Text style={styles.link}>Choose a car</Text></Pressable></View></SafeAreaView>;
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -36,23 +69,23 @@ export default function CarHirePaymentScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Image
-          source={{ uri: carImage }}
+          source={{ uri: carImage(car) }}
           style={styles.carImage}
           resizeMode="cover"
         />
         <Text style={styles.sectionTitle}>Trip summary</Text>
         <View style={styles.card}>
-          <SummaryRow label="Car" value="Mercedes-Benz G-Class" />
-          <SummaryRow label="Driver" value="David Okonkwo" />
-          <SummaryRow label="Route" value="Wuse 2, Abuja → Kaduna" />
-          <SummaryRow label="Pickup" value="Fri, 19 Sep 2026 · 8:00 AM" />
-          <SummaryRow label="Duration" value="3 days" />
+          <SummaryRow label="Car" value={booking.itemName} />
+          <SummaryRow label="Driver" value={booking.driverName || car.driverName || "Assigned by owner"} />
+          <SummaryRow label="Route" value={`${booking.pickupAddress || "Pickup"} → ${booking.destinationAddress || "Destination"}`} />
+          <SummaryRow label="Pickup" value={new Date(booking.checkIn).toLocaleString()} />
+          <SummaryRow label="Duration" value={`${booking.durationValue || 1} ${booking.durationUnit || "day"}${(booking.durationValue || 1) === 1 ? "" : "s"}`} />
         </View>
         <Text style={styles.sectionTitle}>Total</Text>
         <View style={styles.totalCard}>
-          <Text style={styles.total}>₦299,700</Text>
+          <Text style={styles.total}>₦{amount.toLocaleString()}</Text>
           <Text style={styles.totalCaption}>
-            ₦270,000 hire + ₦29,700 Airgo fee (11%)
+            Final price calculated securely by AirGo
           </Text>
         </View>
         <Text style={styles.sectionTitle}>Pay with</Text>
@@ -77,17 +110,20 @@ export default function CarHirePaymentScreen() {
             color={tokens.color.neutral[500]}
           />
           <Text style={styles.escrowText}>
-            Held in escrow · released to Victor 1 hour after your hire starts
+            Held in escrow · released to the vehicle partner after your hire starts
           </Text>
         </View>
       </ScrollView>
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/car-hire-booked")}
-          style={styles.payButton}
+          onPress={() => payment.mutate()}
+          disabled={payment.isPending}
+          style={[styles.payButton, payment.isPending && styles.disabled]}
         >
-          <Text style={styles.payText}>Pay ₦299,700</Text>
+          <Text style={styles.payText}>
+            {payment.isPending ? "Please wait…" : reference ? "Check payment status" : `Pay ₦${amount.toLocaleString()}`}
+          </Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -278,4 +314,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: tokens.color.neutral[900],
   },
+  disabled: { opacity: 0.6 },
+  missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
+  link: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
 });

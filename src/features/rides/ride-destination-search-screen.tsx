@@ -1,34 +1,31 @@
 import { useQuery } from '@tanstack/react-query';
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 
 import { SearchHeader } from '@/features/destination-search/components/search-header';
-import { locationsApi, type PlaceSuggestion } from '@/features/rides/locations-api';
-import { ApiError } from '@/lib/api-client';
+import {
+  locationsApi,
+  MapboxLocationError,
+  type PlaceSuggestion,
+} from '@/features/rides/locations-api';
+import { useCurrentRideLocation } from '@/features/rides/use-current-ride-location';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
-
-function createSessionToken() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
-}
 
 export function RideDestinationSearchScreen() {
   const pickup = useRideStore((state) => state.pickup);
   const pickupLocation = useRideStore((state) => state.pickupLocation);
   const savedDropoff = useRideStore((state) => state.dropoff);
   const setDropoffLocation = useRideStore((state) => state.setDropoffLocation);
-  const setPickupLocation = useRideStore((state) => state.setPickupLocation);
   const [query, setQuery] = useState(savedDropoff);
   const [debouncedQuery, setDebouncedQuery] = useState(savedDropoff);
-  const [sessionToken, setSessionToken] = useState(createSessionToken);
   const [selectingPlaceId, setSelectingPlaceId] = useState<string>();
-  const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string>();
+  const currentLocation = useCurrentRideLocation({ auto: !pickupLocation });
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -37,17 +34,15 @@ export function RideDestinationSearchScreen() {
 
   const search = useQuery({
     queryKey: ['ride-location-suggestions', debouncedQuery, pickupLocation?.latitude, pickupLocation?.longitude],
-    queryFn: ({ signal }) => locationsApi.autocomplete(
-      debouncedQuery,
-      sessionToken,
-      pickupLocation ? {
+    queryFn: ({ signal }) => locationsApi.autocomplete(debouncedQuery, {
+      location: pickupLocation ? {
         latitude: pickupLocation.latitude,
         longitude: pickupLocation.longitude,
       } : undefined,
       signal,
-    ),
+    }),
     enabled: debouncedQuery.length >= 2,
-    staleTime: 30_000,
+    gcTime: 0,
   });
 
   const suggestions = search.data?.suggestions ?? [];
@@ -57,15 +52,13 @@ export function RideDestinationSearchScreen() {
     setMessage(undefined);
     setSelectingPlaceId(destination.placeId);
     try {
-      const place = await locationsApi.placeDetails(destination.placeId, sessionToken);
       setDropoffLocation({
         label: destination.title,
-        address: place.address || destination.subtitle,
-        latitude: place.latitude,
-        longitude: place.longitude,
-        placeId: place.placeId,
+        address: destination.address,
+        latitude: destination.coordinates.latitude,
+        longitude: destination.coordinates.longitude,
+        placeId: destination.placeId,
       });
-      setSessionToken(createSessionToken());
       router.replace('/choose-car');
     } catch (error) {
       setMessage(readableError(error, 'We could not load that location. Please try again.'));
@@ -75,30 +68,8 @@ export function RideDestinationSearchScreen() {
   }
 
   async function handleCurrentLocation() {
-    if (locating) return;
-    setMessage(undefined);
-    setLocating(true);
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        setMessage('Allow location access to use your current position as the pickup.');
-        return;
-      }
-
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const [address] = await Location.reverseGeocodeAsync(position.coords);
-      const formatted = formatAddress(address);
-      setPickupLocation({
-        label: formatted.label,
-        address: formatted.address,
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-      });
-    } catch {
-      setMessage('We could not get your current location. Check location services and try again.');
-    } finally {
-      setLocating(false);
-    }
+    if (currentLocation.locating) return;
+    await currentLocation.refresh();
   }
 
   const showPrompt = query.trim().length < 2;
@@ -118,12 +89,14 @@ export function RideDestinationSearchScreen() {
           <Text numberOfLines={1} style={styles.pickupValue}>{pickup}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Use current pickup location"
-          disabled={locating} hitSlop={10} onPress={() => void handleCurrentLocation()}>
-          {locating ? <ActivityIndicator size={18} color={tokens.color.navy[700]} />
+          disabled={currentLocation.locating} hitSlop={10} onPress={() => void handleCurrentLocation()}>
+          {currentLocation.locating ? <ActivityIndicator size={18} color={tokens.color.navy[700]} />
             : <Text style={styles.change}>{pickupLocation ? 'Refresh' : 'Use current'}</Text>}
         </Pressable>
       </View>
-      {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
+      {message || currentLocation.error ? (
+        <Text accessibilityRole="alert" style={styles.message}>{message || currentLocation.error}</Text>
+      ) : null}
       {search.isFetching ? <View style={styles.statusRow}>
         <ActivityIndicator size={20} color={tokens.color.navy[700]} />
         <Text style={styles.statusText}>Searching locations…</Text>
@@ -144,6 +117,15 @@ export function RideDestinationSearchScreen() {
             ? <ActivityIndicator size={19} color={tokens.color.navy[700]} /> : null}
         </Pressable>
       ))}
+      {suggestions.length > 0 ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL('https://www.mapbox.com/')}
+          style={styles.attribution}
+        >
+          <Text style={styles.attributionText}>© Mapbox</Text>
+        </Pressable>
+      ) : null}
       {showPrompt ? <Text style={styles.empty}>Enter at least two letters to search.</Text> : null}
       {showNoResults ? <Text style={styles.empty}>No locations found.</Text> : null}
     </ScrollView>
@@ -163,19 +145,8 @@ function HighlightedTitle({ query, title }: { query: string; title: string }) {
   </Text>{title.slice(matchIndex + match.length)}</Text>;
 }
 
-function formatAddress(address?: Location.LocationGeocodedAddress) {
-  if (!address) return { label: 'Current location', address: 'Current location' };
-  const main = address.name || address.street || address.district || address.city || 'Current location';
-  const area = address.district || address.subregion || address.city || address.region;
-  const label = area && area !== main ? `${main}, ${area}` : main;
-  const fullAddress = [address.name, address.street, address.district, address.city, address.region]
-    .filter((value, index, values): value is string => Boolean(value) && values.indexOf(value) === index)
-    .join(', ');
-  return { label, address: fullAddress || label };
-}
-
 function readableError(error: unknown, fallback: string) {
-  return error instanceof ApiError ? error.message : fallback;
+  return error instanceof MapboxLocationError ? error.message : fallback;
 }
 
 const styles = StyleSheet.create({
@@ -206,4 +177,8 @@ const styles = StyleSheet.create({
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
   statusText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
+  attribution: {
+    alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10,
+  },
+  attributionText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
 });

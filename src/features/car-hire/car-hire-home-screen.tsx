@@ -1,59 +1,35 @@
 import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useState } from "react";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/features/home/components/app-header";
+import { carHireApi, carImage, carPrice, type Car } from "@/features/car-hire/api";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import { ServiceSwitcher } from "@/features/home/components/service-switcher";
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
-
-type Car = {
-  name: string;
-  category: string;
-  details: string;
-  image: string;
-};
+import { useCarHireStore } from "@/store/car-hire-store";
 
 const categories = ["All", "Economy", "Family", "SUV", "Luxury", "Bus"];
 
-const cars: Car[] = [
-  {
-    name: "Mercedes-Benz G-Class",
-    category: "Luxury",
-    details: "AC · Bluetooth · Wi-Fi · Driver included",
-    image:
-      "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    name: "Toyota Camry",
-    category: "Family",
-    details: "AC · Bluetooth · Driver included",
-    image:
-      "https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    name: "Kia Rio",
-    category: "Economy",
-    details: "AC · Bluetooth · Driver included",
-    image:
-      "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    name: "Toyota Hiace",
-    category: "Bus",
-    details: "AC · 14 seats · Driver included",
-    image:
-      "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1000&q=85",
-  },
-];
+function categoryFor(car: Car) {
+  if (car.vehicleCategory === "shuttle" || /bus|hiace|van/i.test(car.type)) return "Bus";
+  if (/suv|jeep/i.test(car.type)) return "SUV";
+  if (/luxury|executive|premium/i.test(car.type)) return "Luxury";
+  if (/family|saloon|sedan/i.test(car.type)) return "Family";
+  return "Economy";
+}
 
 export function CarHireHomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const visibleCars = selectedCategory === "All" ? cars : cars.filter((car) => car.category === selectedCategory);
+  const cars = useQuery({ queryKey: ["car-hire-cars"], queryFn: carHireApi.listCars });
+  const visibleCars = (cars.data ?? []).filter(
+    (car) => selectedCategory === "All" || categoryFor(car) === selectedCategory,
+  );
 
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
@@ -92,9 +68,18 @@ export function CarHireHomeScreen() {
             ))}
           </ScrollView>
           <View style={styles.list}>
+            {cars.isLoading ? <ActivityIndicator color={tokens.color.navy[700]} /> : null}
+            {cars.isError ? (
+              <Pressable onPress={() => void cars.refetch()} style={styles.empty}>
+                <Text style={styles.emptyText}>Could not load cars. Tap to retry.</Text>
+              </Pressable>
+            ) : null}
             {visibleCars.map((car) => (
-              <CarCard key={car.name} car={car} />
+              <CarCard key={car._id} car={car} />
             ))}
+            {!cars.isLoading && !cars.isError && visibleCars.length === 0 ? (
+              <View style={styles.empty}><Text style={styles.emptyText}>No cars are available in this category.</Text></View>
+            ) : null}
           </View>
         </View>
       </ScrollView>
@@ -104,11 +89,17 @@ export function CarHireHomeScreen() {
 }
 
 function CarCard({ car }: { car: Car }) {
+  const selectCar = useCarHireStore((state) => state.selectCar);
+  const open = (screen: "/car-hire-details" | "/car-hire-booking") => {
+    selectCar(car);
+    router.push({ pathname: screen, params: { carId: car._id } });
+  };
+  const category = categoryFor(car);
   return (
     <View style={styles.card}>
       <View>
         <Image
-          source={{ uri: car.image }}
+          source={{ uri: carImage(car) }}
           style={styles.carImage}
           resizeMode="cover"
         />
@@ -124,21 +115,24 @@ function CarCard({ car }: { car: Car }) {
       <View style={styles.cardBody}>
         <View style={styles.titleRow}>
           <Text style={styles.carName}>{car.name}</Text>
-          <Text style={styles.categoryText}>{car.category}</Text>
+          <Text style={styles.categoryText}>{category}</Text>
         </View>
-        <Text style={styles.details}>{car.details}</Text>
+        <Text style={styles.details}>
+          {[car.features, car.capacity && `${car.capacity} seats`, "Driver included"].filter(Boolean).join(" · ")}
+        </Text>
+        <Text style={styles.priceText}>₦{carPrice(car).toLocaleString()} / day</Text>
         <View style={styles.actions}>
           <Pressable
             style={styles.detailsButton}
             accessibilityRole="button"
-            onPress={() => router.push("/car-hire-details")}
+            onPress={() => open("/car-hire-details")}
           >
             <Text style={styles.detailsButtonText}>View details</Text>
           </Pressable>
           <Pressable
             style={styles.bookButton}
             accessibilityRole="button"
-            onPress={() => router.push("/car-hire-booking")}
+            onPress={() => open("/car-hire-booking")}
           >
             <Text style={styles.bookButtonText}>Book now</Text>
           </Pressable>
@@ -228,6 +222,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 14,
   },
+  priceText: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 15 },
+  empty: { minHeight: 90, alignItems: "center", justifyContent: "center", padding: 20 },
+  emptyText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, textAlign: "center" },
   actions: { flexDirection: "row", gap: 10, marginTop: 6 },
   detailsButton: {
     flex: 1,

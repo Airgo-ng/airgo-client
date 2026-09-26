@@ -6,15 +6,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
-
-const carImage =
-  "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1200&q=85";
+import { carImage } from "@/features/car-hire/api";
+import { useCarHireStore } from "@/store/car-hire-store";
 const driverImage =
   "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=85";
 const ownerImage =
   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85";
 
 export default function CarHireBookingDetailScreen() {
+  const booking = useCarHireStore((state) => state.booking);
+  const car = useCarHireStore((state) => state.selectedCar);
+  const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
+  if (!booking || !car) {
+    return <SafeAreaView style={styles.screen}><View style={styles.missing}><Text>No car booking selected.</Text></View></SafeAreaView>;
+  }
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style="dark" />
@@ -38,32 +43,32 @@ export default function CarHireBookingDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Image
-          source={{ uri: carImage }}
+          source={{ uri: carImage(car) }}
           style={styles.hero}
           resizeMode="cover"
         />
-        <Text style={styles.title}>Mercedes-Benz G-Class</Text>
+        <Text style={styles.title}>{booking.itemName}</Text>
         <Text style={styles.upcoming}>
-          Upcoming · Fri, 19 Sep – 22 Sep 2026
+          {booking.status} · {new Date(booking.checkIn).toLocaleString()}
         </Text>
         <PersonCard
           image={ownerImage}
           role="OWNER"
-          name="Victor O."
-          detail="4.8 · 12 cars hired"
+          name={booking.partnerName || "Verified AirGo partner"}
+          detail="Vehicle owner"
         />
         <PersonCard
           image={driverImage}
           role="DRIVER"
-          name="David Okonkwo"
-          detail="4.9 · licensed driver"
+          name={booking.driverName || car.driverName || "Assigned driver"}
+          detail="Licensed driver"
         />
         <Text style={styles.sectionTitle}>Payment</Text>
         <View style={styles.paymentCard}>
-          <SummaryRow label="Booking ref" value="AGO-CH8204" />
-          <SummaryRow label="Total paid" value="₦299,700" />
+          <SummaryRow label="Booking ref" value={"AGO-CH" + booking._id.slice(-6).toUpperCase()} />
+          <SummaryRow label="Total paid" value={"₦" + amount.toLocaleString()} />
           <SummaryRow
-            label={"Held in escrow, released to\nVictor"}
+            label={"Held in escrow, released to\npartner"}
             value="1 hour after hire starts"
           />
         </View>
@@ -121,6 +126,7 @@ function PersonCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+  missing: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: {
     height: 70,
     paddingHorizontal: 32,
