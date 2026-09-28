@@ -11,16 +11,17 @@ import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
 
 export type RiderBid = {
+  id: string;
   name: string;
-  rating: string;
   car: string;
-  price: string;
+  fare: number;
+  phone?: string;
 };
 
 type Props = {
   bid: RiderBid;
   onCounter: (bid: RiderBid) => void;
-  onAccept: () => void;
+  onAccept: (bid: RiderBid) => void;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -31,11 +32,11 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
         <View style={styles.avatar} />
         <View style={styles.info}>
           <Text style={styles.name}>
-            {bid.name} · <Text style={styles.star}>★</Text> {bid.rating}
+            {bid.name}
           </Text>
           <Text style={styles.muted}>{bid.car}</Text>
         </View>
-        <Text style={styles.price}>{bid.price}</Text>
+        <Text style={styles.price}>{`₦${bid.fare.toLocaleString("en-NG")}`}</Text>
       </View>
       <View style={styles.actions}>
         <Pressable
@@ -47,7 +48,7 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={onAccept}
+          onPress={() => onAccept(bid)}
           style={styles.accept}
         >
           <Text style={styles.actionText}>Accept</Text>

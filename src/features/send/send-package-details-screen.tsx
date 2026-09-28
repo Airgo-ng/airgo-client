@@ -9,11 +9,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Icon, Text } from "react-native-paper";
+import { ActivityIndicator, Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
 import { fontFamily } from "@/theme/typography";
+import { sendApi } from "./api";
+import { useDeliveryStore, type PackageSize } from "@/store/delivery-store";
 
 const PACKAGE_SIZES = [
   {
@@ -31,12 +33,50 @@ const PACKAGE_SIZES = [
 ];
 
 export function SendPackageDetailsScreen() {
-  const [packageSize, setPackageSize] = useState("Small");
+  const pickup = useDeliveryStore((state) => state.pickupLocation);
+  const dropoff = useDeliveryStore((state) => state.dropoffLocation);
+  const setDraft = useDeliveryStore((state) => state.setDraft);
+  const setRequestId = useDeliveryStore((state) => state.setRequestId);
+  const [packageSize, setPackageSize] = useState<PackageSize>("Small");
   const [fragile, setFragile] = useState(false);
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [description, setDescription] = useState("");
   const [payer, setPayer] = useState<"pickup" | "dropoff">("pickup");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function requestRider() {
+    if (!pickup || !dropoff) {
+      setError("Choose a destination and allow pickup location access first.");
+      return;
+    }
+    if (!recipientName.trim() || !recipientPhone.trim()) {
+      setError("Enter the recipient's name and phone number.");
+      return;
+    }
+
+    const details = {
+      packageSize,
+      fragile,
+      recipientName: recipientName.trim(),
+      recipientPhone: recipientPhone.trim(),
+      description: description.trim(),
+      payer,
+    };
+    setError(undefined);
+    setSubmitting(true);
+    try {
+      const response = await sendApi.create(pickup, dropoff, details);
+      setDraft(details);
+      setRequestId(response.rideRequestId);
+      router.replace("./rider-search");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "We could not request a rider.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
@@ -72,7 +112,7 @@ export function SendPackageDetailsScreen() {
                 key={item.label}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                onPress={() => setPackageSize(item.label)}
+                onPress={() => setPackageSize(item.label as PackageSize)}
                 style={[styles.sizeCard, selected && styles.selectedCard]}
               >
                 <View style={[styles.boxIcon, selected && styles.selectedIcon]}>
@@ -167,12 +207,14 @@ export function SendPackageDetailsScreen() {
         />
       </ScrollView>
       <View style={styles.footer}>
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          style={styles.requestButton}
-          onPress={() => router.push("./rider-search")}
+          disabled={submitting}
+          style={[styles.requestButton, submitting && styles.disabled]}
+          onPress={() => void requestRider()}
         >
-          <Text style={styles.requestText}>Request a rider</Text>
+          {submitting ? <ActivityIndicator color={tokens.color.neutral[900]} /> : <Text style={styles.requestText}>Request a rider</Text>}
         </Pressable>
       </View>
     </SafeAreaView>
@@ -415,6 +457,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: 18,
   },
+  error: { color: tokens.color.danger, fontFamily: fontFamily.regular, fontSize: 13, textAlign: "center" },
+  disabled: { opacity: 0.65 },
 });
 
 export default SendPackageDetailsScreen;

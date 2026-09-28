@@ -1,1169 +1,181 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { Icon, Text } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Icon, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useStaySearchStore } from "@/store/stay-search-store";
-import { tokens } from "@/theme/tokens";
-import { fontFamily } from "@/theme/typography";
-import { SendRiderBidCard, type RiderBid } from "./send-rider-bid-card";
+import { useDeliveryStore } from '@/store/delivery-store';
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+import { sendApi, type DriverOffer } from './api';
+import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
 
-type SearchState = "loading" | "available" | "empty";
-type ModalState = "counter" | "waiting" | "countered" | "declined" | null;
+type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
-const bids: RiderBid[] = [
-  {
-    name: "Tunde K.",
-    rating: "4.9",
-    car: "Honda motorcycle · 4 min away",
-    price: "₦2,300",
-  },
-  {
-    name: "Musa I.",
-    rating: "4.91",
-    car: "Bajaj motorcycle · 9 min away",
-    price: "₦2,600",
-  },
-  {
-    name: "Chidi O.",
-    rating: "4.77",
-    car: "TVS motorcycle · 2 min away",
-    price: "₦2,450",
-  },
-];
+function toBid(offer: DriverOffer): RiderBid {
+  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone };
+}
 
 export function SendRiderSearchScreen() {
-  const { noRiders } = useLocalSearchParams<{ noRiders?: string }>();
-  const destination =
-    useStaySearchStore((state) => state.destination) || "Jabi Motor Park";
-  const [state, setState] = useState<SearchState>("loading");
-  const [deliveryAccepted, setDeliveryAccepted] = useState(false);
+  const requestId = useDeliveryStore((state) => state.requestId);
+  const pickup = useDeliveryStore((state) => state.pickupLocation);
+  const dropoff = useDeliveryStore((state) => state.dropoffLocation);
+  const resetRequest = useDeliveryStore((state) => state.resetRequest);
+  const [selectedBid, setSelectedBid] = useState<RiderBid>();
+  const [offer, setOffer] = useState(500);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string>();
+  const [result, setResult] = useState<Result>();
+  const [cancelled, setCancelled] = useState(false);
 
-  // Modal state now lives at the screen level so OfferModal can be
-  // rendered as a sibling of `panel`, positioned relative to the
-  // whole screen instead of being clipped inside it.
-  const [selectedBid, setSelectedBid] = useState<(typeof bids)[number] | null>(
-    null,
-  );
-  const [modalState, setModalState] = useState<ModalState>(null);
-  const [offer, setOffer] = useState(2150);
+  const request = useQuery({
+    queryKey: ['delivery-request', requestId],
+    queryFn: () => sendApi.get(requestId!),
+    enabled: Boolean(requestId) && !result && !cancelled,
+    refetchInterval: 3_000,
+  });
+  const bids = (request.data?.driverOffers ?? []).map(toBid);
 
-  useEffect(() => {
-    if (state !== "loading") return;
-    const timer = setTimeout(
-      () => setState(noRiders === "1" ? "empty" : "available"),
-      3000,
-    );
-    return () => clearTimeout(timer);
-  }, [noRiders, state]);
-
-  const openCounter = (bid: (typeof bids)[number]) => {
+  function openCounter(bid: RiderBid) {
     setSelectedBid(bid);
-    setOffer(Number(bid.price.replace(/[^0-9]/g, "")) - 150);
-    setModalState("counter");
-  };
+    setOffer(Math.max(500, bid.fare - 150));
+    setError(undefined);
+  }
 
-  const sendOffer = () => {
-    setModalState("waiting");
-    setTimeout(
-      () => setModalState(Math.random() > 0.45 ? "countered" : "declined"),
-      2800,
-    );
-  };
+  async function selectDriver(bid: RiderBid, counterFare?: number) {
+    if (!requestId || working) return;
+    setWorking(true);
+    setError(undefined);
+    try {
+      await sendApi.selectDriver(requestId, bid.id, counterFare);
+      setSelectedBid(undefined);
+      setResult({ mode: counterFare ? 'countered' : 'accepted', driver: bid, fare: counterFare || bid.fare });
+    } catch (selectionError) {
+      setError(selectionError instanceof Error ? selectionError.message : 'We could not select that rider.');
+    } finally {
+      setWorking(false);
+    }
+  }
 
-  const acceptDelivery = () => {
-    setModalState(null);
-    setDeliveryAccepted(true);
-  };
+  async function cancelDelivery() {
+    if (!requestId || working) return;
+    setWorking(true);
+    setError(undefined);
+    try {
+      await sendApi.cancel(requestId);
+      resetRequest();
+      setCancelled(true);
+    } catch (cancelError) {
+      setError(cancelError instanceof Error ? cancelError.message : 'We could not cancel this delivery.');
+    } finally {
+      setWorking(false);
+    }
+  }
 
-  if (state === "empty")
-    return <EmptyState onRetry={() => setState("loading")} />;
-  if (deliveryAccepted)
-    return (
-      <AcceptedDeliveryScreen onCancel={() => setDeliveryAccepted(false)} />
-    );
+  if (!requestId) return <MessageScreen title="No active delivery" body="Create a delivery request before searching for riders." />;
+  if (cancelled) return <MessageScreen title="Delivery canceled" body="Your request was canceled successfully." />;
+  if (result) return <AcceptedScreen result={result} pickup={pickup?.label} dropoff={dropoff?.label} working={working} error={error} onCancel={() => void cancelDelivery()} />;
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <View style={styles.map} accessibilityLabel="Delivery route map">
-        <View style={styles.water} />
-        <View style={styles.roadOne} />
-        <View style={styles.roadTwo} />
-        <View style={styles.roadThree} />
-        <View style={styles.route} />
-        <View style={styles.origin}>
-          <View style={styles.originDot} />
-        </View>
-        <View style={styles.destination}>
-          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Icon
-            source="arrow-left"
-            size={19}
-            color={tokens.color.neutral[900]}
-          />
-        </Pressable>
+        <View style={styles.water} /><View style={styles.road} /><View style={styles.route} />
+        <View style={styles.origin}><View style={styles.originDot} /></View>
+        <View style={styles.destination}><Icon source="map-marker" size={46} color={tokens.color.navy[700]} /></View>
+        <Pressable accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Icon source="arrow-left" size={22} color={tokens.color.neutral[900]} /></Pressable>
       </View>
       <View style={styles.panel}>
-        {state === "loading" ? (
-          <LoadingPanel
-            destination={destination}
-            onCancel={() => router.back()}
-          />
+        <View style={styles.headingRow}>
+          <Text style={styles.title}>{bids.length ? `${bids.length} rider${bids.length === 1 ? '' : 's'} bid` : 'Finding a rider'}</Text>
+          {request.isFetching ? <ActivityIndicator size={20} /> : null}
+        </View>
+        <Text style={styles.subtitle}>{dropoff?.label || request.data?.toAddress}</Text>
+        {request.isError ? <Text style={styles.error}>{request.error instanceof Error ? request.error.message : 'Could not refresh rider bids.'}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {!bids.length ? (
+          <View style={styles.waiting}><ActivityIndicator size={34} color={tokens.color.navy[700]} /><Text style={styles.muted}>Your request is live. New bids appear here automatically.</Text></View>
         ) : (
-          <BidsPanel onCounter={openCounter} onAccept={acceptDelivery} />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.bidList}>
+            {bids.map((bid) => <SendRiderBidCard key={bid.id} bid={bid} onCounter={openCounter} onAccept={(item) => void selectDriver(item)} />)}
+          </ScrollView>
         )}
+        <Pressable disabled={working} onPress={() => void cancelDelivery()} style={styles.cancel}><Text style={styles.cancelText}>{working ? 'Please wait…' : 'Cancel request'}</Text></Pressable>
       </View>
-      {/* Sibling of `panel`, direct child of the full-screen SafeAreaView —
-          so the backdrop covers the whole screen, not just the panel area. */}
-      {selectedBid && modalState && (
-        <OfferModal
-          bid={selectedBid}
-          state={modalState}
-          offer={offer}
-          onOfferChange={setOffer}
-          onClose={() => setModalState(null)}
-          onSend={sendOffer}
-          onHigher={() => {
-            setModalState("counter");
-            setOffer((value) => value + 150);
-          }}
-          onDecline={() => setModalState(null)}
-          onAccept={acceptDelivery}
-        />
-      )}
-    </SafeAreaView>
-  );
-}
-
-function LoadingPanel({
-  destination,
-  onCancel,
-}: {
-  destination: string;
-  onCancel: () => void;
-}) {
-  const progress = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(progress, {
-          toValue: 1,
-          duration: 2200,
-          useNativeDriver: false,
-        }),
-        Animated.timing(progress, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: false,
-        }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [progress]);
-
-  const progressWidth = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["8%", "100%"],
-  });
-
-  return (
-    <View>
-      <View style={styles.panelHeading}>
-        <Text style={styles.title}>Finding a rider</Text>
-        <Text style={styles.timer}>1:58</Text>
-      </View>
-      <Text style={styles.subtitle}>
-        Sending your delivery to nearby riders
-      </Text>
-      <View style={styles.progress}>
-        <Animated.View
-          style={[styles.progressFill, { width: progressWidth }]}
-        />
-      </View>
-      <View style={styles.seeing}>
-        <View style={styles.avatarStack}>
-          <View />
-          <View />
-          <View />
-        </View>
-        <Text style={styles.muted}>4 riders are seeing your request</Text>
-      </View>
-      <View style={styles.verified}>
-        <Icon
-          source="shield-check-outline"
-          size={24}
-          color={tokens.color.navy[700]}
-        />
-        <Text style={styles.muted}>All drivers verified by FCT VIO & FRSC</Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onCancel}
-        style={styles.cancel}
-      >
-        <Text style={styles.link}>Cancel</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function BidsPanel({
-  onCounter,
-  onAccept,
-}: {
-  onCounter: (bid: (typeof bids)[number]) => void;
-  onAccept: () => void;
-}) {
-  return (
-    <ScrollView
-      style={styles.bidsScroll}
-      contentContainerStyle={styles.bidsContent}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.panelHeading}>
-        <Text style={styles.title}>3 riders bid</Text>
-        <Text style={styles.timer}>1:24 left</Text>
-      </View>
-      <Text style={styles.subtitle}>Accept a price or send your own</Text>
-      {bids.map((bid) => (
-        <SendRiderBidCard
-          key={bid.name}
-          bid={bid}
-          onCounter={onCounter}
-          onAccept={onAccept}
-        />
-      ))}
-    </ScrollView>
-  );
-}
-
-function OfferModal({
-  bid,
-  state,
-  offer,
-  onOfferChange,
-  onClose,
-  onSend,
-  onHigher,
-  onDecline,
-  onAccept,
-}: {
-  bid: (typeof bids)[number];
-  state: "counter" | "waiting" | "countered" | "declined";
-  offer: number;
-  onOfferChange: (value: number) => void;
-  onClose: () => void;
-  onSend: () => void;
-  onHigher: () => void;
-  onDecline: () => void;
-  onAccept: () => void;
-}) {
-  const amount = `₦${offer.toLocaleString("en-NG")}`;
-  return (
-    <View style={styles.modalBackdrop}>
-      <View style={styles.offerSheet}>
-        <View style={styles.handle} />
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.sheetScrollContent}
-        >
-          {state === "counter" ? (
-            <>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Send your price</Text>
-                <Pressable accessibilityLabel="Close offer" onPress={onClose}>
-                  <Icon
-                    source="close"
-                    size={28}
-                    color={tokens.color.neutral[900]}
-                  />
-                </Pressable>
-              </View>
-              <BidIdentity bid={bid} />
-              <Text style={styles.asked}>
-                Tunde asked for{`\n`}
-                <Text style={styles.struck}>{bid.price}</Text>
-              </Text>
-              <Text style={styles.offerLabel}>Your offer</Text>
-              <View style={styles.offerStepper}>
-                <Pressable
-                  accessibilityLabel="Decrease offer"
-                  onPress={() => onOfferChange(Math.max(500, offer - 50))}
-                  style={styles.stepButton}
-                >
-                  <Text style={styles.stepText}>−</Text>
-                </Pressable>
-                <Text style={styles.offerAmount}>{amount}</Text>
-                <Pressable
-                  accessibilityLabel="Increase offer"
-                  onPress={() => onOfferChange(offer + 50)}
-                  style={styles.stepButton}
-                >
-                  <Text style={styles.stepText}>+</Text>
-                </Pressable>
-              </View>
-              <Text style={styles.centerHint}>
-                Tunde can accept, decline, or send another price
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onSend}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryText}>Send {amount} offer</Text>
-              </Pressable>
-            </>
-          ) : state === "waiting" ? (
-            <WaitingOffer bid={bid} amount={amount} onClose={onClose} />
-          ) : state === "countered" ? (
-            <CounteredOffer
-              bid={bid}
-              amount={amount}
-              onAccept={onAccept}
-              onDecline={onDecline}
-            />
-          ) : (
-            <DeclinedOffer
-              amount={amount}
-              onHigher={onHigher}
-              onOther={onClose}
-            />
-          )}
-        </ScrollView>
-      </View>
-    </View>
-  );
-}
-
-function BidIdentity({ bid }: { bid: (typeof bids)[number] }) {
-  return (
-    <View style={styles.identity}>
-      <View style={styles.avatar} />
-      <View>
-        <Text style={styles.bidName}>
-          {bid.name} · <Text style={styles.star}>★</Text> {bid.rating}
-        </Text>
-        <Text style={styles.muted}>{bid.car}</Text>
-      </View>
-    </View>
-  );
-}
-function WaitingOffer({
-  bid,
-  amount,
-  onClose,
-}: {
-  bid: (typeof bids)[number];
-  amount: string;
-  onClose: () => void;
-}) {
-  return (
-    <>
-      <BidIdentity bid={bid} />
-      <View style={styles.waitIcon}>
-        <Icon source="refresh" size={34} color={tokens.color.navy[700]} />
-      </View>
-      <Text style={styles.waitTitle}>
-        Waiting for {bid.name.replace(" K.", "")} to respond
-      </Text>
-      <Text style={styles.modalBody}>
-        You offered {amount}. {bid.name} can accept, decline or send another
-        price.
-      </Text>
-      <Pressable onPress={onClose}>
-        <Text style={styles.link}>Back to all bids</Text>
-      </Pressable>
-    </>
-  );
-}
-function CounteredOffer({
-  bid,
-  amount,
-  onAccept,
-  onDecline,
-}: {
-  bid: (typeof bids)[number];
-  amount: string;
-  onAccept: () => void;
-  onDecline: () => void;
-}) {
-  return (
-    <>
-      <BidIdentity bid={bid} />
-      <Text style={styles.modalBody}>
-        You offered {amount} · {bid.name} counters with
-      </Text>
-      <Text style={styles.counterAmount}>₦2,250</Text>
-      <Text style={styles.modalBody}>
-        Meets you in the middle. Accept to confirm the delivery.
-      </Text>
-      <Pressable onPress={onAccept} style={styles.primaryButton}>
-        <Text style={styles.primaryText}>Accept ₦2,250</Text>
-      </Pressable>
-      <Pressable onPress={onDecline} style={styles.secondaryButton}>
-        <Text style={styles.actionText}>Decline, see other bids</Text>
-      </Pressable>
-    </>
-  );
-}
-function DeclinedOffer({
-  amount,
-  onHigher,
-  onOther,
-}: {
-  amount: string;
-  onHigher: () => void;
-  onOther: () => void;
-}) {
-  return (
-    <>
-      <View style={styles.declinedIcon}>
-        <Icon source="close" size={29} color="#df4545" />
-      </View>
-      <Text style={styles.waitTitle}>Tunde declined your offer</Text>
-      <Text style={styles.modalBody}>
-        Your {amount} offer was too low for Tunde. Try a higher price, or choose
-        another rider.
-      </Text>
-      <View style={styles.tip}>
-        <Text style={styles.muted}>Most riders here accept around ₦2,300</Text>
-      </View>
-      <Pressable onPress={onHigher} style={styles.primaryButton}>
-        <Text style={styles.primaryText}>Send a higher offer</Text>
-      </Pressable>
-      <Pressable onPress={onOther} style={styles.secondaryButton}>
-        <Text style={styles.actionText}>See other bids</Text>
-      </Pressable>
-    </>
-  );
-}
-
-function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
-  const [riderArrived, setRiderArrived] = useState(false);
-
-  if (riderArrived)
-    return (
-      <DeliveredPrompt
-        onCheckReceipt={() => router.push("./delivery-receipt")}
-      />
-    );
-  if (cancelled)
-    return (
-      <SafeAreaView style={styles.emptyScreen}>
-        <StatusBar style="dark" />
-        <View style={styles.emptyContent}>
-          <View style={styles.declinedIcon}>
-            <Icon source="close" size={29} color="#df4545" />
+      {selectedBid ? (
+        <View style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <View style={styles.headingRow}><Text style={styles.title}>Send your price</Text><Pressable onPress={() => setSelectedBid(undefined)}><Icon source="close" size={26} /></Pressable></View>
+            <Text style={styles.center}>{selectedBid.name} asked for ₦{selectedBid.fare.toLocaleString('en-NG')}</Text>
+            <View style={styles.stepper}>
+              <Pressable onPress={() => setOffer((value) => Math.max(500, value - 50))} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>
+              <Text style={styles.offer}>₦{offer.toLocaleString('en-NG')}</Text>
+              <Pressable onPress={() => setOffer((value) => value + 50)} style={styles.step}><Text style={styles.stepText}>+</Text></Pressable>
+            </View>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Pressable disabled={working} onPress={() => void selectDriver(selectedBid, offer)} style={styles.primary}>{working ? <ActivityIndicator /> : <Text style={styles.primaryText}>Send offer</Text>}</Pressable>
           </View>
-          <Text style={styles.emptyTitle}>Delivery canceled</Text>
-          <Text style={styles.emptyBody}>
-            You have not been charged. Nothing was taken from your account.
-          </Text>
-          <Pressable
-            onPress={() => router.replace("./send")}
-            style={styles.retry}
-          >
-            <Text style={styles.retryText}>Send another package</Text>
-          </Pressable>
         </View>
-      </SafeAreaView>
-    );
-  return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <StatusBar style="light" />
-      <View style={styles.map}>
-        <View style={styles.water} />
-        <View style={styles.roadOne} />
-        <View style={styles.roadTwo} />
-        <View style={styles.roadThree} />
-        <View style={styles.route} />
-        <View style={styles.destination}>
-          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
-        </View>
-        <Pressable onPress={onCancel} style={styles.back}>
-          <Icon
-            source="arrow-left"
-            size={30}
-            color={tokens.color.neutral[900]}
-          />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.acceptedContent}>
-        <Text style={styles.acceptedTitle}>Tunde is 4 minutes away</Text>
-        <Text style={styles.subtitle}>Pickup at Aminu Kano Cres, Wuse 2</Text>
-        <BidIdentity bid={bids[0]} />
-        <View style={styles.codeCard}>
-          <Text style={styles.link}>DELIVERY CODE</Text>
-          <Text style={styles.code}>4 8 2 1</Text>
-          <Text style={styles.muted}>
-            We sent this to Chidinma by SMS. She gives it to Tunde only after
-            she gets the package.
-          </Text>
-        </View>
-        <View style={styles.contactRow}>
-          <Pressable style={styles.secondaryButton}>
-            <Text style={styles.actionText}>Call</Text>
-          </Pressable>
-          <Pressable style={styles.secondaryButton}>
-            <Text style={styles.actionText}>Message</Text>
-          </Pressable>
-        </View>
-        <View style={styles.verified}>
-          <Icon
-            source="shield-check-outline"
-            size={24}
-            color={tokens.color.navy[700]}
-          />
-          <Text style={styles.muted}>
-            Pay Tunde ₦2,150 in cash or transfer when he picks up.
-          </Text>
-        </View>
-        <Pressable onPress={() => setCancelOpen(true)} style={styles.cancel}>
-          <Text style={styles.danger}>Cancel delivery</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setRiderArrived(true)}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.actionText}>Rider has arrived</Text>
-        </Pressable>
-      </ScrollView>
-      {cancelOpen && (
-        <CancelSheet
-          onKeep={() => setCancelOpen(false)}
-          onCancel={() => setCancelled(true)}
-        />
-      )}
-    </SafeAreaView>
-  );
-}
-function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
-  return (
-    <SafeAreaView style={styles.emptyScreen}>
-      <StatusBar style="dark" />
-      <View style={styles.emptyContent}>
-        <View style={styles.successIcon}>
-          <Icon source="check" size={29} color={tokens.color.success[600]} />
-        </View>
-        <Text style={styles.emptyTitle}>Package delivered</Text>
-        <Text style={styles.emptyBody}>
-          Jabi · Chidinma confirmed with her code
-        </Text>
-        <View style={styles.deliverySummary}>
-          <Text style={styles.muted}>Paid to Tunde at pickup</Text>
-          <Text style={styles.deliveryAmount}>₦2,150</Text>
-        </View>
-        {/* <Pressable onPress={onCheckReceipt} style={styles.retry}>
-          <Text style={styles.retryText}>Check Receipt</Text>
-        </Pressable> */}
-        <Pressable
-          onPress={() => router.replace("./send")}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.actionText}>Done</Text>
-        </Pressable>
-      </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
-function CancelSheet({
-  onKeep,
-  onCancel,
-}: {
-  onKeep: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <View style={styles.modalBackdrop}>
-      <View style={styles.cancelSheet}>
-        <View style={styles.handle} />
-        <Text style={styles.modalTitle}>Cancel this delivery?</Text>
-        <Text style={styles.modalBody}>
-          Tunde is already on the way to you. Cancelling now may affect your
-          rating.
-        </Text>
-        <View style={styles.warning}>
-          <Text style={styles.muted}>
-            Nothing has been charged. You only pay the rider at pickup.
-          </Text>
-        </View>
-        <Pressable onPress={onKeep} style={styles.primaryButton}>
-          <Text style={styles.primaryText}>Keep my delivery</Text>
-        </Pressable>
-        <Pressable onPress={onCancel} style={styles.secondaryButton}>
-          <Text style={styles.actionText}>Cancel delivery</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
+function AcceptedScreen({ result, pickup, dropoff, working, error, onCancel }: { result: Result; pickup?: string; dropoff?: string; working: boolean; error?: string; onCancel: () => void }) {
+  const isCounter = result.mode === 'countered';
+  return <SafeAreaView style={styles.messageScreen}>
+    <View style={styles.success}><Icon source={isCounter ? 'clock-outline' : 'check'} size={34} color={tokens.color.success[600]} /></View>
+    <Text style={styles.messageTitle}>{isCounter ? 'Offer sent' : 'Rider confirmed'}</Text>
+    <Text style={styles.messageBody}>{isCounter ? `${result.driver.name} has your ₦${result.fare.toLocaleString('en-NG')} offer.` : `${result.driver.name} is assigned to your delivery.`}</Text>
+    <View style={styles.summary}><Text style={styles.summaryText}>{pickup || 'Pickup'}</Text><Icon source="arrow-down" size={18} /><Text style={styles.summaryText}>{dropoff || 'Drop-off'}</Text><Text style={styles.fare}>₦{result.fare.toLocaleString('en-NG')}</Text></View>
+    {result.driver.phone ? <Pressable onPress={() => void Linking.openURL(`tel:${result.driver.phone}`)} style={styles.primary}><Text style={styles.primaryText}>Call rider</Text></Pressable> : null}
+    {error ? <Text style={styles.error}>{error}</Text> : null}
+    <Pressable disabled={working} onPress={onCancel} style={styles.cancel}><Text style={styles.cancelText}>{working ? 'Cancelling…' : 'Cancel delivery'}</Text></Pressable>
+    <Pressable onPress={() => router.replace('./send')}><Text style={styles.link}>Back to home</Text></Pressable>
+  </SafeAreaView>;
 }
 
-function EmptyState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <SafeAreaView style={styles.emptyScreen}>
-      <StatusBar style="dark" />
-      <View style={styles.emptyContent}>
-        <View style={styles.emptyIcon}>
-          <Icon
-            source="magnify-minus-outline"
-            size={34}
-            color={tokens.color.neutral[500]}
-          />
-        </View>
-        <Text style={styles.emptyTitle}>
-          No riders available{`\n`}right now
-        </Text>
-        <Text style={styles.emptyBody}>
-          Riders nearby may be busy right now. Try{`\n`}again, or check back in
-          a few minutes.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setTimeout(onRetry, 0);
-          }}
-          style={styles.retry}
-        >
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace("./send")}
-        >
-          <Text style={styles.link}>Back to home</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
+function MessageScreen({ title, body }: { title: string; body: string }) {
+  return <SafeAreaView style={styles.messageScreen}><Text style={styles.messageTitle}>{title}</Text><Text style={styles.messageBody}>{body}</Text><Pressable onPress={() => router.replace('./send')} style={styles.primary}><Text style={styles.primaryText}>Back to Send</Text></Pressable></SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
-  acceptedContent: { padding: 32, gap: 16 },
-  successIcon: {
-    width: 90,
-    height: 90,
-    borderRadius: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#e8f6ef",
-  },
-  deliverySummary: {
-    width: "100%",
-    padding: 22,
-    borderRadius: 20,
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  deliveryAmount: {
-    marginTop: 8,
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 38,
-  },
-  acceptedTitle: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 28,
-  },
-  codeCard: {
-    padding: 20,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[50],
-    gap: 12,
-  },
-  code: {
-    color: tokens.color.navy[700],
-    fontFamily: fontFamily.bold,
-    fontSize: 34,
-    letterSpacing: 12,
-  },
-  contactRow: { flexDirection: "row", gap: 16 },
-  danger: { color: "#df4545", fontFamily: fontFamily.medium, fontSize: 18 },
-  warning: {
-    marginVertical: 20,
-    padding: 18,
-    borderRadius: 18,
-    backgroundColor: "#fff4df",
-  },
-  cancelSheet: {
-    maxHeight: "85%",
-    paddingHorizontal: 32,
-    paddingTop: 18,
-    paddingBottom: 28,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: tokens.color.neutral[0],
-    gap: 12,
-  },
   screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
-  map: {
-    flex: 0.85,
-    minHeight: 260,
-    overflow: "hidden",
-    backgroundColor: "#e7eee5",
-  },
-  water: {
-    position: "absolute",
-    width: 700,
-    height: 110,
-    left: -120,
-    top: 215,
-    backgroundColor: "#c9ddeb",
-    transform: [{ rotate: "22deg" }],
-  },
-  roadOne: {
-    position: "absolute",
-    width: 700,
-    height: 7,
-    top: 150,
-    left: -130,
-    backgroundColor: "#fff",
-    transform: [{ rotate: "-34deg" }],
-  },
-  roadTwo: {
-    position: "absolute",
-    width: 520,
-    height: 7,
-    top: 280,
-    left: -70,
-    backgroundColor: "#fff",
-    transform: [{ rotate: "8deg" }],
-  },
-  roadThree: {
-    position: "absolute",
-    width: 520,
-    height: 7,
-    top: 110,
-    left: 60,
-    backgroundColor: "#fff",
-    transform: [{ rotate: "82deg" }],
-  },
-  route: {
-    position: "absolute",
-    width: 290,
-    height: 6,
-    left: "29%",
-    top: "55%",
-    borderRadius: 4,
-    backgroundColor: tokens.color.navy[700],
-    transform: [{ rotate: "-48deg" }],
-  },
-  origin: {
-    position: "absolute",
-    left: "28%",
-    top: "67%",
-    width: 28,
-    height: 28,
-    borderRadius: 16,
-    borderWidth: 7,
-    borderColor: "rgba(33,145,93,0.25)",
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  originDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: tokens.color.success[600],
-  },
-  destination: { position: "absolute", right: "25%", top: "20%" },
-  back: {
-    position: "absolute",
-    top: 24,
-    left: 24,
-    width: 40,
-    height: 40,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#fff",
-  },
-  // flex: 1 bounds this View to the space left under the map, so the
-  // ScrollView inside BidsPanel has a real height to scroll within
-  // instead of growing to fit all bid cards.
-  panel: {
-    flex: 1.4,
-    backgroundColor: "#fff",
-    paddingHorizontal: 32,
-    paddingTop: 28,
-    paddingBottom: 18,
-  },
-  panelHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  title: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 21,
-  },
-  timer: {
-    color: tokens.color.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-  },
-  subtitle: {
-    marginTop: 4,
-    color: tokens.color.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-  },
-  progress: {
-    height: 8,
-    marginTop: 26,
-    borderRadius: 4,
-    backgroundColor: tokens.color.neutral[100],
-  },
-  progressFill: {
-    width: "63%",
-    height: "100%",
-    borderRadius: 4,
-    backgroundColor: tokens.color.navy[700],
-  },
-  seeing: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    marginTop: 25,
-  },
-  avatarStack: {
-    width: 48,
-    height: 17,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  muted: {
-    color: tokens.color.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-  },
-  verified: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 24,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: tokens.color.navy[50],
-  },
-  cancel: { alignItems: "center", marginTop: 28 },
-  link: {
-    color: tokens.color.navy[700],
-    fontFamily: fontFamily.medium,
-    fontSize: 15,
-    textAlign: "center",
-    marginTop: 10,
-  },
-  // ScrollView itself needs flex: 1 to actually take up `panel`'s
-  // bounded height — contentContainerStyle alone isn't enough.
-  bidsScroll: { flex: 1 },
-  bidsContent: { paddingBottom: 24 },
-  bidCard: {
-    marginTop: 22,
-    padding: 20,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-  },
-  bidTop: { flexDirection: "row", alignItems: "center" },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 36,
-    backgroundColor: "#cbd2e1",
-  },
-  bidInfo: { flex: 1, marginLeft: 18 },
-  bidName: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-  },
-  star: { color: "#cc8a00" },
-  price: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 23,
-  },
-  bidActions: { flexDirection: "row", gap: 16, marginTop: 22 },
-  counter: {
-    flex: 1,
-    height: 58,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-  },
-  accept: {
-    flex: 1,
-    height: 58,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
-  },
-  actionText: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.medium,
-    fontSize: 15,
-  },
-  // Explicit top/left/right/bottom: 0 (rather than the mistyped
-  // absoluteFillObject, or inset + a fixed height) so the backdrop
-  // always fills its parent exactly, covering everything behind the
-  // sheet on any screen size, whichever screen it's rendered in.
-  modalBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(12,12,20,0.92)",
-  },
-  // minHeight gives the sheet real presence even with short content
-  // (e.g. the "counter" state); maxHeight caps it so it can never
-  // exceed the screen — its ScrollView child handles any overflow.
-  offerSheet: {
-    minHeight: "50%",
-    maxHeight: "92%",
-    paddingHorizontal: 32,
-    paddingTop: 18,
-    paddingBottom: 28,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: tokens.color.neutral[0],
-    gap: 12,
-  },
-  sheetScrollContent: { paddingBottom: 12 },
-  handle: {
-    alignSelf: "center",
-    width: 72,
-    height: 8,
-    marginBottom: 22,
-    borderRadius: 4,
-    backgroundColor: tokens.color.neutral[200],
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  modalTitle: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 22,
-  },
-  identity: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 2,
-    gap: 18,
-  },
-  asked: {
-    marginTop: 3,
-    textAlign: "center",
-    display: "flex",
-    justifyContent: "center",
-    color: tokens.color.neutral[500],
-    fontFamily: fontFamily.medium,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  struck: {
-    color: tokens.color.neutral[500],
-    textDecorationLine: "line-through",
-    fontSize: 20,
-    textAlign: "center",
-    marginTop: 5,
-  },
-  offerLabel: {
-    marginTop: 3,
-    color: tokens.color.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 16,
-  },
-  offerStepper: {
-    minHeight: 100,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 6,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    backgroundColor: tokens.color.neutral[50],
-  },
-  stepButton: {
-    width: 45,
-    height: 45,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 40,
-    borderWidth: 3,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
-  },
-  stepText: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.regular,
-    fontSize: 30,
-    lineHeight: 33,
-  },
-  offerAmount: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 30,
-  },
-  centerHint: {
-    marginVertical: 18,
-    color: tokens.color.neutral[500],
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-  },
-  primaryButton: {
-    minHeight: 70,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 20,
-    borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
-  },
-  primaryText: {
-    color: tokens.color.neutral[950],
-    fontFamily: fontFamily.medium,
-    fontSize: 18,
-  },
-  waitIcon: {
-    alignSelf: "center",
-    width: 70,
-    height: 70,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 38,
-    borderRadius: 60,
-    backgroundColor: tokens.color.navy[50],
-  },
-  waitTitle: {
-    marginTop: 14,
-    color: tokens.color.neutral[900],
-    textAlign: "center",
-    fontFamily: fontFamily.medium,
-    fontSize: 18,
-  },
-  modalBody: {
-    marginTop: 9,
-    marginBottom: 3,
-    color: tokens.color.neutral[500],
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    lineHeight: 25,
-  },
-  counterAmount: {
-    marginTop: 4,
-    color: tokens.color.neutral[900],
-    textAlign: "center",
-    fontFamily: fontFamily.bold,
-    fontSize: 42,
-  },
-  secondaryButton: {
-    minHeight: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 30,
-    marginTop: 12,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-  },
-  declinedIcon: {
-    alignSelf: "center",
-    width: 50,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop:1,
-    borderRadius: 60,
-    backgroundColor: "#fdebed",
-  },
-  tip: {
-    alignItems: "center",
-    marginTop: 14,
-    padding: 20,
-    borderRadius: 16,
-    backgroundColor: tokens.color.neutral[50],
-  },
-  emptyScreen: { flex: 1, backgroundColor: "#fff" },
-  emptyContent: {
-    flex: 1,
-    alignItems: "center",
-    paddingHorizontal: 32,
-    paddingTop: 150,
-  },
-  emptyIcon: {
-    width: 70,
-    height: 70,
-    borderRadius: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tokens.color.neutral[50],
-  },
-  emptyTitle: {
-    marginTop: 38,
-    color: tokens.color.neutral[900],
-    textAlign: "center",
-    fontFamily: fontFamily.bold,
-    fontSize: 30,
-    lineHeight: 42,
-  },
-  emptyBody: {
-    marginTop: 12,
-    color: tokens.color.neutral[500],
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-    lineHeight: 16,
-  },
-  retry: {
-    width: "100%",
-    height: 58,
-    marginTop: 58,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
-  },
-  retryText: {
-    color: tokens.color.neutral[950],
-    fontFamily: fontFamily.medium,
-    fontSize: 18,
-  },
+  map: { flex: 0.8, minHeight: 230, overflow: 'hidden', backgroundColor: '#e7eee5' },
+  water: { position: 'absolute', width: 600, height: 100, left: -100, top: 170, backgroundColor: '#c9ddeb', transform: [{ rotate: '20deg' }] },
+  road: { position: 'absolute', width: 600, height: 7, left: -80, top: 130, backgroundColor: '#fff', transform: [{ rotate: '-32deg' }] },
+  route: { position: 'absolute', width: 260, height: 6, left: '25%', top: '55%', backgroundColor: tokens.color.navy[700], transform: [{ rotate: '-42deg' }] },
+  origin: { position: 'absolute', left: '24%', top: '68%', width: 28, height: 28, borderRadius: 16, borderWidth: 7, borderColor: 'rgba(33,145,93,0.25)', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  originDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tokens.color.success[600] },
+  destination: { position: 'absolute', right: '23%', top: '18%' },
+  back: { position: 'absolute', left: 22, top: 22, width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  panel: { flex: 1.5, paddingHorizontal: 28, paddingTop: 24, paddingBottom: 16 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 22 },
+  subtitle: { marginTop: 5, color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 14 },
+  muted: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 14, textAlign: 'center' },
+  waiting: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 24 },
+  bidList: { paddingBottom: 18 },
+  error: { marginTop: 10, color: tokens.color.danger, fontFamily: fontFamily.regular, textAlign: 'center' },
+  cancel: { alignItems: 'center', padding: 14 },
+  cancelText: { color: tokens.color.danger, fontFamily: fontFamily.medium },
+  backdrop: { position: 'absolute', inset: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(12,12,20,0.78)' },
+  sheet: { padding: 28, paddingBottom: 40, gap: 22, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#fff' },
+  center: { textAlign: 'center', color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 16 },
+  stepper: { height: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderRadius: 16, backgroundColor: tokens.color.neutral[50] },
+  step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.color.neutral[200] },
+  stepText: { fontSize: 28 },
+  offer: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 30 },
+  primary: { minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, borderRadius: 14, backgroundColor: tokens.color.amber[400] },
+  primaryText: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 16 },
+  messageScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 32, backgroundColor: tokens.color.neutral[50] },
+  success: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8f6ef' },
+  messageTitle: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 28, textAlign: 'center' },
+  messageBody: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 15, textAlign: 'center' },
+  summary: { width: '100%', gap: 8, padding: 20, borderRadius: 18, backgroundColor: '#fff' },
+  summaryText: { color: tokens.color.neutral[800], fontFamily: fontFamily.regular, fontSize: 15 },
+  fare: { marginTop: 8, color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 28 },
+  link: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
 });
-
-export default SendRiderSearchScreen;
