@@ -1,36 +1,61 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RideMap } from '@/features/rides/components/ride-map';
-import { type RideDriver, useRideStore } from '@/store/ride-store';
+import { type DriverOffer, bookingFare, driverFromOffer, ridesApi } from '@/features/rides/rides-api';
+import { useAuthStore } from '@/store/auth-store';
+import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
-const initialBids: RideDriver[] = [
-  { id: 'david', name: 'David A.', rating: '4.69', car: 'Toyota Corolla', arrival: '4 min away', price: 4500 },
-  { id: 'musa', name: 'Musa I.', rating: '4.91', car: 'Kia Rio', arrival: '9 min away', price: 5000 },
-  { id: 'chidi', name: 'Chidi O.', rating: '4.77', car: 'Honda Accord', arrival: '2 min away', price: 4800 },
-];
-
 export function DriverBidsScreen() {
   const tc = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const userId = useAuthStore((state) => state.user?.id);
+  const rideRequestId = useRideStore((state) => state.rideRequestId);
   const setSelectedDriver = useRideStore((state) => state.setSelectedDriver);
+  const setAgreedFare = useRideStore((state) => state.setAgreedFare);
+  const setRideBookingId = useRideStore((state) => state.setRideBookingId);
+  const [busyDriverId, setBusyDriverId] = useState('');
+  const [error, setError] = useState('');
 
-  function counterBid(bid: RideDriver) {
-    setSelectedDriver(bid);
+  // Bids keep arriving while this screen is open, so keep polling the open request.
+  const { data: requests, isLoading } = useQuery({
+    queryKey: ['ride-requests', userId],
+    queryFn: () => ridesApi.pending(userId as string),
+    enabled: Boolean(userId && rideRequestId),
+    refetchInterval: 3000,
+  });
+  const request = requests?.find((item) => item._id === rideRequestId);
+  const bids = [...(request?.driverOffers ?? [])].sort((a, b) => a.fare - b.fare);
+  const closed = !isLoading && requests !== undefined && !request;
+
+  function counterBid(bid: DriverOffer) {
+    setSelectedDriver(driverFromOffer(bid));
     router.push('/send-price');
   }
 
-  function acceptBid(bid: RideDriver) {
-    setSelectedDriver(bid);
-    router.push('/confirm-ride');
+  async function acceptBid(bid: DriverOffer) {
+    setBusyDriverId(bid.driverId); setError('');
+    try {
+      const { booking } = await ridesApi.selectDriver(rideRequestId, bid.driverId);
+      setSelectedDriver(driverFromOffer(bid));
+      setAgreedFare(bookingFare(booking) || bid.fare);
+      setRideBookingId(booking._id);
+      router.replace('/driver-on-way');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not accept this bid.');
+    } finally {
+      setBusyDriverId('');
+    }
   }
 
   return (
@@ -44,33 +69,45 @@ export function DriverBidsScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.headingRow}>
-          <Text style={styles.heading}>3 drivers bid</Text>
-          <Text style={styles.timer}>1:24 left</Text>
+          <Text style={styles.heading}>{bids.length} {bids.length === 1 ? 'driver' : 'drivers'} bid</Text>
         </View>
-        <Text style={styles.subtitle}>Accept a price or send your own</Text>
+        <Text style={styles.subtitle}>
+          {closed ? 'This request has closed. Search again to get new bids.' : 'Accept a price or send your own'}
+        </Text>
+        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+        {closed ? (
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/finding-drivers')}
+            style={({ pressed }) => [styles.acceptButton, styles.searchAgain, pressed && styles.pressed]}>
+            <Text style={[styles.actionText, styles.onAction]}>Search again</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.bidList}>
-          {initialBids.map((bid) => (
-            <View key={bid.id} style={styles.bidCard}>
-              <View style={styles.bidTop}>
-                <View style={styles.avatar} />
-                <View style={styles.driverCopy}>
-                  <Text style={styles.driverName}>{bid.name} · ★ {bid.rating}</Text>
-                  <Text style={styles.driverMeta}>{bid.car} · {bid.arrival}</Text>
+          {bids.map((bid) => {
+            const driver = driverFromOffer(bid);
+            const busy = busyDriverId === bid.driverId;
+            return (
+              <View key={bid.driverId} style={styles.bidCard}>
+                <View style={styles.bidTop}>
+                  {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
+                  <View style={styles.driverCopy}>
+                    <Text style={styles.driverName}>{driver.name}</Text>
+                    <Text style={styles.driverMeta}>{[driver.car, driver.plate].filter(Boolean).join(' · ')}</Text>
+                  </View>
+                  <Text style={styles.price}>₦{bid.fare.toLocaleString('en-NG')}</Text>
                 </View>
-                <Text style={styles.price}>₦{bid.price.toLocaleString('en-NG')}</Text>
+                <View style={styles.actions}>
+                  <Pressable accessibilityRole="button" disabled={!!busyDriverId} onPress={() => counterBid(bid)}
+                    style={({ pressed }) => [styles.counterButton, pressed && styles.pressed]}>
+                    <Text style={styles.actionText}>Counter</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" disabled={!!busyDriverId} onPress={() => void acceptBid(bid)}
+                    style={({ pressed }) => [styles.acceptButton, pressed && styles.pressed]}>
+                    <Text style={[styles.actionText, styles.onAction]}>{busy ? 'Accepting…' : 'Accept'}</Text>
+                  </Pressable>
+                </View>
               </View>
-              <View style={styles.actions}>
-                <Pressable accessibilityRole="button" onPress={() => counterBid(bid)}
-                  style={({ pressed }) => [styles.counterButton, pressed && styles.pressed]}>
-                  <Text style={styles.actionText}>Counter</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => acceptBid(bid)}
-                  style={({ pressed }) => [styles.acceptButton, pressed && styles.pressed]}>
-                  <Text style={[styles.actionText, styles.onAction]}>Accept</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
     </View>
@@ -78,6 +115,8 @@ export function DriverBidsScreen() {
 }
 
 const useStyles = makeStyles((tc) => ({
+  errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, marginTop: 8 },
+  searchAgain: { marginTop: 12, height: 48, flex: 0 },
   screen: { flex: 1, alignItems: 'center', backgroundColor: tc.bg.neutral[0] },
   back: {
     position: 'absolute', left: 16, zIndex: 3, width: 40, height: 40, alignItems: 'center', justifyContent: 'center',

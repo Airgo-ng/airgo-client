@@ -18,7 +18,6 @@ import {
 } from "@/features/stays/stays-api";
 import { useAuthStore } from "@/store/auth-store";
 import { useBookingStore } from "@/store/booking-store";
-import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
 import type { ThemeColors } from "@/theme/palette";
 import { makeStyles, useColors } from "@/theme/use-colors";
@@ -30,13 +29,15 @@ const filters: ActivityFilter[] = ["All", "Stays", "Rides", "Send", "Car hire"];
 
 type StatusTone = "brand" | "success" | "warning" | "neutral";
 
+/** Ride-hailing trips are stored as car bookings created from a ride request. */
+const isRide = (booking: Booking) => booking.itemId === "taxi_ride" || booking.itemName.startsWith("Taxi Ride");
+
 export function ActivityScreen() {
   const tc = useColors();
   const styles = useStyles();
   const [filter, setFilter] = useState<ActivityFilter>("All");
   const signedIn = useAuthStore((state) => Boolean(state.token));
   const bookingId = useBookingStore((state) => state.bookingId);
-  const ride = useRideStore();
 
   // Signed-in customers get their full history; guests still see the booking made on this device.
   const history = useQuery({ queryKey: ["bookings"], queryFn: staysApi.bookings, enabled: signedIn });
@@ -53,8 +54,8 @@ export function ActivityScreen() {
   const visible = bookings.filter((booking) =>
     filter === "All" ||
     (filter === "Stays" && booking.itemType === "hotel") ||
-    (filter === "Car hire" && booking.itemType === "car"));
-  const showRide = ride.completed && (filter === "All" || filter === "Rides");
+    (filter === "Rides" && isRide(booking)) ||
+    (filter === "Car hire" && booking.itemType === "car" && !isRide(booking)));
   const isLoading = history.isLoading || current.isLoading;
   const failed = !isLoading && !bookings.length && (history.error || current.error);
 
@@ -83,19 +84,8 @@ export function ActivityScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {isLoading ? <Text style={styles.muted}>Loading activity...</Text> : null}
         {failed ? <Text style={styles.muted}>Unable to load your activity. Pull down or try again later.</Text> : null}
-        {showRide ? (
-          <ActivityCard
-            icon="car"
-            status={{ label: "COMPLETED", tone: "success" }}
-            title="Ride"
-            subtitle={`${ride.pickup || "Pickup"} → ${ride.dropoff || "Drop-off"}`}
-            meta={ride.driver ? `${ride.driver} · driver` : undefined}
-            amount={ride.fare}
-            onPress={() => router.push("/trip-details")}
-          />
-        ) : null}
         {visible.map((booking) => <BookingActivityCard key={booking._id} booking={booking} />)}
-        {!isLoading && !failed && !visible.length && !showRide ? <EmptyActivity /> : null}
+        {!isLoading && !failed && !visible.length ? <EmptyActivity /> : null}
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
@@ -104,6 +94,7 @@ export function ActivityScreen() {
 
 function BookingActivityCard({ booking }: { booking: Booking }) {
   const isStay = booking.itemType === "hotel";
+  const ride = isRide(booking);
   const { data: room } = useQuery({
     queryKey: ["room", booking.itemId],
     queryFn: () => staysApi.room(booking.itemId),
@@ -113,18 +104,24 @@ function BookingActivityCard({ booking }: { booking: Booking }) {
   const checkOut = parseCalendarDate(booking.checkOut.slice(0, 10));
   const nights = getNightCount(checkIn, checkOut);
   const [itemTitle, itemSubtitle] = booking.itemName.split(" - ");
+  const rideRoute = booking.itemName.replace(/^Taxi Ride:\s*/, "");
+  const when = new Date(booking.checkIn);
 
   return (
     <ActivityCard
       image={isStay ? imageSource(room?.image ?? room?.images?.[0]) : undefined}
       icon={isStay ? "bed" : "car"}
       status={statusFor(booking)}
-      title={room?.hotelName || itemTitle || (isStay ? "Stay" : "Car hire")}
-      subtitle={room?.name || itemSubtitle}
-      meta={`${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
+      title={ride ? "Ride" : room?.hotelName || itemTitle || (isStay ? "Stay" : "Car hire")}
+      subtitle={ride ? rideRoute : room?.name || itemSubtitle}
+      meta={ride
+        ? `${when.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${when.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}`
+        : `${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
       reference={booking._id.slice(0, 12).toUpperCase()}
       amount={bookingAmount(booking.totalPrice)}
-      onPress={() => router.push({ pathname: "/booking-details", params: { bookingId: booking._id } })}
+      onPress={() => router.push(ride
+        ? { pathname: "/trip-details", params: { bookingId: booking._id } }
+        : { pathname: "/booking-details", params: { bookingId: booking._id } })}
     />
   );
 }
@@ -195,6 +192,13 @@ function EmptyActivity() {
 function statusFor(booking: Booking): { label: string; tone: StatusTone } {
   const status = String(booking.status ?? "").toLowerCase();
   if (status.includes("cancel")) return { label: "CANCELLED", tone: "neutral" };
+  if (isRide(booking)) {
+    // Rides are paid after the trip, so "completed" alone still means payment is due.
+    if (status === "trip started") return { label: "ON TRIP", tone: "brand" };
+    if (status === "completed" || status === "trip ended") return { label: "PAYMENT DUE", tone: "warning" };
+    if (status.includes("paid") || status.includes("disburse") || status.includes("awaiting")) return { label: "COMPLETED", tone: "success" };
+    return { label: "DRIVER ASSIGNED", tone: "brand" };
+  }
   if (status.includes("refund")) return { label: "REFUNDED", tone: "neutral" };
   if (status.includes("complete") || Date.parse(booking.checkOut) < Date.now()) return { label: "COMPLETED", tone: "success" };
   if (status.includes("escrow") || status.includes("paid") || status.includes("confirm")) return { label: "ESCROW HELD", tone: "brand" };

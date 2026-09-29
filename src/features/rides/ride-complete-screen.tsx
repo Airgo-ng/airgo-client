@@ -1,24 +1,67 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
+import { bookingFare, ridesApi } from '@/features/rides/rides-api';
+import { staysApi } from '@/features/stays/stays-api';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
+/** Figma R8: trip finished. Rides are paid after the trip, through Paystack. */
 export function RideCompleteScreen() {
   const tc = useColors();
   const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
-  const fare = useRideStore((state) => state.agreedFare);
+  const storedFare = useRideStore((state) => state.agreedFare);
   const rating = useRideStore((state) => state.rating);
   const setRating = useRideStore((state) => state.setRating);
+  const paymentMethod = useRideStore((state) => state.paymentMethod);
+  const rideBookingId = useRideStore((state) => state.rideBookingId);
+  const [reference, setReference] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const driverFirstName = driver.name.split(' ')[0];
+
+  const { data: booking } = useQuery({
+    queryKey: ['ride-booking', rideBookingId],
+    queryFn: () => ridesApi.booking(rideBookingId),
+    enabled: !!rideBookingId,
+  });
+  const activeReference = reference || booking?.paymentReference || '';
+  const payment = useQuery({
+    queryKey: ['payment-status', activeReference],
+    queryFn: () => staysApi.paymentStatus(activeReference),
+    enabled: !!activeReference,
+    refetchInterval: (query) => (query.state.data?.status === 'success' ? false : 3000),
+  });
+  const fare = bookingFare(booking) || storedFare;
+  const paid = payment.data?.status === 'success';
+
+  async function pay() {
+    setBusy(true); setError('');
+    try {
+      const initialized = await staysApi.initializePayment(rideBookingId, paymentMethod);
+      setReference(initialized.reference);
+      await Linking.openURL(initialized.authorizationUrl);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not open payment.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function done() {
+    useRideStore.getState().resetTrip();
+    router.replace('/activity');
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -28,7 +71,9 @@ export function RideCompleteScreen() {
           <Icon source="check-circle-outline" size={28} color={tc.fg.success[600]} />
         </View>
         <Text style={styles.heading}>You have arrived</Text>
-        <Text style={styles.paid}><Text style={styles.strike}>{money(fare)}</Text> has been paid to {driverFirstName}</Text>
+        <Text style={styles.paid}>
+          {paid ? `${money(fare)} has been paid to ${driverFirstName}` : `Pay ${money(fare)} to finish your trip with ${driverFirstName}`}
+        </Text>
         <View style={styles.ratingCard}>
           <Text style={styles.ratingQuestion}>How was your trip with {driverFirstName}?</Text>
           <View style={styles.stars}>
@@ -47,13 +92,20 @@ export function RideCompleteScreen() {
             <Text style={styles.fareValue}>{money(fare)}</Text>
           </View>
           <View style={styles.fareRow}>
-            <Text style={styles.fareLabel}>Paid from escrow</Text>
-            <Text style={styles.released}>Released</Text>
+            <Text style={styles.fareLabel}>Payment</Text>
+            <Text style={paid ? styles.released : styles.fareLabel}>
+              {paid ? 'Paid' : activeReference ? 'Waiting for confirmation…' : `Due now · ${paymentMethod}`}
+            </Text>
           </View>
         </View>
+        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
       </View>
       <View style={styles.footer}>
-        <RidePrimaryButton label="Done" onPress={() => router.replace('/activity')} />
+        {paid ? (
+          <RidePrimaryButton label="Done" onPress={done} />
+        ) : (
+          <RidePrimaryButton label={busy ? 'Opening payment…' : `Pay ${money(fare)}`} onPress={() => void pay()} />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -64,6 +116,7 @@ function money(value: number) {
 }
 
 const useStyles = makeStyles((tc) => ({
+  errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   content: { flex: 1, alignItems: 'center', paddingHorizontal: 16, paddingTop: 158 },
   iconCircle: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 32, backgroundColor: tc.bg.success[50] },

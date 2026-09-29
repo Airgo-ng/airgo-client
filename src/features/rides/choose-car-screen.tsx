@@ -21,7 +21,7 @@ export function ChooseCarScreen() {
   const tc = useColors();
   const styles = useStyles();
   const pickup = useRideStore((state) => state.pickup);
-  const dropoff = useRideStore((state) => state.dropoff) || 'Jabi Motor Park';
+  const dropoff = useRideStore((state) => state.dropoff);
   const rideType = useRideStore((state) => state.rideType);
   const paymentMethod = useRideStore((state) => state.paymentMethod);
   const setRideType = useRideStore((state) => state.setRideType);
@@ -41,7 +41,6 @@ export function ChooseCarScreen() {
         <View style={styles.locationRow}>
           <Icon source="map-marker-outline" size={20} color={tc.fg.neutral[600]} />
           <Text numberOfLines={1} style={styles.location}>{dropoff}</Text>
-          <Text style={styles.time}>21 min</Text>
         </View>
       </View>
       <RideMap height={322} />
@@ -76,11 +75,15 @@ export function ChooseCarScreen() {
         </View>
         <View style={styles.escrowBanner}>
           <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
-          <Text style={styles.escrowText}>Drivers send prices · fare held until you arrive</Text>
+          <Text style={styles.escrowText}>Drivers send prices · pay when your trip ends</Text>
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <RidePrimaryButton label="Find drivers" onPress={() => router.push('/finding-drivers')} />
+        <RidePrimaryButton label="Find drivers" onPress={() => {
+          // Start a fresh request each time the customer asks for drivers.
+          useRideStore.getState().resetTrip();
+          router.push(dropoff ? '/finding-drivers' : '/ride-destination-search');
+        }} />
       </View>
     </SafeAreaView>
   );

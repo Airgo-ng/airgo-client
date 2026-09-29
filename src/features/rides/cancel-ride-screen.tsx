@@ -1,9 +1,11 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { RideBottomSheet } from "@/features/rides/components/ride-bottom-sheet";
 import { RidePrimaryButton } from "@/features/rides/components/ride-primary-button";
+import { ridesApi } from "@/features/rides/rides-api";
 import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
 
@@ -14,6 +16,24 @@ export function CancelRideScreen() {
   const tc = useColors();
   const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
+  const rideRequestId = useRideStore((state) => state.rideRequestId);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function cancelRide() {
+    setBusy(true); setError("");
+    try {
+      // Cancelling the request also cancels the booking while the trip has not started.
+      await ridesApi.cancel(rideRequestId);
+      useRideStore.getState().resetTrip();
+      router.replace("/ride-cancelled");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not cancel the ride.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <RideBottomSheet minHeight={344} onClose={() => router.back()}>
       <Text style={styles.heading}>Cancel this ride?</Text>
@@ -22,23 +42,20 @@ export function CancelRideScreen() {
         may affect your rating.
       </Text>
       <View style={styles.notice}>
-        <Icon
-          source="alert-circle-outline"
-          size={24}
-          color={tc.fg.amber[600]}
-        />
+        <Icon source="alert-circle-outline" size={24} color={tc.fg.amber[600]} />
         <Text style={styles.noticeText}>
-          No money has left your account. Your fare is only charged when the
-          trip is complete.
+          Nothing has been charged. You only pay when a trip is completed.
         </Text>
       </View>
+      {error ? <Text accessibilityRole="alert" style={styles.noticeText}>{error}</Text> : null}
       <RidePrimaryButton label="Keep my ride" onPress={() => router.back()} />
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.replace("/ride-cancelled")}
+        disabled={busy}
+        onPress={() => void cancelRide()}
         style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
       >
-        <Text style={styles.secondaryText}>Cancel ride</Text>
+        <Text style={styles.secondaryText}>{busy ? "Cancelling…" : "Cancel ride"}</Text>
       </Pressable>
     </RideBottomSheet>
   );

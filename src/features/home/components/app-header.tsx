@@ -8,7 +8,8 @@ import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 import { useAuthStore } from '@/store/auth-store';
 
-export function AppHeader() {
+/** Figma: each service's home has its own promise line under the greeting. */
+export function AppHeader({ subtitle = 'Every booking is escrow protected' }: { subtitle?: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
@@ -24,7 +25,7 @@ export function AppHeader() {
         </View>
       </View>
       <Text style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
-      <Text style={styles.subtext}>Every booking is escrow protected</Text>
+      <Text style={styles.subtext}>{subtitle}</Text>
     </View>
   );
 }

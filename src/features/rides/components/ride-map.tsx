@@ -34,7 +34,7 @@ export function RideMap({ height = 330, variant = 'standard' }: { height?: numbe
   const styles = useStyles();
   const dots = variant === 'searching' ? searchingRouteDots : routeDots;
   return (
-    <View style={[styles.map, { height }]} accessibilityLabel="Route map from Wuse 2 to Jabi Motor Park">
+    <View style={[styles.map, { height }]} accessibilityLabel="Route map">
       <View style={styles.blockOne} />
       <View style={styles.blockTwo} />
       <View style={styles.blockThree} />

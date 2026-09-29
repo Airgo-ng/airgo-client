@@ -14,6 +14,8 @@ export function RideSafetyScreen() {
   const tc = useColors();
   const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
+  const rideBookingId = useRideStore((state) => state.rideBookingId);
+  const tripRef = rideBookingId ? `Trip ${rideBookingId.slice(0, 12).toUpperCase()}` : '';
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
@@ -27,8 +29,8 @@ export function RideSafetyScreen() {
         <View style={styles.driverCard}>
           <View style={styles.avatar} />
           <View style={styles.driverCopy}>
-            <Text style={styles.driverName}>{driver.name} · {driver.car}</Text>
-            <Text style={styles.driverMeta}>YAB32FB · Trip AGR-8842</Text>
+            <Text style={styles.driverName}>{[driver.name, driver.car].filter(Boolean).join(' · ')}</Text>
+            <Text style={styles.driverMeta}>{[driver.plate, tripRef].filter(Boolean).join(' · ')}</Text>
           </View>
         </View>
         <SafetyAction icon="phone-outline" title="Call emergency services" subtitle="112 · Nigeria emergency line"
@@ -36,7 +38,7 @@ export function RideSafetyScreen() {
         <SafetyAction icon="share-variant-outline" title="Share my live trip" subtitle="Send your route to someone you trust"
           onPress={() => router.push('/share-trip')} />
         <SafetyAction icon="message-outline" title="Report a problem to Airgo" subtitle="We respond within minutes"
-          onPress={() => void Linking.openURL('mailto:support@airgo.ng?subject=Ride%20AGR-8842')} />
+          onPress={() => void Linking.openURL(`mailto:support@airgo.ng?subject=${encodeURIComponent(`Ride problem ${tripRef}`)}`)} />
       </View>
     </SafeAreaView>
   );

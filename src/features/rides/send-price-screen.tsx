@@ -6,6 +6,7 @@ import { Icon, Text } from 'react-native-paper';
 import { DriverSummary } from '@/features/rides/components/driver-summary';
 import { RideBottomSheet } from '@/features/rides/components/ride-bottom-sheet';
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
+import { ridesApi } from '@/features/rides/rides-api';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
@@ -16,13 +17,28 @@ export function SendPriceScreen() {
   const tc = useColors();
   const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
+  const rideRequestId = useRideStore((state) => state.rideRequestId);
   const savedOffer = useRideStore((state) => state.offer);
   const setOffer = useRideStore((state) => state.setOffer);
-  const [amount, setAmount] = useState(savedOffer);
+  const setRideBookingId = useRideStore((state) => state.setRideBookingId);
+  const [amount, setAmount] = useState(savedOffer || Math.max(500, driver.price - 500));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const firstName = driver.name.split(' ')[0];
 
-  function submitOffer() {
-    setOffer(amount);
-    router.replace('/waiting-driver');
+  async function submitOffer() {
+    setBusy(true); setError('');
+    try {
+      // The backend books this driver at the countered price and waits for them to accept, decline or counter.
+      const { booking } = await ridesApi.selectDriver(rideRequestId, driver.id, amount);
+      setOffer(amount);
+      setRideBookingId(booking._id);
+      router.replace('/waiting-driver');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not send your offer.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -35,7 +51,7 @@ export function SendPriceScreen() {
       </View>
       <DriverSummary driver={driver} />
       <View style={styles.asking}>
-        <Text style={styles.askingLabel}>{driver.name.split(' ')[0]} asked for</Text>
+        <Text style={styles.askingLabel}>{firstName} asked for</Text>
         <Text style={styles.askingPrice}>{money(driver.price)}</Text>
       </View>
       <Text style={styles.offerLabel}>Your offer</Text>
@@ -50,8 +66,9 @@ export function SendPriceScreen() {
           <Icon source="plus" size={26} color={tc.fg.neutral[900]} />
         </Pressable>
       </View>
-      <Text style={styles.helper}>{driver.name.split(' ')[0]} can accept, decline, or send another price</Text>
-      <RidePrimaryButton label={`Send ${money(amount)} offer`} onPress={submitOffer} />
+      <Text style={styles.helper}>{firstName} can accept, decline, or send another price</Text>
+      {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+      <RidePrimaryButton label={busy ? 'Sending…' : `Send ${money(amount)} offer`} onPress={() => void submitOffer()} />
     </RideBottomSheet>
   );
 }
@@ -61,6 +78,7 @@ function money(value: number) {
 }
 
 const useStyles = makeStyles((tc) => ({
+  errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   header: { height: 43, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   heading: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 28 },
   asking: { alignItems: 'center', marginTop: 12, marginBottom: 17 },

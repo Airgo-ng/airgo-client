@@ -29,7 +29,7 @@ export function RideHomeScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader />
+      <AppHeader subtitle="Verified drivers · pay when your trip ends" />
       <ServiceSwitcher />
       <RideMap height={324} />
       <View style={styles.searchArea}>

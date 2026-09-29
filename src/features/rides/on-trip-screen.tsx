@@ -1,10 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RideMap } from '@/features/rides/components/ride-map';
+import { bookingFare, ridesApi, splitVehicle } from '@/features/rides/rides-api';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
@@ -16,13 +19,42 @@ export function OnTripScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const driver = useRideStore((state) => state.selectedDriver);
-  const fare = useRideStore((state) => state.agreedFare);
-  const dropoff = useRideStore((state) => state.dropoff) || 'Jabi Motor Park';
+  const storedFare = useRideStore((state) => state.agreedFare);
+  const dropoff = useRideStore((state) => state.dropoff);
+  const rideBookingId = useRideStore((state) => state.rideBookingId);
   const completeRide = useRideStore((state) => state.completeRide);
+  const [ending, setEnding] = useState(false);
+  const [error, setError] = useState('');
 
-  function finishRide() {
-    completeRide();
-    router.replace('/ride-complete');
+  const { data: booking } = useQuery({
+    queryKey: ['ride-booking', rideBookingId],
+    queryFn: () => ridesApi.booking(rideBookingId),
+    enabled: !!rideBookingId,
+    refetchInterval: 5000,
+  });
+  const fare = bookingFare(booking) || storedFare;
+  const plate = splitVehicle(booking?.vehicleNumber).plate || driver.plate;
+  const startedAt = booking?.tripStartedAt ? new Date(booking.tripStartedAt) : null;
+
+  // The driver can also end the trip from their app.
+  useEffect(() => {
+    if (booking && ['Completed', 'Trip Ended', 'Trip End Pending'].includes(booking.status)) {
+      completeRide();
+      router.replace('/ride-complete');
+    }
+  }, [booking, completeRide]);
+
+  async function finishRide() {
+    setEnding(true); setError('');
+    try {
+      await ridesApi.endTrip(rideBookingId);
+      completeRide();
+      router.replace('/ride-complete');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not end the trip.');
+    } finally {
+      setEnding(false);
+    }
   }
 
   return (
@@ -32,22 +64,23 @@ export function OnTripScreen() {
       <View style={[styles.destinationBar, { top: insets.top + 17 }]}>
         <Text numberOfLines={1} style={styles.destination}>{dropoff}</Text>
         <View style={styles.destinationDot}><View style={styles.destinationDotInner} /></View>
-        <Text style={styles.time}>14 min</Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}
+      <Pressable accessibilityRole="button" accessibilityLabel="Go to home" onPress={() => router.replace('/')}
         style={({ pressed }) => [styles.back, { top: insets.top + 9 }, pressed && styles.pressed]}>
         <Icon source="arrow-left" size={25} color={tc.fg.neutral[900]} />
       </Pressable>
       <View style={styles.panel}>
         <Text style={styles.heading}>On the way to {dropoff}</Text>
-        <Text style={styles.arrival}>Arriving about 11:26 am</Text>
+        {startedAt ? (
+          <Text style={styles.arrival}>Trip started at {startedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</Text>
+        ) : null}
         <View style={styles.driverRow}>
-          <View style={styles.avatar} />
+          {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
           <View style={styles.driverCopy}>
-            <Text style={styles.driverName}>{driver.name} · ★ {driver.rating}</Text>
-            <Text style={styles.car}>Gray {driver.car}</Text>
+            <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
+            <Text style={styles.car}>{driver.car}</Text>
           </View>
-          <View style={styles.plate}><Text style={styles.plateText}>YAB32FB</Text></View>
+          {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
           <Text style={styles.fare}>{money(fare)}</Text>
         </View>
         <View style={styles.actions}>
@@ -60,9 +93,10 @@ export function OnTripScreen() {
             <Text style={[styles.actionText, styles.safetyText]}>Safety</Text>
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={finishRide}
+        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+        <Pressable accessibilityRole="button" disabled={ending} onPress={() => void finishRide()}
           style={({ pressed }) => [styles.arrived, pressed && styles.pressed]}>
-          <Text style={styles.actionText}>Arrived at destination</Text>
+          <Text style={styles.actionText}>{ending ? 'Ending trip…' : 'Arrived at destination'}</Text>
         </Pressable>
       </View>
     </View>
@@ -74,6 +108,7 @@ function money(value: number) {
 }
 
 const useStyles = makeStyles((tc) => ({
+  errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   screen: { flex: 1, alignItems: 'center', backgroundColor: tc.bg.neutral[0] },
   destinationBar: {
     position: 'absolute', left: 12, right: 12, zIndex: 2, height: 40, flexDirection: 'row',

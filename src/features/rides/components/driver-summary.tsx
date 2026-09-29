@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { type RideDriver } from '@/store/ride-store';
@@ -11,10 +11,10 @@ export function DriverSummary({ card = false, driver }: { card?: boolean; driver
   const styles = useStyles();
   return (
     <View style={[styles.summary, card && styles.card]}>
-      <View style={styles.avatar} />
+      {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
       <View style={styles.copy}>
-        <Text style={styles.name}>{driver.name} · ★ {driver.rating}</Text>
-        <Text style={styles.meta}>{driver.car} · {driver.arrival}</Text>
+        <Text style={styles.name}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
+        <Text style={styles.meta}>{[driver.car, driver.plate, driver.arrival].filter(Boolean).join(' · ')}</Text>
       </View>
     </View>
   );
