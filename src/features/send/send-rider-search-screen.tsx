@@ -4,7 +4,6 @@ import {
   Animated,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -13,6 +12,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useStaySearchStore } from "@/store/stay-search-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { SendRiderBidCard, type RiderBid } from "./send-rider-bid-card";
 
@@ -41,6 +42,8 @@ const bids: RiderBid[] = [
 ];
 
 export function SendRiderSearchScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const { noRiders } = useLocalSearchParams<{ noRiders?: string }>();
   const destination =
     useStaySearchStore((state) => state.destination) || "Jabi Motor Park";
@@ -104,7 +107,7 @@ export function SendRiderSearchScreen() {
           <View style={styles.originDot} />
         </View>
         <View style={styles.destination}>
-          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
+          <Icon source="map-marker" size={48} color={tc.fg.navy[700]} />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -115,7 +118,7 @@ export function SendRiderSearchScreen() {
           <Icon
             source="arrow-left"
             size={19}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
       </View>
@@ -158,6 +161,8 @@ function LoadingPanel({
   destination: string;
   onCancel: () => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -210,7 +215,7 @@ function LoadingPanel({
         <Icon
           source="shield-check-outline"
           size={24}
-          color={tokens.color.navy[700]}
+          color={tc.fg.navy[700]}
         />
         <Text style={styles.muted}>All drivers verified by FCT VIO & FRSC</Text>
       </View>
@@ -232,6 +237,7 @@ function BidsPanel({
   onCounter: (bid: (typeof bids)[number]) => void;
   onAccept: () => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView
       style={styles.bidsScroll}
@@ -276,6 +282,8 @@ function OfferModal({
   onDecline: () => void;
   onAccept: () => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   const amount = `₦${offer.toLocaleString("en-NG")}`;
   return (
     <View style={styles.modalBackdrop}>
@@ -293,7 +301,7 @@ function OfferModal({
                   <Icon
                     source="close"
                     size={28}
-                    color={tokens.color.neutral[900]}
+                    color={tc.fg.neutral[900]}
                   />
                 </Pressable>
               </View>
@@ -354,6 +362,7 @@ function OfferModal({
 }
 
 function BidIdentity({ bid }: { bid: (typeof bids)[number] }) {
+  const styles = useStyles();
   return (
     <View style={styles.identity}>
       <View style={styles.avatar} />
@@ -375,11 +384,13 @@ function WaitingOffer({
   amount: string;
   onClose: () => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <>
       <BidIdentity bid={bid} />
       <View style={styles.waitIcon}>
-        <Icon source="refresh" size={34} color={tokens.color.navy[700]} />
+        <Icon source="refresh" size={34} color={tc.fg.navy[700]} />
       </View>
       <Text style={styles.waitTitle}>
         Waiting for {bid.name.replace(" K.", "")} to respond
@@ -405,6 +416,7 @@ function CounteredOffer({
   onAccept: () => void;
   onDecline: () => void;
 }) {
+  const styles = useStyles();
   return (
     <>
       <BidIdentity bid={bid} />
@@ -433,10 +445,12 @@ function DeclinedOffer({
   onHigher: () => void;
   onOther: () => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <>
       <View style={styles.declinedIcon}>
-        <Icon source="close" size={29} color="#df4545" />
+        <Icon source="close" size={29} color={tc.fg.danger} />
       </View>
       <Text style={styles.waitTitle}>Tunde declined your offer</Text>
       <Text style={styles.modalBody}>
@@ -457,6 +471,8 @@ function DeclinedOffer({
 }
 
 function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
+  const tc = useColors();
+  const styles = useStyles();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [riderArrived, setRiderArrived] = useState(false);
@@ -470,10 +486,10 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
   if (cancelled)
     return (
       <SafeAreaView style={styles.emptyScreen}>
-        <StatusBar style="dark" />
+        <StatusBar style={tc.dark ? "light" : "dark"} />
         <View style={styles.emptyContent}>
           <View style={styles.declinedIcon}>
-            <Icon source="close" size={29} color="#df4545" />
+            <Icon source="close" size={29} color={tc.fg.danger} />
           </View>
           <Text style={styles.emptyTitle}>Delivery canceled</Text>
           <Text style={styles.emptyBody}>
@@ -498,13 +514,13 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
         <View style={styles.roadThree} />
         <View style={styles.route} />
         <View style={styles.destination}>
-          <Icon source="map-marker" size={48} color={tokens.color.navy[700]} />
+          <Icon source="map-marker" size={48} color={tc.fg.navy[700]} />
         </View>
         <Pressable onPress={onCancel} style={styles.back}>
           <Icon
             source="arrow-left"
             size={30}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
       </View>
@@ -532,7 +548,7 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
           <Icon
             source="shield-check-outline"
             size={24}
-            color={tokens.color.navy[700]}
+            color={tc.fg.navy[700]}
           />
           <Text style={styles.muted}>
             Pay Tunde ₦2,150 in cash or transfer when he picks up.
@@ -558,12 +574,14 @@ function AcceptedDeliveryScreen({ onCancel }: { onCancel: () => void }) {
   );
 }
 function DeliveredPrompt({ onCheckReceipt }: { onCheckReceipt: () => void }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.emptyScreen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.emptyContent}>
         <View style={styles.successIcon}>
-          <Icon source="check" size={29} color={tokens.color.success[600]} />
+          <Icon source="check" size={29} color={tc.fg.success[600]} />
         </View>
         <Text style={styles.emptyTitle}>Package delivered</Text>
         <Text style={styles.emptyBody}>
@@ -594,6 +612,7 @@ function CancelSheet({
   onKeep: () => void;
   onCancel: () => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.modalBackdrop}>
       <View style={styles.cancelSheet}>
@@ -620,15 +639,17 @@ function CancelSheet({
 }
 
 function EmptyState({ onRetry }: { onRetry: () => void }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.emptyScreen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.emptyContent}>
         <View style={styles.emptyIcon}>
           <Icon
             source="magnify-minus-outline"
             size={34}
-            color={tokens.color.neutral[500]}
+            color={tc.fg.neutral[500]}
           />
         </View>
         <Text style={styles.emptyTitle}>
@@ -658,7 +679,7 @@ function EmptyState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   acceptedContent: { padding: 32, gap: 16 },
   successIcon: {
     width: 90,
@@ -666,7 +687,7 @@ const styles = StyleSheet.create({
     borderRadius: 64,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#e8f6ef",
+    backgroundColor: tc.bg.success[50],
   },
   deliverySummary: {
     width: "100%",
@@ -677,12 +698,12 @@ const styles = StyleSheet.create({
   },
   deliveryAmount: {
     marginTop: 8,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 38,
   },
   acceptedTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 28,
   },
@@ -690,23 +711,23 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[50],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[50],
     gap: 12,
   },
   code: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.bold,
     fontSize: 34,
     letterSpacing: 12,
   },
   contactRow: { flexDirection: "row", gap: 16 },
-  danger: { color: "#df4545", fontFamily: fontFamily.medium, fontSize: 18 },
+  danger: { color: tc.fg.danger, fontFamily: fontFamily.medium, fontSize: 18 },
   warning: {
     marginVertical: 20,
     padding: 18,
     borderRadius: 18,
-    backgroundColor: "#fff4df",
+    backgroundColor: tc.bg.amber[50],
   },
   cancelSheet: {
     maxHeight: "85%",
@@ -715,10 +736,10 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     gap: 12,
   },
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   map: {
     flex: 0.85,
     minHeight: 260,
@@ -768,7 +789,7 @@ const styles = StyleSheet.create({
     left: "29%",
     top: "55%",
     borderRadius: 4,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
     transform: [{ rotate: "-48deg" }],
   },
   origin: {
@@ -788,7 +809,7 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderRadius: 6,
-    backgroundColor: tokens.color.success[600],
+    backgroundColor: tc.bg.success[600],
   },
   destination: { position: "absolute", right: "25%", top: "20%" },
   back: {
@@ -818,18 +839,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 21,
   },
   timer: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
   subtitle: {
     marginTop: 4,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
@@ -837,13 +858,13 @@ const styles = StyleSheet.create({
     height: 8,
     marginTop: 26,
     borderRadius: 4,
-    backgroundColor: tokens.color.neutral[100],
+    backgroundColor: tc.bg.neutral[100],
   },
   progressFill: {
     width: "63%",
     height: "100%",
     borderRadius: 4,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
   seeing: {
     flexDirection: "row",
@@ -858,7 +879,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   muted: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
@@ -869,11 +890,11 @@ const styles = StyleSheet.create({
     marginTop: 24,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   cancel: { alignItems: "center", marginTop: 28 },
   link: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.medium,
     fontSize: 15,
     textAlign: "center",
@@ -888,24 +909,24 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   bidTop: { flexDirection: "row", alignItems: "center" },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 36,
-    backgroundColor: "#cbd2e1",
+    backgroundColor: tc.bg.neutral[200],
   },
   bidInfo: { flex: 1, marginLeft: 18 },
   bidName: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
-  star: { color: "#cc8a00" },
+  star: { color: tc.fg.amber[600] },
   price: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 23,
   },
@@ -917,7 +938,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   accept: {
     flex: 1,
@@ -925,10 +946,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   actionText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 15,
   },
@@ -956,7 +977,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     gap: 12,
   },
   sheetScrollContent: { paddingBottom: 12 },
@@ -966,7 +987,7 @@ const styles = StyleSheet.create({
     height: 8,
     marginBottom: 22,
     borderRadius: 4,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   modalHeader: {
     flexDirection: "row",
@@ -974,7 +995,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   modalTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 22,
   },
@@ -989,13 +1010,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     display: "flex",
     justifyContent: "center",
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 24,
   },
   struck: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     textDecorationLine: "line-through",
     fontSize: 20,
     textAlign: "center",
@@ -1003,7 +1024,7 @@ const styles = StyleSheet.create({
   },
   offerLabel: {
     marginTop: 3,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 16,
   },
@@ -1015,7 +1036,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 24,
     borderRadius: 16,
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
   stepButton: {
     width: 45,
@@ -1025,23 +1046,23 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   stepText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 30,
     lineHeight: 33,
   },
   offerAmount: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 30,
   },
   centerHint: {
     marginVertical: 18,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: 15,
@@ -1052,10 +1073,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 20,
     borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   primaryText: {
-    color: tokens.color.neutral[950],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 18,
   },
@@ -1067,11 +1088,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 38,
     borderRadius: 60,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   waitTitle: {
     marginTop: 14,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.medium,
     fontSize: 18,
@@ -1079,7 +1100,7 @@ const styles = StyleSheet.create({
   modalBody: {
     marginTop: 9,
     marginBottom: 3,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: 13,
@@ -1087,7 +1108,7 @@ const styles = StyleSheet.create({
   },
   counterAmount: {
     marginTop: 4,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.bold,
     fontSize: 42,
@@ -1100,7 +1121,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   declinedIcon: {
     alignSelf: "center",
@@ -1110,14 +1131,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop:1,
     borderRadius: 60,
-    backgroundColor: "#fdebed",
+    backgroundColor: tc.bg.dangerSubtle,
   },
   tip: {
     alignItems: "center",
     marginTop: 14,
     padding: 20,
     borderRadius: 16,
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
   emptyScreen: { flex: 1, backgroundColor: "#fff" },
   emptyContent: {
@@ -1132,11 +1153,11 @@ const styles = StyleSheet.create({
     borderRadius: 64,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
   emptyTitle: {
     marginTop: 38,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.bold,
     fontSize: 30,
@@ -1144,7 +1165,7 @@ const styles = StyleSheet.create({
   },
   emptyBody: {
     marginTop: 12,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: 15,
@@ -1157,13 +1178,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   retryText: {
-    color: tokens.color.neutral[950],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 18,
   },
-});
+}));
 
 export default SendRiderSearchScreen;

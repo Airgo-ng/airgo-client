@@ -3,16 +3,20 @@ import * as ExpoLinking from "expo-linking";
 import { useMutation } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Image, Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carHireApi, carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
 
 export default function CarHirePaymentScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [paymentMethod, setPaymentMethod] = useState<"bank" | "card">("bank");
   const car = useCarHireStore((state) => state.selectedCar);
   const booking = useCarHireStore((state) => state.booking);
@@ -49,7 +53,7 @@ export default function CarHirePaymentScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -59,7 +63,7 @@ export default function CarHirePaymentScreen() {
           <Icon
             source="arrow-left"
             size={29}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Confirm and pay</Text>
@@ -107,7 +111,7 @@ export default function CarHirePaymentScreen() {
           <Icon
             source="shield-check-outline"
             size={19}
-            color={tokens.color.neutral[500]}
+            color={tc.fg.neutral[500]}
           />
           <Text style={styles.escrowText}>
             Held in escrow · released to the vehicle partner after your hire starts
@@ -131,6 +135,7 @@ export default function CarHirePaymentScreen() {
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -151,6 +156,8 @@ function PaymentOption({
   selected?: boolean;
   onPress: () => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -161,7 +168,7 @@ function PaymentOption({
       <Icon
         source={icon}
         size={19}
-        color={selected ? tokens.color.navy[700] : tokens.color.neutral[500]}
+        color={selected ? tc.fg.navy[700] : tc.fg.neutral[500]}
       />
       <View style={styles.paymentCopy}>
         <Text style={styles.paymentTitle}>{title}</Text>
@@ -174,22 +181,22 @@ function PaymentOption({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     height: 70,
     paddingHorizontal: 32,
     flexDirection: "row",
     alignItems: "center",
     gap: 30,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   headerTitle: {
     fontFamily: fontFamily.medium,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   content: { padding: 32, paddingBottom: 36 },
   carImage: { width: "100%", height: 140, borderRadius: 12 },
@@ -198,10 +205,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontFamily: fontFamily.bold,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   card: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderRadius: 24,
     padding: 20,
     gap: 10,
@@ -210,31 +217,31 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   value: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   totalCard: {
     borderRadius: 24,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
     alignItems: "center",
     paddingVertical: 20,
   },
   total: {
     fontFamily: fontFamily.bold,
     fontSize: 27,
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
   },
   totalCaption: {
     marginTop: 9,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
   },
   payment: {
     minHeight: 92,
@@ -242,47 +249,47 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
   selected: {
     borderWidth: 2,
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[50],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[50],
   },
   paymentCopy: { flex: 1 },
   paymentTitle: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   paymentSubtitle: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 22,
     borderWidth: 5,
-    borderColor: tokens.color.neutral[300],
+    borderColor: tc.bg.neutral[300],
     alignItems: "center",
     justifyContent: "center",
   },
   radioSelected: {
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[700],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
   radioDot: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   escrow: {
     flexDirection: "row",
@@ -294,27 +301,27 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   footer: {
     padding: 28,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
+    borderTopColor: tc.bg.neutral[200],
   },
   payButton: {
     height: 44,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   payText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
   disabled: { opacity: 0.6 },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
-  link: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
-});
+  link: { color: tc.fg.navy[700], fontFamily: fontFamily.medium },
+}));

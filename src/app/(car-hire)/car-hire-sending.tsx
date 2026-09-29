@@ -2,16 +2,20 @@ import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 const victorAvatar =
   "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-gbb8DGzLAaAHiblfXflPqzarfWm03C.png";
 
 export default function CarHireSendingScreen() {
+  const styles = useStyles();
+  const tc = useColors();
   const [progress] = useState(() => new Animated.Value(0.38));
 
   useEffect(() => {
@@ -26,7 +30,7 @@ export default function CarHireSendingScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.content}>
         <Image
           source={{ uri: victorAvatar }}
@@ -59,8 +63,8 @@ export default function CarHireSendingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   content: {
     flex: 1,
     alignItems: "center",
@@ -71,18 +75,18 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 72,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
     marginBottom: 6,
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 25,
     lineHeight: 30,
     textAlign: "center",
   },
   subtitle: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 22,
@@ -93,13 +97,13 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 8,
     borderRadius: 4,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
     overflow: "hidden",
     marginTop: 72,
   },
   progress: {
     width: "38%",
     height: "100%",
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
-});
+}));

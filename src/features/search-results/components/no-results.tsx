@@ -1,16 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type NoResultsProps = { destination: string; onClear: () => void };
 
 export function NoResults({ destination, onClear }: NoResultsProps) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <View style={styles.iconCircle}>
-        <Icon source="magnify-minus-outline" size={28} color={tokens.color.neutral[400]} />
+        <Icon source="magnify-minus-outline" size={28} color={tc.fg.neutral[400]} />
       </View>
       <Text style={styles.title}>No stays match these filters</Text>
       <Text style={styles.description}>
@@ -18,7 +22,7 @@ export function NoResults({ destination, onClear }: NoResultsProps) {
       </Text>
       <Button
         mode="contained"
-        buttonColor={tokens.color.amber[400]}
+        buttonColor={tc.bg.amber[400]}
         textColor={tokens.color.neutral[900]}
         style={styles.button}
         contentStyle={styles.buttonContent}
@@ -30,7 +34,7 @@ export function NoResults({ destination, onClear }: NoResultsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   container: {
     flex: 1,
     width: '100%',
@@ -47,11 +51,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
     borderRadius: 32,
-    backgroundColor: tokens.color.neutral[100],
+    backgroundColor: tc.bg.neutral[100],
   },
   title: {
     textAlign: 'center',
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 26,
@@ -60,7 +64,7 @@ const styles = StyleSheet.create({
   description: {
     marginTop: 18,
     textAlign: 'center',
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -68,4 +72,4 @@ const styles = StyleSheet.create({
   button: { width: '100%', marginTop: 32, borderRadius: tokens.radius.small },
   buttonContent: { height: 52 },
   buttonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-});
+}));

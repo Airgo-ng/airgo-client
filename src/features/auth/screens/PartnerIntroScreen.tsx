@@ -1,12 +1,14 @@
 import { router } from "expo-router";
 import { ShieldCheck, User, Wallet } from "lucide-react-native";
 import type { ComponentType } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SecondaryButton } from "@/components/ui/SecondaryButton";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 
 const BENEFITS: {
   icon: ComponentType<{ size: number; color: string }>;
@@ -31,6 +33,8 @@ const BENEFITS: {
 ];
 
 export function PartnerIntroScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <View style={styles.hero}>
@@ -48,7 +52,7 @@ export function PartnerIntroScreen() {
         {BENEFITS.map(({ icon: Icon, title, body }) => (
           <View key={title} style={styles.benefitRow}>
             <View style={styles.benefitIcon}>
-              <Icon size={20} color={tokens.color.navy[700]} />
+              <Icon size={20} color={tc.fg.navy[700]} />
             </View>
             <View style={styles.benefitText}>
               <Text style={styles.benefitTitle}>{title}</Text>
@@ -72,10 +76,10 @@ export function PartnerIntroScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   hero: {
-    backgroundColor: tokens.color.navy[900],
+    backgroundColor: tc.bg.navy[900],
     paddingTop: tokens.spacing.xxl,
     paddingHorizontal: tokens.spacing.md,
     paddingBottom: tokens.spacing.xl,
@@ -84,19 +88,19 @@ const styles = StyleSheet.create({
   brand: {
     fontFamily: "Inter_700Bold",
     fontSize: 20,
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
   },
-  brandAccent: { color: tokens.color.amber[400] },
+  brandAccent: { color: tc.fg.amber[400] },
   title: {
     fontFamily: "Inter_800ExtraBold",
     fontSize: 36,
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
   },
   subtitle: {
     fontFamily: "Inter_400Regular",
     fontSize: 15,
     lineHeight: 22,
-    color: tokens.color.navy[100],
+    color: tc.fg.navy[100],
   },
   benefits: {
     flex: 1,
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -117,17 +121,17 @@ const styles = StyleSheet.create({
   benefitTitle: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 17,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   benefitBody: {
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     lineHeight: 20,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
   actions: {
     paddingHorizontal: tokens.spacing.md,
     paddingBottom: tokens.spacing.md,
     gap: tokens.spacing.sm,
   },
-});
+}));

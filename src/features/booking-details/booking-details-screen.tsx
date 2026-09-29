@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
-import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Linking, ScrollView, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from './components/booking-header';
@@ -11,9 +11,13 @@ import { getDateLabel, parseCalendarDate } from '@/features/date-picker/date-uti
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export function BookingDetailsScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
   const storedBookingId = useBookingStore((state) => state.bookingId);
   const bookingId = bookingParam || storedBookingId;
@@ -35,11 +39,11 @@ export function BookingDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <BookingHeader title="Booking" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.escrowCard}>
-          <Icon source="shield-check-outline" size={23} color={tokens.color.navy[700]} />
+          <Icon source="shield-check-outline" size={23} color={tc.fg.navy[700]} />
           <View style={styles.escrowCopy}>
             <Text style={styles.escrowTitle}>{isPaid ? `${money(paid)} held in escrow` : `Booking ${booking?.status || 'loading'}`}</Text>
             <Text style={styles.escrowBody}>{isPaid ? `Released after check in. ${cancelQuote.data?.eligible ? `Cancel before ${new Date(cancelQuote.data.refundDeadline).toLocaleDateString('en-NG')} for a 70% refund.` : ''}` : 'Payment status will appear here.'}</Text>
@@ -57,15 +61,15 @@ export function BookingDetailsScreen() {
 
         <Text style={styles.sectionTitle}>Booking details</Text>
         <View style={styles.detailsCard}>
-          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} trailing={<Icon source="content-copy" size={17} color={tokens.color.neutral[600]} />} />
+          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} trailing={<Icon source="content-copy" size={17} color={tc.fg.neutral[600]} />} />
           <InfoRow label="Check in" value={`${getDateLabel(checkIn)} · from 2:00 pm`} />
           <InfoRow label="Check out" value={`${getDateLabel(checkOut)} · by 11:00 am`} />
           <InfoRow label="Guests" value={`${adults} ${adults === 1 ? 'adult' : 'adults'}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`} />
           <InfoRow label={isPaid ? 'Paid' : 'Amount due'} value={money(paid)} />
         </View>
 
-        <Button mode="outlined" textColor={tokens.color.neutral[900]} style={styles.directionsButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={openDirections}>Get directions</Button>
-        {cancelQuote.data?.eligible ? <Button mode="text" textColor={tokens.color.navy[700]} labelStyle={styles.cancelLabel}
+        <Button mode="outlined" textColor={tc.fg.neutral[900]} style={styles.directionsButton} contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel} onPress={openDirections}>Get directions</Button>
+        {cancelQuote.data?.eligible ? <Button mode="text" textColor={tc.fg.navy[700]} labelStyle={styles.cancelLabel}
           onPress={() => router.push({ pathname: '/cancel-booking', params: { bookingId } })}>Cancel booking</Button> : null}
         {error ? <Text>Could not load booking. {error.message}</Text> : null}
       </ScrollView>
@@ -73,22 +77,22 @@ export function BookingDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   content: { width: '100%', maxWidth: 390, alignSelf: 'center', padding: 16, paddingBottom: 40 },
-  escrowCard: { minHeight: 84, flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 14, borderRadius: tokens.radius.medium, backgroundColor: tokens.color.navy[50] },
+  escrowCard: { minHeight: 84, flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 14, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.navy[50] },
   escrowCopy: { flex: 1, gap: 3 },
-  escrowTitle: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
-  escrowBody: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 19 },
-  hotelCard: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[0] },
+  escrowTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
+  escrowBody: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 19 },
+  hotelCard: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
   hotelImage: { width: 60, height: 60, borderRadius: 8 },
   hotelCopy: { flex: 1, gap: 1 },
-  hotelName: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-  hotelMeta: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  sectionTitle: { marginTop: 22, marginBottom: 12, color: tokens.color.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 27, letterSpacing: -0.2 },
-  detailsCard: { gap: 1, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[0] },
-  directionsButton: { marginTop: 22, borderRadius: tokens.radius.small, borderColor: tokens.color.neutral[200] },
+  hotelName: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
+  hotelMeta: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  sectionTitle: { marginTop: 22, marginBottom: 12, color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 27, letterSpacing: -0.2 },
+  detailsCard: { gap: 1, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
+  directionsButton: { marginTop: 22, borderRadius: tokens.radius.small, borderColor: tc.bg.neutral[200] },
   buttonContent: { height: 52 },
   buttonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
   cancelLabel: { marginTop: 20, fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
-});
+}));

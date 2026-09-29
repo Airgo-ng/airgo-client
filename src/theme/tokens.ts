@@ -20,8 +20,8 @@ export const tokens = {
     },
     neutral: {
       0: "#FFFFFF",
-      50: "#F6F8FB",
-      100: "#EFEEEB",
+      50: "#F8F9FB",
+      100: "#EFEFEB",
       200: "#DCDCD6",
       300: "#B8B8B1",
       400: "#8C8C86",
@@ -33,6 +33,7 @@ export const tokens = {
     success: { 50: "#E6F5EF", 600: "#138A5B" },
     green: { 50: "#E6F5EF", 700: "#138A5B" },
     danger: "#BA1A1A",
+    dangerSubtle: "#FBEAEA",
   },
   radius: { small: 8, medium: 12, large: 20, pill: 999 },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 },

@@ -14,6 +14,8 @@ import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { useCarHireStore } from "@/store/car-hire-store";
 
@@ -25,6 +27,8 @@ const ownerImage =
 const confettiColors = ["#11118F", "#FFB71B", "#138A5B", "#E76F51", "#7B61FF"];
 
 export default function CarHireBookedScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [confettiProgress] = useState(() => new Animated.Value(0));
   const [showConfetti, setShowConfetti] = useState(true);
   const booking = useCarHireStore((state) => state.booking);
@@ -45,7 +49,7 @@ export default function CarHireBookedScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       {showConfetti ? (
         <View pointerEvents="none" style={styles.confettiLayer}>
           {Array.from({ length: 72 }, (_, index) => (
@@ -87,7 +91,7 @@ export default function CarHireBookedScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.successIcon}>
-          <Icon source="check" size={22} color={tokens.color.green[700]} />
+          <Icon source="check" size={22} color={tc.fg.green[700]} />
         </View>
         <Text style={styles.title}>Your car is booked</Text>
         <Text style={styles.subtitle}>
@@ -121,6 +125,7 @@ export default function CarHireBookedScreen() {
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -139,6 +144,8 @@ function ContactCard({
   name: string;
   phone?: string;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.contact}>
       <Image source={{ uri: image }} style={styles.avatar} />
@@ -153,14 +160,14 @@ function ContactCard({
         disabled={!phone}
         style={[styles.call, !phone && styles.callDisabled]}
       >
-        <Icon source="phone-outline" size={15} color={tokens.color.navy[700]} />
+        <Icon source="phone-outline" size={15} color={tc.fg.navy[700]} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   confettiLayer: { ...StyleSheet.absoluteFill, zIndex: 5, overflow: "hidden" },
   confetti: {
     position: "absolute",
@@ -179,7 +186,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 72,
-    backgroundColor: tokens.color.green[50],
+    backgroundColor: tc.bg.green[50],
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 34,
@@ -187,7 +194,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.bold,
     fontSize: 30,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     textAlign: "center",
   },
   subtitle: {
@@ -195,7 +202,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     textAlign: "center",
   },
   summary: {
@@ -204,20 +211,20 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 10,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
   label: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   value: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   contactTitle: {
     alignSelf: "flex-start",
@@ -225,7 +232,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontFamily: fontFamily.bold,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   contact: {
     width: "100%",
@@ -233,7 +240,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 12,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -243,34 +250,34 @@ const styles = StyleSheet.create({
   role: {
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   name: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   call: {
     width: 32,
     height: 32,
     borderRadius: 32,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
     alignItems: "center",
     justifyContent: "center",
   },
   callDisabled: { opacity: 0.35 },
-  footer: { padding: 32, backgroundColor: tokens.color.neutral[50] },
+  footer: { padding: 32, backgroundColor: tc.bg.neutral[50] },
   button: {
     height: 50,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   buttonText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
-});
+}));

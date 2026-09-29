@@ -1,14 +1,18 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { RideBottomSheet } from "@/features/rides/components/ride-bottom-sheet";
 import { RidePrimaryButton } from "@/features/rides/components/ride-primary-button";
 import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function CancelRideScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
   return (
     <RideBottomSheet minHeight={344} onClose={() => router.back()}>
@@ -21,7 +25,7 @@ export function CancelRideScreen() {
         <Icon
           source="alert-circle-outline"
           size={24}
-          color={tokens.color.amber[600]}
+          color={tc.fg.amber[600]}
         />
         <Text style={styles.noticeText}>
           No money has left your account. Your fare is only charged when the
@@ -40,17 +44,17 @@ export function CancelRideScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   heading: {
     marginTop: 4,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 28,
   },
   body: {
     marginTop: 8,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -63,11 +67,11 @@ const styles = StyleSheet.create({
     marginVertical: 18,
     padding: 12,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.amber[50],
+    backgroundColor: tc.bg.amber[50],
   },
   noticeText: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -78,14 +82,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 10,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.small,
   },
   secondaryText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 17,
     lineHeight: 24,
   },
   pressed: { opacity: 0.72 },
-});
+}));

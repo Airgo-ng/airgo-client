@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Divider, RadioButton, Surface, Text } from 'react-native-paper';
 
 import { Screen } from '@/components/ui/screen';
 import { type ThemePreference, usePreferencesStore } from '@/store/preferences-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 
 const options: { label: string; value: ThemePreference }[] = [
   { label: 'Use device setting', value: 'system' },
@@ -13,6 +15,7 @@ const options: { label: string; value: ThemePreference }[] = [
 ];
 
 export function SettingsScreen() {
+  const styles = useStyles();
   const theme = usePreferencesStore((state) => state.theme);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   return (
@@ -35,8 +38,8 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   label: { fontWeight: '700', marginBottom: tokens.spacing.sm },
   surface: { borderRadius: tokens.radius.medium, overflow: 'hidden' },
   hint: { marginTop: tokens.spacing.md, opacity: 0.7 },
-});
+}));

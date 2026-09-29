@@ -15,6 +15,8 @@ import {
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 const carImage =
@@ -25,13 +27,15 @@ const driverImage =
   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=85";
 
 export default function CarHireOfferScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [counterVisible, setCounterVisible] = useState(false);
   const [acceptVisible, setAcceptVisible] = useState(false);
   const [offer, setOffer] = useState("240,000");
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -41,7 +45,7 @@ export default function CarHireOfferScreen() {
           <Icon
             source="arrow-left"
             size={29}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Owner offer</Text>
@@ -88,7 +92,7 @@ export default function CarHireOfferScreen() {
           <Icon
             source="shield-check-outline"
             size={20}
-            color={tokens.color.navy[700]}
+            color={tc.fg.navy[700]}
           />
           <Text style={styles.escrowText}>
             Accepting holds this amount in escrow. Victor is paid 1 hour after
@@ -240,6 +244,7 @@ export default function CarHireOfferScreen() {
 }
 
 function TripRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.tripRow}>
       <Text style={styles.tripLabel}>{label}</Text>
@@ -248,20 +253,20 @@ function TripRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     height: 80,
     paddingHorizontal: 32,
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 20,
   },
@@ -271,7 +276,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     minHeight: 68,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     padding: 19,
@@ -281,35 +286,35 @@ const styles = StyleSheet.create({
   ownerName: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   ownerTrip: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 11,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
   priceBlock: { alignItems: "center", paddingVertical: 30 },
   priceLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   price: {
     fontFamily: fontFamily.bold,
     fontSize: 45,
     lineHeight: 50,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
-  savings: { fontFamily: fontFamily.regular, fontSize: 15, color: "#168b5b" },
+  savings: { fontFamily: fontFamily.regular, fontSize: 15, color: tc.fg.success[600] },
   sectionTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 10,
   },
   tripCard: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderRadius: 24,
     padding: 20,
     gap: 18,
@@ -318,20 +323,20 @@ const styles = StyleSheet.create({
   tripLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   tripValue: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   driverCard: {
     marginTop: 10,
     minHeight: 90,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     padding: 19,
@@ -341,18 +346,18 @@ const styles = StyleSheet.create({
   driverLabel: {
     fontFamily: fontFamily.medium,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   driverName: {
     marginTop: 8,
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   escrowNotice: {
     marginTop: 18,
     borderRadius: 18,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
     padding: 16,
     flexDirection: "row",
     gap: 12,
@@ -361,45 +366,45 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   editButton: { alignItems: "center", paddingVertical: 18 },
   editText: {
     fontFamily: fontFamily.regular,
     fontSize: 16,
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
   actions: {
     padding: 14,
     gap: 8,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
+    borderTopColor: tc.bg.neutral[200],
   },
   accept: {
     height: 50,
     borderRadius: 9,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   acceptText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
   secondary: {
     height: 50,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   modalLayer: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: {
@@ -407,7 +412,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(10,10,16,0.94)",
   },
   sheet: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
     padding: 32,
@@ -418,13 +423,13 @@ const styles = StyleSheet.create({
     width: 72,
     height: 8,
     borderRadius: 8,
-    backgroundColor: tokens.color.neutral[300],
+    backgroundColor: tc.bg.neutral[300],
     marginBottom: 28,
   },
   sheetTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 24,
   },
   sheetOwner: {
@@ -437,53 +442,53 @@ const styles = StyleSheet.create({
   sheetOwnerName: {
     fontFamily: fontFamily.medium,
     fontSize: 22,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   requestedLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 18,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 6,
   },
   requestedPrice: {
     fontFamily: fontFamily.bold,
     fontSize: 38,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 13,
   },
   counterSummary: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 6,
   },
   middleMessage: {
     fontFamily: fontFamily.regular,
     fontSize: 17,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     marginBottom: 13,
   },
   offerInput: {
     height: 64,
     borderWidth: 3,
-    borderColor: tokens.color.navy[700],
+    borderColor: tc.bg.navy[700],
     borderRadius: 16,
     paddingHorizontal: 22,
     fontFamily: fontFamily.bold,
     fontSize: 17,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 22,
   },
   helper: {
     fontFamily: fontFamily.regular,
     fontSize: 17,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 13,
   },
   sendOffer: {
     height: 50,
     borderRadius: 9,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
@@ -491,18 +496,18 @@ const styles = StyleSheet.create({
   sendOfferText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
   declineLink: { alignItems: "center", paddingTop: 12 },
   declineLinkText: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
   sheetTrip: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 14,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
-});
+}));

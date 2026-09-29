@@ -7,7 +7,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { Icon, Text } from "react-native-paper";
@@ -24,6 +23,8 @@ import {
 import { useBookingStore } from "@/store/booking-store";
 import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 type TimeTab = "Upcoming" | "Past";
@@ -32,6 +33,8 @@ type ActivityFilter = "All" | "Stays" | "Rides" | "Send" | "Car Hire";
 const filters: ActivityFilter[] = ["All", "Stays", "Rides", "Send", "Car Hire"];
 
 export function ActivityScreen() {
+  const styles = useStyles();
+  const tc = useColors();
   const bookingId = useBookingStore((state) => state.bookingId);
 
   const rideCompleted = useRideStore((state) => state.completed);
@@ -108,7 +111,7 @@ export function ActivityScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
 
       <View style={styles.container}>
         <View style={styles.header}>
@@ -228,10 +231,12 @@ function RideActivityCard({
   driver?: string | null;
   fare?: number | null;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable style={styles.card} onPress={() => router.push("/trip-details")}>
       <View style={styles.cardIcon}>
-        <Icon source="car" size={22} color={tokens.color.navy[700]} />
+        <Icon source="car" size={22} color={tc.fg.navy[700]} />
       </View>
 
       <View style={styles.cardContent}>
@@ -251,13 +256,15 @@ function RideActivityCard({
       <Icon
         source="chevron-right"
         size={22}
-        color={tokens.color.neutral[500]}
+        color={tc.fg.neutral[500]}
       />
     </Pressable>
   );
 }
 
 function ActivityCard({ booking }: { booking: Booking }) {
+  const tc = useColors();
+  const styles = useStyles();
   const isStay = booking.itemType === "hotel";
 
   const { data: room } = useQuery({
@@ -288,7 +295,7 @@ function ActivityCard({ booking }: { booking: Booking }) {
           <Icon
             source={booking.itemType === "hotel" ? "bed" : "car"}
             size={22}
-            color={tokens.color.navy[700]}
+            color={tc.fg.navy[700]}
           />
         </View>
       )}
@@ -308,20 +315,22 @@ function ActivityCard({ booking }: { booking: Booking }) {
       <Icon
         source="chevron-right"
         size={22}
-        color={tokens.color.neutral[500]}
+        color={tc.fg.neutral[500]}
       />
     </Pressable>
   );
 }
 
 function EmptyActivity() {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
         <Icon
           source="calendar-blank-outline"
           size={32}
-          color={tokens.color.navy[700]}
+          color={tc.fg.navy[700]}
         />
       </View>
 
@@ -384,10 +393,10 @@ function formatBookingDates(booking: Booking) {
   return `${start.toLocaleDateString()} - ${end.toLocaleDateString()}`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   safeArea: {
     flex: 1,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
 
   container: {
@@ -402,7 +411,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.bold,
     fontSize: 28,
-    color: tokens.color.navy[900],
+    color: tc.fg.navy[900],
     marginBottom: 18,
   },
 
@@ -410,7 +419,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 24,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
 
   tab: {
@@ -419,17 +428,17 @@ const styles = StyleSheet.create({
 
   activeTab: {
     borderBottomWidth: 2,
-    borderBottomColor: tokens.color.navy[700],
+    borderBottomColor: tc.bg.navy[700],
   },
 
   tabText: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
 
   activeTabText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
 
   filters: {
@@ -443,21 +452,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: tokens.color.neutral[100],
+    backgroundColor: tc.bg.neutral[100],
   },
 
   activeFilter: {
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
 
   filterText: {
     fontFamily: fontFamily.medium,
     fontSize: 13,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
 
   activeFilterText: {
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
   },
 
   content: {
@@ -476,9 +485,9 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderRadius: 16,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
 
   cardIcon: {
@@ -487,7 +496,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.neutral[100],
+    backgroundColor: tc.bg.neutral[100],
   },
 
   cardImage: {
@@ -504,35 +513,35 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 16,
-    color: tokens.color.navy[900],
+    color: tc.fg.navy[900],
   },
 
   cardSubtitle: {
     marginTop: 3,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
 
   cardMeta: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
 
   cardAmount: {
     marginTop: 6,
     fontFamily: fontFamily.bold,
     fontSize: 14,
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
 
   status: {
     marginTop: 4,
     fontFamily: fontFamily.medium,
     fontSize: 12,
-    color: tokens.color.green[700],
+    color: tc.fg.green[700],
   },
 
   center: {
@@ -541,12 +550,12 @@ const styles = StyleSheet.create({
   },
 
   mutedText: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
   },
 
   errorText: {
-    color: tokens.color.danger,
+    color: tc.fg.danger,
     fontFamily: fontFamily.medium,
   },
 
@@ -563,14 +572,14 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.neutral[100],
+    backgroundColor: tc.bg.neutral[100],
     marginBottom: 16,
   },
 
   emptyTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 18,
-    color: tokens.color.navy[900],
+    color: tc.fg.navy[900],
   },
 
   emptyText: {
@@ -578,6 +587,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: 14,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
-});
+}));

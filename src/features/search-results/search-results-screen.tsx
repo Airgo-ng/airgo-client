@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
@@ -16,11 +16,15 @@ import { useStaySearchStore } from '@/store/stay-search-store';
 import { useBookingStore } from '@/store/booking-store';
 import { imageSource, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function SearchResultsScreen() {
+  const styles = useStyles();
+  const tc = useColors();
   const selectStay = useBookingStore((state) => state.selectStay);
   const destination = useStaySearchStore((state) => state.destination);
   const checkInValue = useStaySearchStore((state) => state.checkIn);
@@ -44,7 +48,7 @@ export function SearchResultsScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <ResultsHeader
         destination={destination}
         details={details}
@@ -112,8 +116,8 @@ function formatDateRange(start: CalendarDate, end: CalendarDate) {
   return `${first} – ${last}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   scroll: { flex: 1 },
   content: {
     width: '100%',
@@ -125,10 +129,10 @@ const styles = StyleSheet.create({
   },
   count: {
     marginBottom: 8,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 21,
   },
   results: { gap: 11 },
-});
+}));

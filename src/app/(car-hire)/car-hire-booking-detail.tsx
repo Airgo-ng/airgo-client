@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
@@ -14,6 +16,8 @@ const ownerImage =
   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85";
 
 export default function CarHireBookingDetailScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const booking = useCarHireStore((state) => state.booking);
   const car = useCarHireStore((state) => state.selectedCar);
   const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
@@ -22,7 +26,7 @@ export default function CarHireBookingDetailScreen() {
   }
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -33,7 +37,7 @@ export default function CarHireBookingDetailScreen() {
           <Icon
             source="arrow-left"
             size={29}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Booking detail</Text>
@@ -94,6 +98,7 @@ export default function CarHireBookingDetailScreen() {
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -112,6 +117,7 @@ function PersonCard({
   name: string;
   detail: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.personCard}>
       <Image source={{ uri: image }} style={styles.avatar} />
@@ -124,8 +130,8 @@ function PersonCard({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   missing: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: {
     height: 70,
@@ -133,15 +139,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 15,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   backButton: { padding: 2 },
   headerTitle: {
     fontFamily: fontFamily.medium,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   content: { padding: 32, paddingBottom: 32 },
   hero: { width: "100%", height: 180, borderRadius: 12 },
@@ -149,20 +155,20 @@ const styles = StyleSheet.create({
     marginTop: 17,
     fontFamily: fontFamily.bold,
     fontSize: 24,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   upcoming: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.green[700],
+    color: tc.fg.green[700],
   },
   personCard: {
     marginTop: 17,
     minHeight: 79,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
@@ -171,77 +177,77 @@ const styles = StyleSheet.create({
   role: {
     fontFamily: fontFamily.regular,
     fontSize: 11,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   personName: {
     marginTop: 5,
     fontFamily: fontFamily.regular,
     fontSize: 16,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   detail: {
     marginTop: 5,
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   sectionTitle: {
     marginTop: 20,
     marginBottom: 10,
     fontFamily: fontFamily.bold,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   paymentCard: {
     padding: 12,
     gap: 11,
     borderRadius: 12,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   label: {
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   value: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
     fontSize: 12,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   footer: {
     padding: 32,
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderTopColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   cancelButton: {
     height: 44,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[300],
+    borderColor: tc.bg.neutral[300],
     alignItems: "center",
     justifyContent: "center",
   },
   cancelText: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   homeButton: {
     height: 44,
     marginTop: 12,
     borderRadius: 9,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   homeText: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
-});
+}));

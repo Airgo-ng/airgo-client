@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carHireApi, carImage, carPrice } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
@@ -16,6 +18,8 @@ const ownerImage =
   "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=85";
 
 export default function CarHireDetailsScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ carId?: string }>();
   const cachedCar = useCarHireStore((state) => state.selectedCar);
   const selectCar = useCarHireStore((state) => state.selectCar);
@@ -66,7 +70,7 @@ export default function CarHireDetailsScreen() {
             <Icon
               source="arrow-left"
               size={19}
-              color={tokens.color.neutral[900]}
+              color={tc.fg.neutral[900]}
             />
           </Pressable>
           <Pressable
@@ -77,7 +81,7 @@ export default function CarHireDetailsScreen() {
             <Icon
               source="share-variant-outline"
               size={19}
-              color={tokens.color.neutral[900]}
+              color={tc.fg.neutral[900]}
             />
           </Pressable>
         </View>
@@ -88,7 +92,7 @@ export default function CarHireDetailsScreen() {
               <Icon
                 source="shield-check-outline"
                 size={19}
-                color={tokens.color.navy[700]}
+                color={tc.fg.navy[700]}
               />
               <Text style={styles.escrowText}>Escrow</Text>
             </View>
@@ -97,7 +101,7 @@ export default function CarHireDetailsScreen() {
             <Icon
               source="map-marker-outline"
               size={19}
-              color={tokens.color.neutral[500]}
+              color={tc.fg.neutral[500]}
             />
             <Text style={styles.locationText}>{[car.location, car.state].filter(Boolean).join(", ") || "Location available after booking"}</Text>
           </View>
@@ -110,7 +114,7 @@ export default function CarHireDetailsScreen() {
             <Icon
               source="shield-check-outline"
               size={19}
-              color={tokens.color.navy[700]}
+              color={tc.fg.navy[700]}
             />
             <Text style={styles.noticeText}>
               A licensed driver comes with this car and stays with you for the
@@ -161,9 +165,11 @@ function Stat({
   label: string;
   wide?: boolean;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.stat, wide && styles.wideStat]}>
-      <Icon source={icon} size={19} color={tokens.color.neutral[500]} />
+      <Icon source={icon} size={19} color={tc.fg.neutral[500]} />
       <Text style={styles.statText}>{label}</Text>
     </View>
   );
@@ -178,6 +184,7 @@ function PersonCard({
   name: string;
   detail: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.personCard}>
       <Image source={{ uri: image }} style={styles.avatar} />
@@ -191,8 +198,8 @@ function PersonCard({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   scrollContent: { paddingBottom: 24 },
   hero: { height: 280, position: "relative" },
@@ -218,7 +225,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 25,
     lineHeight: 30,
@@ -230,16 +237,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 30,
     borderRadius: 12,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   escrowText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.medium,
     fontSize: 13,
   },
   location: { flexDirection: "row", alignItems: "center", gap: 10 },
   locationText: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
@@ -249,8 +256,8 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -259,7 +266,7 @@ const styles = StyleSheet.create({
   },
   wideStat: { flex: 1.7 },
   statText: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
   },
@@ -269,17 +276,17 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 18,
     borderRadius: 24,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   noticeText: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 18,
   },
   sectionTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 18,
     marginTop: 10,
@@ -290,19 +297,19 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
     justifyContent: "center",
   },
   featureText: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 12,
   },
   personCard: {
     height: 90,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 19,
@@ -310,37 +317,37 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 50, height: 50, borderRadius: 44 },
   personName: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 19,
   },
   personDetail: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 4,
   },
-  star: { color: tokens.color.amber[400], fontSize: 13 },
+  star: { color: tc.fg.amber[400], fontSize: 13 },
   footer: {
     padding: 28,
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderTopColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   bookButton: {
     width: 124,
     height: 52,
     borderRadius: 18,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   bookText: {
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 15,
     fontWeight: "500",
   },
-});
+}));
 
 export { CarHireDetailsScreen };

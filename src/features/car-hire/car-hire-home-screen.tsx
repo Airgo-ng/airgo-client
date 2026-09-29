@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { useState } from "react";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +11,8 @@ import { carHireApi, carImage, carPrice, type Car } from "@/features/car-hire/ap
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import { ServiceSwitcher } from "@/features/home/components/service-switcher";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { useCarHireStore } from "@/store/car-hire-store";
 
@@ -25,6 +27,8 @@ function categoryFor(car: Car) {
 }
 
 export function CarHireHomeScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const cars = useQuery({ queryKey: ["car-hire-cars"], queryFn: carHireApi.listCars });
   const visibleCars = (cars.data ?? []).filter(
@@ -68,7 +72,7 @@ export function CarHireHomeScreen() {
             ))}
           </ScrollView>
           <View style={styles.list}>
-            {cars.isLoading ? <ActivityIndicator color={tokens.color.navy[700]} /> : null}
+            {cars.isLoading ? <ActivityIndicator color={tc.fg.navy[700]} /> : null}
             {cars.isError ? (
               <Pressable onPress={() => void cars.refetch()} style={styles.empty}>
                 <Text style={styles.emptyText}>Could not load cars. Tap to retry.</Text>
@@ -89,6 +93,8 @@ export function CarHireHomeScreen() {
 }
 
 function CarCard({ car }: { car: Car }) {
+  const tc = useColors();
+  const styles = useStyles();
   const selectCar = useCarHireStore((state) => state.selectCar);
   const open = (screen: "/car-hire-details" | "/car-hire-booking") => {
     selectCar(car);
@@ -107,7 +113,7 @@ function CarCard({ car }: { car: Car }) {
           <Icon
             source="shield-check-outline"
             size={12}
-            color={tokens.color.navy[700]}
+            color={tc.fg.navy[700]}
           />
           <Text style={styles.escrowText}>Escrow</Text>
         </View>
@@ -142,8 +148,8 @@ function CarCard({ car }: { car: Car }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   scroll: { flex: 1 },
   content: { paddingTop: 16, paddingBottom: 24, gap: 16 },
   categories: { gap: 10, paddingHorizontal: 16 },
@@ -152,34 +158,34 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: tokens.radius.medium,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
     justifyContent: "center",
     alignItems: "center",
   },
   selectedCategory: {
-    backgroundColor: tokens.color.navy[700],
-    borderColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
+    borderColor: tc.bg.navy[700],
   },
   categoryLabel: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
   selectedCategoryLabel: {
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
     fontFamily: fontFamily.medium,
   },
   list: { gap: 16, paddingHorizontal: 16 },
   card: {
     overflow: "hidden",
     borderRadius: tokens.radius.large,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   carImage: {
     width: "100%",
     height: 208,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   escrowBadge: {
     position: "absolute",
@@ -194,7 +200,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.94)",
   },
   escrowText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.medium,
     fontSize: 12,
   },
@@ -207,36 +213,36 @@ const styles = StyleSheet.create({
   },
   carName: {
     flex: 1,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 20,
     lineHeight: 26,
   },
   categoryText: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
   details: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
   },
-  priceText: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 15 },
+  priceText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 15 },
   empty: { minHeight: 90, alignItems: "center", justifyContent: "center", padding: 20 },
-  emptyText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, textAlign: "center" },
+  emptyText: { color: tc.fg.neutral[500], fontFamily: fontFamily.regular, textAlign: "center" },
   actions: { flexDirection: "row", gap: 10, marginTop: 6 },
   detailsButton: {
     flex: 1,
     height: 50,
     borderRadius: tokens.radius.medium,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     alignItems: "center",
     justifyContent: "center",
   },
   detailsButtonText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 17,
   },
@@ -244,15 +250,15 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   bookButtonText: {
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 17,
   },
-});
+}));
 
 export default CarHireHomeScreen;

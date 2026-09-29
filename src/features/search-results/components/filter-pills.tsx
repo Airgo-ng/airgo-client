@@ -1,7 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export type ResultSort = 'Recommended' | 'Price';
@@ -26,10 +28,10 @@ export function FilterPills({
   sort,
   stayType,
 }: FilterPillsProps) {
+  const styles = useStyles();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.content}>
       <FilterPill label="Recommended" active={sort === 'Recommended'} onPress={() => onChangeSort('Recommended')} />
-      <FilterPill label="Price" active={sort === 'Price'} onPress={() => onChangeSort('Price')} />
       <View style={[styles.pill, stayType && styles.activePill]}>
         <Pressable accessibilityRole="button" onPress={onOpenType} style={styles.typeLabelButton}>
           <Text style={[styles.label, stayType && styles.activeLabel]}>{stayType ?? 'Type'}</Text>
@@ -48,6 +50,7 @@ export function FilterPills({
           </Pressable>
         ) : null}
       </View>
+      <FilterPill label="Price" active={sort === 'Price'} onPress={() => onChangeSort('Price')} />
       <FilterPill label="Refundable" active={refundable} onPress={onToggleRefundable} />
     </ScrollView>
   );
@@ -56,6 +59,7 @@ export function FilterPills({
 type FilterPillProps = { label: string; active: boolean; onPress: () => void };
 
 function FilterPill({ active, label, onPress }: FilterPillProps) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -67,7 +71,7 @@ function FilterPill({ active, label, onPress }: FilterPillProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   content: { gap: 8, paddingHorizontal: 16 },
   pill: {
     height: 34,
@@ -76,9 +80,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   typeLabelButton: { justifyContent: 'center' },
   closeButton: { width: 20, height: 20, position: 'relative' },
@@ -89,17 +93,17 @@ const styles = StyleSheet.create({
     left: 0,
     width: 10,
     height: 1.5,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
   closeStrokeForward: { transform: [{ rotate: '45deg' }] },
   closeStrokeBackward: { transform: [{ rotate: '-45deg' }] },
-  activePill: { borderWidth: 1.5, borderColor: tokens.color.navy[700], backgroundColor: tokens.color.navy[50] },
+  activePill: { borderWidth: 1.5, borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[50] },
   pressed: { opacity: 0.75 },
   label: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
   },
-  activeLabel: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
-});
+  activeLabel: { color: tc.fg.navy[700], fontFamily: fontFamily.medium },
+}));

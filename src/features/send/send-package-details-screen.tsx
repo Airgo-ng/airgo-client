@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   View,
@@ -13,6 +12,8 @@ import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 const PACKAGE_SIZES = [
@@ -31,6 +32,8 @@ const PACKAGE_SIZES = [
 ];
 
 export function SendPackageDetailsScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [packageSize, setPackageSize] = useState("Small");
   const [fragile, setFragile] = useState(false);
   const [recipientName, setRecipientName] = useState("");
@@ -40,7 +43,7 @@ export function SendPackageDetailsScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable
           accessibilityLabel="Go back"
@@ -51,7 +54,7 @@ export function SendPackageDetailsScreen() {
           <Icon
             source="arrow-left"
             size={28}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Package details</Text>
@@ -81,8 +84,8 @@ export function SendPackageDetailsScreen() {
                     size={19}
                     color={
                       selected
-                        ? tokens.color.neutral[0]
-                        : tokens.color.neutral[500]
+                        ? tc.fg.neutral[0]
+                        : tc.fg.neutral[500]
                     }
                   />
                 </View>
@@ -124,10 +127,10 @@ export function SendPackageDetailsScreen() {
             value={fragile}
             onValueChange={setFragile}
             trackColor={{
-              false: tokens.color.neutral[200],
-              true: tokens.color.navy[200],
+              false: tc.bg.neutral[200],
+              true: tc.bg.navy[200],
             }}
-            thumbColor={tokens.color.neutral[0]}
+            thumbColor={tc.bg.neutral[0]}
           />
         </View>
 
@@ -192,6 +195,8 @@ function Field({
   placeholder: string;
   keyboardType?: "phone-pad";
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -199,7 +204,7 @@ function Field({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={tokens.color.neutral[400]}
+        placeholderTextColor={tc.fg.neutral[400]}
         style={styles.input}
         keyboardType={keyboardType}
       />
@@ -218,6 +223,7 @@ function PayerCard({
   detail: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -240,33 +246,33 @@ function PayerCard({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     minHeight: 68,
     flexDirection: "row",
     alignItems: "center",
     gap: 28,
     paddingHorizontal: 28,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 22,
   },
   content: { padding: 28, paddingBottom: 32, gap: 14 },
   sectionTitle: {
     marginTop: 9,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 25,
     lineHeight: 25,
   },
   sectionHint: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 20,
@@ -281,12 +287,12 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   selectedCard: {
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[50],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[50],
   },
   boxIcon: {
     width: 33,
@@ -294,46 +300,46 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 9,
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
-  selectedIcon: { backgroundColor: tokens.color.navy[700] },
+  selectedIcon: { backgroundColor: tc.bg.navy[700] },
   sizeCopy: { flex: 1 },
   sizeTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 31,
   },
   sizeLimit: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
   sizeDetail: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 25,
   },
-  selectedText: { color: tokens.color.navy[700] },
+  selectedText: { color: tc.fg.navy[700] },
   radio: {
     width: 17,
     height: 17,
     borderRadius: 17,
     borderWidth: 3,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     alignItems: "center",
     justifyContent: "center",
   },
   radioSelected: {
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[700],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   fragileCard: {
     minHeight: 114,
@@ -343,23 +349,23 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   fragileTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
   },
   fieldHint: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 3,
   },
   field: { gap: 8, marginTop: 8 },
   fieldLabel: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.medium,
     fontSize: 13,
   },
@@ -368,9 +374,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 18,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
-    color: tokens.color.neutral[900],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
@@ -382,17 +388,17 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   payerCopy: { flex: 1 },
   payerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
   payerDetail: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 4,
@@ -400,21 +406,21 @@ const styles = StyleSheet.create({
   footer: {
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderTopColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   requestButton: {
     minHeight: 58,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   requestText: {
-    color: tokens.color.neutral[950],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.bold,
     fontSize: 18,
   },
-});
+}));
 
 export default SendPackageDetailsScreen;

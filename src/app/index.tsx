@@ -5,7 +5,6 @@ import {
   Animated,
   LayoutAnimation,
   Platform,
-  StyleSheet,
   UIManager,
   View,
 } from "react-native";
@@ -19,6 +18,8 @@ import { FlightComingSoonScreen } from "@/features/home/flight-coming-soon-scree
 import { SendHomeScreen } from "@/features/send/send-home-screen";
 import { tokens } from "@/theme/tokens";
 
+import { makeStyles, useColors } from '@/theme/use-colors';
+
 if (
   Platform.OS === "android" &&
   UIManager.setLayoutAnimationEnabledExperimental
@@ -27,6 +28,8 @@ if (
 }
 
 export default function Index() {
+  const tc = useColors();
+  const styles = useStyles();
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const token = useAuthStore((state) => state.token);
   const activeService = useServiceStore((state) => state.activeService);
@@ -58,7 +61,7 @@ export default function Index() {
   if (!hasHydrated) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={tokens.color.navy[700]} />
+        <ActivityIndicator color={tc.fg.navy[700]} />
       </View>
     );
   }
@@ -84,11 +87,11 @@ export default function Index() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   loading: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
-});
+}));

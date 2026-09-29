@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 
 import { PopularCities } from '@/features/destination-search/components/popular-cities';
@@ -12,9 +12,13 @@ import { locationsApi, MapboxLocationError } from '@/features/rides/locations-ap
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export function DestinationSearchScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const savedDestination = useStaySearchStore((state) => state.destination);
   const setDestination = useStaySearchStore((state) => state.setDestination);
   const [query, setQuery] = useState(savedDestination);
@@ -49,7 +53,7 @@ export function DestinationSearchScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} bounces={false} keyboardShouldPersistTaps="handled">
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <SearchHeader
         query={query}
         onBack={() => router.back()}
@@ -58,7 +62,7 @@ export function DestinationSearchScreen() {
       />
       {search.isFetching ? (
         <View style={styles.statusRow}>
-          <ActivityIndicator size={20} color={tokens.color.navy[700]} />
+          <ActivityIndicator size={20} color={tc.fg.navy[700]} />
           <Text style={styles.statusText}>Searching destinations…</Text>
         </View>
       ) : null}
@@ -98,16 +102,16 @@ function readableError(error: unknown) {
     : 'Could not load destination suggestions. Please try again.';
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
-  content: { flexGrow: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
+  content: { flexGrow: 1, backgroundColor: tc.bg.neutral[0] },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
-  statusText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
+  statusText: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
   error: {
-    paddingHorizontal: 16, paddingVertical: 10, color: tokens.color.danger,
-    backgroundColor: tokens.color.amber[50], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18,
+    paddingHorizontal: 16, paddingVertical: 10, color: tc.fg.danger,
+    backgroundColor: tc.bg.amber[50], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18,
   },
-  empty: { padding: 24, textAlign: 'center', color: tokens.color.neutral[600], fontFamily: fontFamily.regular },
+  empty: { padding: 24, textAlign: 'center', color: tc.fg.neutral[600], fontFamily: fontFamily.regular },
   attribution: { alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10 },
-  attributionText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
-});
+  attributionText: { color: tc.fg.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
+}));

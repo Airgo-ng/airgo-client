@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StayType } from '@/features/search-results/components/filter-pills';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const typeOptions: { label: StayType; count: number }[] = [
@@ -21,6 +23,8 @@ type TypeFilterSheetProps = {
 };
 
 export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetProps) {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [pendingType, setPendingType] = useState<StayType | null>(selected ?? 'Apartments');
 
@@ -41,7 +45,7 @@ export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetP
               hitSlop={12}
               onPress={onClose}
               style={styles.closeButton}>
-              <Icon source="close" size={27} color={tokens.color.neutral[600]} />
+              <Icon source="close" size={27} color={tc.fg.neutral[600]} />
             </Pressable>
           </View>
           <View style={styles.options}>
@@ -55,9 +59,9 @@ export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetP
                   onPress={() => setPendingType(checked ? null : option.label)}
                   style={styles.option}>
                   <View style={[styles.checkbox, checked && styles.checkedBox]}>
-                    {checked ? <Icon source="check" size={18} color={tokens.color.neutral[0]} /> : null}
+                    {checked ? <Icon source="check" size={18} color={tc.fg.neutral[0]} /> : null}
                   </View>
-                  <Icon source="city-variant-outline" size={20} color={tokens.color.neutral[600]} />
+                  <Icon source="city-variant-outline" size={20} color={tc.fg.neutral[600]} />
                   <Text style={styles.optionLabel}>{option.label}</Text>
                   <Text style={styles.optionCount}>{option.count}</Text>
                 </Pressable>
@@ -67,7 +71,7 @@ export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetP
           <View style={styles.actions}>
             <Button
               mode="outlined"
-              textColor={tokens.color.neutral[900]}
+              textColor={tc.fg.neutral[900]}
               style={styles.clearButton}
               contentStyle={styles.actionContent}
               labelStyle={styles.actionLabel}
@@ -76,7 +80,7 @@ export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetP
             </Button>
             <Button
               mode="contained"
-              buttonColor={tokens.color.amber[400]}
+              buttonColor={tc.bg.amber[400]}
               textColor={tokens.color.neutral[900]}
               style={styles.showButton}
               contentStyle={styles.actionContent}
@@ -91,7 +95,7 @@ export function TypeFilterSheet({ onApply, onClose, selected }: TypeFilterSheetP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(5, 5, 12, 0.96)' },
   sheet: {
     width: '100%',
@@ -100,7 +104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderTopLeftRadius: tokens.radius.large,
     borderTopRightRadius: tokens.radius.large,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   handle: {
     width: 36,
@@ -108,12 +112,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   header: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   closeButton: { width: 27, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 26,
@@ -128,7 +132,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   checkbox: {
     width: 20,
@@ -136,26 +140,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 4,
   },
-  checkedBox: { borderColor: tokens.color.navy[700], backgroundColor: tokens.color.navy[700] },
+  checkedBox: { borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[700] },
   optionLabel: {
     flex: 1,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 21,
   },
   optionCount: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
   },
   actions: { flexDirection: 'row', gap: 10 },
-  clearButton: { width: 116, borderColor: tokens.color.neutral[200], borderRadius: tokens.radius.small },
+  clearButton: { width: 116, borderColor: tc.bg.neutral[200], borderRadius: tokens.radius.small },
   showButton: { flex: 1, borderRadius: tokens.radius.small },
   actionContent: { height: 52 },
   actionLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-});
+}));

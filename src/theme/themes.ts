@@ -1,6 +1,7 @@
 import { DarkTheme as NavigationDarkTheme, DefaultTheme as NavigationDefaultTheme } from 'expo-router';
 import { MD3DarkTheme, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
+import { darkColors } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 
 export const lightTheme: MD3Theme = {
@@ -29,15 +30,20 @@ export const darkTheme: MD3Theme = {
   roundness: tokens.radius.small,
   colors: {
     ...MD3DarkTheme.colors,
-    primary: tokens.color.navy[200],
+    primary: darkColors.fg.navy[700],
     onPrimary: tokens.color.navy[900],
-    primaryContainer: tokens.color.navy[600],
-    onPrimaryContainer: tokens.color.navy[50],
-    secondary: tokens.color.amber[300],
-    background: tokens.color.neutral[900],
-    surface: '#242422',
-    surfaceVariant: '#343431',
-    onSurface: tokens.color.neutral[50],
+    primaryContainer: darkColors.bg.navy[50],
+    onPrimaryContainer: darkColors.fg.navy[50],
+    secondary: tokens.color.amber[400],
+    secondaryContainer: darkColors.bg.amber[100],
+    background: darkColors.bg.neutral[50],
+    surface: darkColors.bg.neutral[0],
+    surfaceVariant: darkColors.bg.neutral[100],
+    onSurface: darkColors.fg.neutral[900],
+    onSurfaceVariant: darkColors.fg.neutral[600],
+    outline: darkColors.bg.neutral[200],
+    outlineVariant: darkColors.bg.neutral[200],
+    error: darkColors.fg.danger,
   },
 };
 

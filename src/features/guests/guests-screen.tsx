@@ -8,9 +8,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuestCounterRow } from '@/features/guests/components/guest-counter-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export function GuestsScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const savedRooms = useStaySearchStore((state) => state.rooms);
   const savedAdults = useStaySearchStore((state) => state.adults);
@@ -33,7 +37,7 @@ export function GuestsScreen() {
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text style={styles.title}>Who is coming?</Text>
-          <IconButton accessibilityLabel="Close" icon="close" iconColor={tokens.color.neutral[900]} size={27} onPress={() => router.back()} />
+          <IconButton accessibilityLabel="Close" icon="close" iconColor={tc.fg.neutral[900]} size={27} onPress={() => router.back()} />
         </View>
         <View style={styles.counters}>
           <GuestCounterRow label="Rooms" value={rooms} minimum={1} maximum={10} onChange={setRooms} showDivider />
@@ -42,7 +46,7 @@ export function GuestsScreen() {
         </View>
         <Button
           mode="contained"
-          buttonColor={tokens.color.amber[400]}
+          buttonColor={tc.bg.amber[400]}
           textColor={tokens.color.neutral[900]}
           style={styles.applyButton}
           contentStyle={styles.applyButtonContent}
@@ -55,14 +59,14 @@ export function GuestsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   screen: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(5, 5, 12, 0.96)' },
   sheet: {
     width: '100%',
     maxWidth: 390,
     minHeight: 378,
     paddingHorizontal: 16,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopLeftRadius: tokens.radius.large,
     borderTopRightRadius: tokens.radius.large,
   },
@@ -72,7 +76,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   header: {
     height: 61,
@@ -81,7 +85,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 26,
@@ -91,4 +95,4 @@ const styles = StyleSheet.create({
   applyButton: { borderRadius: tokens.radius.small },
   applyButtonContent: { height: 52 },
   applyButtonLabel: { fontFamily: fontFamily.medium, fontSize: 18, lineHeight: 24 },
-});
+}));

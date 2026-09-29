@@ -17,6 +17,8 @@ import {
 } from '@/features/date-picker/date-utils';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type CalendarMonthItem = { year: number; month: number };
@@ -26,6 +28,8 @@ function monthKey({ year, month }: CalendarMonthItem) {
 }
 
 export function DatePickerScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const savedCheckIn = useStaySearchStore((state) => state.checkIn);
   const savedCheckOut = useStaySearchStore((state) => state.checkOut);
@@ -88,7 +92,7 @@ export function DatePickerScreen() {
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text style={styles.title}>Select dates</Text>
-          <IconButton accessibilityLabel="Close" icon="close" iconColor={tokens.color.neutral[900]} size={27} onPress={() => router.back()} />
+          <IconButton accessibilityLabel="Close" icon="close" iconColor={tc.fg.neutral[900]} size={27} onPress={() => router.back()} />
         </View>
         <View style={styles.summaryRow}>
           <DateSummaryCard
@@ -123,7 +127,7 @@ export function DatePickerScreen() {
           <Button
             disabled={!end}
             mode="contained"
-            buttonColor={tokens.color.amber[400]}
+            buttonColor={tc.bg.amber[400]}
             textColor={tokens.color.neutral[900]}
             style={styles.confirmButton}
             contentStyle={styles.confirmButtonContent}
@@ -137,14 +141,14 @@ export function DatePickerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   screen: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(5, 5, 12, 0.96)' },
   sheet: {
     width: '100%',
     maxWidth: 390,
     height: '86%',
     minHeight: 680,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopLeftRadius: tokens.radius.large,
     borderTopRightRadius: tokens.radius.large,
     overflow: 'hidden',
@@ -155,7 +159,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
     borderRadius: tokens.radius.pill,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   header: {
     height: 56,
@@ -166,27 +170,27 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.04,
   },
   summaryRow: { height: 77, flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
-  divider: { height: 1, backgroundColor: tokens.color.neutral[200] },
+  divider: { height: 1, backgroundColor: tc.bg.neutral[200] },
   calendarScroll: { flex: 1 },
   calendar: { gap: 18, paddingTop: 4, paddingHorizontal: 16 },
   footer: {
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
+    borderTopColor: tc.bg.neutral[200],
     paddingTop: 12,
     paddingHorizontal: 16,
     gap: 10,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   nights: {
     textAlign: 'center',
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -194,4 +198,4 @@ const styles = StyleSheet.create({
   confirmButton: { borderRadius: tokens.radius.small },
   confirmButtonContent: { height: 52 },
   confirmButtonLabel: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
-});
+}));

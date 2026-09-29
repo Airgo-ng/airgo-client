@@ -1,18 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RideMap } from '@/features/rides/components/ride-map';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const SEARCH_DURATION = 8_000;
 
 export function FindingDriversScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const { result } = useLocalSearchParams<{ result?: string }>();
   const insets = useSafeAreaInsets();
   const pickup = useRideStore((state) => state.pickup);
@@ -31,12 +35,12 @@ export function FindingDriversScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <RideMap height={592} variant="searching" />
       <View style={[styles.tripCard, { top: insets.top + 12 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cancel search" onPress={() => router.back()}
           style={({ pressed }) => [styles.mapBack, pressed && styles.pressed]}>
-          <Icon source="arrow-left" size={20} color={tokens.color.neutral[900]} />
+          <Icon source="arrow-left" size={20} color={tc.fg.neutral[900]} />
         </Pressable>
         <View style={styles.tripCopy}>
           <Text numberOfLines={1} style={styles.tripText}>{pickup}</Text>
@@ -63,7 +67,7 @@ export function FindingDriversScreen() {
           <Text style={styles.viewingText}>3 drivers are seeing your request</Text>
         </View>
         <View style={styles.verifiedBanner}>
-          <Icon source="shield-check-outline" size={18} color={tokens.color.navy[700]} />
+          <Icon source="shield-check-outline" size={18} color={tc.fg.navy[700]} />
           <Text style={styles.verifiedText}>All drivers verified by FCT VIO &amp; FRSC</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/choose-car')}
@@ -79,43 +83,43 @@ function formatTimer(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, alignItems: 'center', backgroundColor: tc.bg.neutral[0] },
   tripCard: {
     position: 'absolute', left: 16, zIndex: 2, minWidth: 118, maxWidth: 190, height: 62,
     flexDirection: 'row', alignItems: 'center', paddingRight: 10, borderRadius: tokens.radius.small,
-    backgroundColor: tokens.color.neutral[0], shadowColor: tokens.color.neutral[900],
+    backgroundColor: tc.bg.neutral[0], shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 6, elevation: 3,
   },
   mapBack: {
     width: 42, height: 42, alignItems: 'center', justifyContent: 'center', marginLeft: -5,
-    borderRadius: 21, backgroundColor: tokens.color.neutral[0],
+    borderRadius: 21, backgroundColor: tc.bg.neutral[0],
   },
   tripCopy: { maxWidth: 130, gap: 3 },
-  tripText: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 14 },
+  tripText: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 14 },
   panel: { width: '100%', maxWidth: 390, flex: 1, minHeight: 252, paddingHorizontal: 16, paddingTop: 15 },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: tokens.color.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 28 },
-  timer: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  subtitle: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  heading: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 28 },
+  timer: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  subtitle: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
   progressTrack: {
     width: '100%', height: 4, overflow: 'hidden', marginTop: 12,
-    borderRadius: tokens.radius.pill, backgroundColor: tokens.color.neutral[100],
+    borderRadius: tokens.radius.pill, backgroundColor: tc.bg.neutral[100],
   },
-  progressFill: { height: 4, borderRadius: tokens.radius.pill, backgroundColor: tokens.color.navy[700] },
+  progressFill: { height: 4, borderRadius: tokens.radius.pill, backgroundColor: tc.bg.navy[700] },
   viewingRow: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatars: { width: 50, height: 22, flexDirection: 'row', alignItems: 'center' },
-  avatar: { position: 'absolute', width: 20, height: 20, borderWidth: 1.5, borderColor: tokens.color.neutral[0], borderRadius: 10 },
+  avatar: { position: 'absolute', width: 20, height: 20, borderWidth: 1.5, borderColor: tc.bg.neutral[0], borderRadius: 10 },
   avatarOne: { left: 0, backgroundColor: '#C7CEDB' },
   avatarTwo: { left: 15, backgroundColor: '#B8B3A7' },
   avatarThree: { left: 30, backgroundColor: '#AAB5C8' },
-  viewingText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18 },
+  viewingText: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18 },
   verifiedBanner: {
     minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10,
-    borderRadius: tokens.radius.small, backgroundColor: tokens.color.navy[50],
+    borderRadius: tokens.radius.small, backgroundColor: tc.bg.navy[50],
   },
-  verifiedText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 15 },
+  verifiedText: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 15 },
   cancel: { alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 20 },
-  cancelText: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
+  cancelText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   pressed: { opacity: 0.75 },
-});
+}));

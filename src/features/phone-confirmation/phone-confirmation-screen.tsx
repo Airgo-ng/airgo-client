@@ -2,17 +2,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { fontFamily } from '@/theme/typography';
 
 export function PhoneConfirmationScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { phone: phoneParam, roomId } = useLocalSearchParams<{ phone?: string; roomId?: string }>();
   const storedPhone = useBookingStore((state) => state.phone);
@@ -57,7 +61,7 @@ export function PhoneConfirmationScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={[styles.page, { paddingTop: insets.top + 70 }]}>
         <Pressable
           accessibilityLabel="Go back"
@@ -65,7 +69,7 @@ export function PhoneConfirmationScreen() {
           hitSlop={12}
           onPress={() => router.back()}
           style={[styles.backButton, { top: insets.top + 8 }]}>
-          <Icon source="arrow-left" size={24} color={tokens.color.neutral[900]} />
+          <Icon source="arrow-left" size={24} color={tc.fg.neutral[900]} />
         </Pressable>
 
         <Text style={styles.title}>Confirm your number</Text>
@@ -84,7 +88,7 @@ export function PhoneConfirmationScreen() {
               autoComplete="tel-national"
               keyboardType="phone-pad"
               maxLength={12}
-              selectionColor={tokens.color.navy[700]}
+              selectionColor={tc.fg.navy[700]}
               style={styles.input}
             />
           </View>
@@ -98,14 +102,14 @@ export function PhoneConfirmationScreen() {
         {error ? <Text style={styles.safetyText}>{error}</Text> : null}
 
         <View style={styles.safetyNotice}>
-          <Icon source="shield-check-outline" size={22} color={tokens.color.neutral[400]} />
+          <Icon source="shield-check-outline" size={22} color={tc.fg.neutral[400]} />
           <Text style={styles.safetyText}>Airgo will never call you to ask for payment or card details.</Text>
         </View>
 
         <Button
           disabled={!canSubmit}
           mode="contained"
-          buttonColor={tokens.color.amber[400]}
+          buttonColor={tc.bg.amber[400]}
           textColor={tokens.color.neutral[900]}
           style={styles.button}
           contentStyle={styles.buttonContent}
@@ -127,8 +131,8 @@ function formatNationalNumber(value: string) {
   return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 10)].filter(Boolean).join(' ');
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   page: {
     flex: 1,
     width: '100%',
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 28,
     lineHeight: 35,
@@ -153,14 +157,14 @@ const styles = StyleSheet.create({
   },
   description: {
     marginTop: 8,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
   },
   phoneGroup: { gap: 8, marginTop: 24 },
   label: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.medium,
     fontSize: 11,
     lineHeight: 16,
@@ -173,23 +177,23 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 12,
     borderWidth: 1.5,
-    borderColor: tokens.color.navy[700],
+    borderColor: tc.bg.navy[700],
     borderRadius: tokens.radius.small,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   flag: { fontSize: 17, lineHeight: 22 },
   countryCode: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
   },
-  separator: { width: 1, height: 22, marginHorizontal: 2, backgroundColor: tokens.color.neutral[200] },
+  separator: { width: 1, height: 22, marginHorizontal: 2, backgroundColor: tc.bg.neutral[200] },
   input: {
     flex: 1,
     height: 48,
     padding: 0,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -197,7 +201,7 @@ const styles = StyleSheet.create({
   safetyNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 18 },
   safetyText: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -205,4 +209,4 @@ const styles = StyleSheet.create({
   button: { width: '100%', marginTop: 24, borderRadius: tokens.radius.small },
   buttonContent: { height: 52 },
   buttonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-});
+}));

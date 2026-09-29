@@ -1,7 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Icon } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 
 const roads = [
   { left: -22, top: 76, width: 246, rotate: '20deg' },
@@ -28,6 +30,8 @@ const searchingRouteDots = [
 ] as const;
 
 export function RideMap({ height = 330, variant = 'standard' }: { height?: number; variant?: 'standard' | 'searching' }) {
+  const tc = useColors();
+  const styles = useStyles();
   const dots = variant === 'searching' ? searchingRouteDots : routeDots;
   return (
     <View style={[styles.map, { height }]} accessibilityLabel="Route map from Wuse 2 to Jabi Motor Park">
@@ -45,13 +49,13 @@ export function RideMap({ height = 330, variant = 'standard' }: { height?: numbe
         <View style={styles.currentPoint} />
       </View>
       <View style={[styles.destinationPin, variant === 'searching' && styles.searchingDestination]}>
-        <Icon source="map-marker" size={56} color={tokens.color.navy[700]} />
+        <Icon source="map-marker" size={56} color={tc.fg.navy[700]} />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   map: {
     width: '100%', maxWidth: 390, height: 330, alignSelf: 'center', overflow: 'hidden',
     backgroundColor: '#E8EFE5',
@@ -63,17 +67,17 @@ const styles = StyleSheet.create({
     position: 'absolute', left: -72, top: 165, width: 540, height: 55,
     backgroundColor: '#C4D8E9', transform: [{ rotate: '22deg' }], borderRadius: 45,
   },
-  road: { position: 'absolute', height: 6, borderRadius: 4, backgroundColor: tokens.color.neutral[0] },
-  routeDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: tokens.color.navy[700] },
+  road: { position: 'absolute', height: 6, borderRadius: 4, backgroundColor: tc.bg.neutral[0] },
+  routeDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: tc.bg.navy[700] },
   currentHalo: {
     position: 'absolute', left: 109, top: 239, width: 23, height: 23, alignItems: 'center', justifyContent: 'center',
     borderRadius: 12, backgroundColor: '#B9DFC9',
   },
   currentPoint: {
-    width: 10, height: 10, borderWidth: 2, borderColor: tokens.color.neutral[0],
-    borderRadius: 5, backgroundColor: tokens.color.success[600],
+    width: 10, height: 10, borderWidth: 2, borderColor: tc.bg.neutral[0],
+    borderRadius: 5, backgroundColor: tc.bg.success[600],
   },
   destinationPin: { position: 'absolute', left: 252, top: 61 },
   searchingCurrent: { top: 376 },
   searchingDestination: { top: 113 },
-});
+}));

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 
 import { SearchHeader } from '@/features/destination-search/components/search-header';
@@ -14,9 +14,13 @@ import {
 import { useCurrentRideLocation } from '@/features/rides/use-current-ride-location';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export function RideDestinationSearchScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const pickup = useRideStore((state) => state.pickup);
   const pickupLocation = useRideStore((state) => state.pickupLocation);
   const savedDropoff = useRideStore((state) => state.dropoff);
@@ -78,7 +82,7 @@ export function RideDestinationSearchScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled" bounces={false}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <SearchHeader query={query} placeholder="Where to?" onBack={() => router.back()}
         onChangeQuery={(value) => { setQuery(value); setMessage(undefined); }}
         onSubmit={() => { if (suggestions[0]) void selectDestination(suggestions[0]); }} />
@@ -90,7 +94,7 @@ export function RideDestinationSearchScreen() {
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Use current pickup location"
           disabled={currentLocation.locating} hitSlop={10} onPress={() => void handleCurrentLocation()}>
-          {currentLocation.locating ? <ActivityIndicator size={18} color={tokens.color.navy[700]} />
+          {currentLocation.locating ? <ActivityIndicator size={18} color={tc.fg.navy[700]} />
             : <Text style={styles.change}>{pickupLocation ? 'Refresh' : 'Use current'}</Text>}
         </Pressable>
       </View>
@@ -98,7 +102,7 @@ export function RideDestinationSearchScreen() {
         <Text accessibilityRole="alert" style={styles.message}>{message || currentLocation.error}</Text>
       ) : null}
       {search.isFetching ? <View style={styles.statusRow}>
-        <ActivityIndicator size={20} color={tokens.color.navy[700]} />
+        <ActivityIndicator size={20} color={tc.fg.navy[700]} />
         <Text style={styles.statusText}>Searching locations…</Text>
       </View> : null}
       {search.isError ? <Text accessibilityRole="alert" style={styles.message}>
@@ -108,13 +112,13 @@ export function RideDestinationSearchScreen() {
         <Pressable key={destination.placeId} accessibilityRole="button"
           disabled={Boolean(selectingPlaceId)} onPress={() => void selectDestination(destination)}
           style={({ pressed }) => [styles.destinationRow, pressed && styles.pressed]}>
-          <Icon source="map-marker-outline" size={23} color={tokens.color.neutral[600]} />
+          <Icon source="map-marker-outline" size={23} color={tc.fg.neutral[600]} />
           <View style={styles.destinationCopy}>
             <HighlightedTitle title={destination.title} query={query} />
             {destination.subtitle ? <Text style={styles.subtitle}>{destination.subtitle}</Text> : null}
           </View>
           {selectingPlaceId === destination.placeId
-            ? <ActivityIndicator size={19} color={tokens.color.navy[700]} /> : null}
+            ? <ActivityIndicator size={19} color={tc.fg.navy[700]} /> : null}
         </Pressable>
       ))}
       {suggestions.length > 0 ? (
@@ -133,6 +137,7 @@ export function RideDestinationSearchScreen() {
 }
 
 function HighlightedTitle({ query, title }: { query: string; title: string }) {
+  const styles = useStyles();
   const match = query.trim();
   const matchIndex = match ? title.toLowerCase().indexOf(match.toLowerCase()) : -1;
   if (matchIndex < 0) {
@@ -149,36 +154,36 @@ function readableError(error: unknown, fallback: string) {
   return error instanceof MapboxLocationError ? error.message : fallback;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
-  content: { flexGrow: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
+  content: { flexGrow: 1, backgroundColor: tc.bg.neutral[0] },
   pickupRow: {
     minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16,
-    borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200],
+    borderBottomWidth: 1, borderBottomColor: tc.bg.neutral[200],
   },
-  pickupDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tokens.color.success[600] },
+  pickupDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tc.bg.success[600] },
   pickupCopy: { flex: 1 },
-  pickupLabel: { color: tokens.color.neutral[400], fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 15 },
-  pickupValue: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  change: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 12, lineHeight: 18 },
+  pickupLabel: { color: tc.fg.neutral[400], fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 15 },
+  pickupValue: { color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  change: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 12, lineHeight: 18 },
   destinationRow: {
     minHeight: 67, flexDirection: 'row', alignItems: 'flex-start', gap: 12,
-    paddingHorizontal: 17, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200],
+    paddingHorizontal: 17, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: tc.bg.neutral[200],
   },
   destinationCopy: { flex: 1, gap: 3 },
-  title: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
-  titleMatch: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold },
-  subtitle: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  pressed: { backgroundColor: tokens.color.neutral[50] },
-  empty: { padding: 24, textAlign: 'center', color: tokens.color.neutral[600], fontFamily: fontFamily.regular },
+  title: { color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
+  titleMatch: { color: tc.fg.neutral[900], fontFamily: fontFamily.bold },
+  subtitle: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  pressed: { backgroundColor: tc.bg.neutral[50] },
+  empty: { padding: 24, textAlign: 'center', color: tc.fg.neutral[600], fontFamily: fontFamily.regular },
   message: {
-    paddingHorizontal: 16, paddingVertical: 10, color: tokens.color.danger,
-    backgroundColor: tokens.color.amber[50], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18,
+    paddingHorizontal: 16, paddingVertical: 10, color: tc.fg.danger,
+    backgroundColor: tc.bg.amber[50], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 18,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
-  statusText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
+  statusText: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
   attribution: {
     alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10,
   },
-  attributionText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
-});
+  attributionText: { color: tc.fg.neutral[500], fontFamily: fontFamily.regular, fontSize: 10, lineHeight: 14 },
+}));

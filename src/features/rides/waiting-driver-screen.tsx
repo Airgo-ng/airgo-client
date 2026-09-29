@@ -1,15 +1,19 @@
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { DriverSummary } from "@/features/rides/components/driver-summary";
 import { RideBottomSheet } from "@/features/rides/components/ride-bottom-sheet";
 import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function WaitingDriverScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const driver = useRideStore((state) => state.selectedDriver);
   const offer = useRideStore((state) => state.offer);
 
@@ -26,7 +30,7 @@ export function WaitingDriverScreen() {
     <RideBottomSheet minHeight={346}>
       <DriverSummary driver={driver} />
       <View style={styles.waitIcon}>
-        <Icon source="refresh" size={29} color={tokens.color.navy[700]} />
+        <Icon source="refresh" size={29} color={tc.fg.navy[700]} />
       </View>
       <Text style={styles.heading}>
         Waiting for {driver.name.split(" ")[0]} to respond
@@ -50,7 +54,7 @@ function money(value: number) {
   return `₦${value.toLocaleString("en-NG")}`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   waitIcon: {
     width: 56,
     height: 56,
@@ -59,11 +63,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 20,
     borderRadius: 28,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   heading: {
     marginTop: 33,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     textAlign: "center",
     fontFamily: fontFamily.semibold,
     fontSize: 17,
@@ -72,7 +76,7 @@ const styles = StyleSheet.create({
   body: {
     marginTop: 2,
     paddingHorizontal: 6,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: 14,
@@ -85,10 +89,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,
   },
   pressed: { opacity: 0.72 },
-});
+}));

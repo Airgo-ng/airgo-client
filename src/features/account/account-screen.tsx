@@ -10,6 +10,8 @@ import { staysApi } from '@/features/stays/stays-api';
 import { useAuthStore } from '@/store/auth-store';
 import { useBookingStore } from '@/store/booking-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type AccountRow = {
@@ -20,6 +22,8 @@ type AccountRow = {
 };
 
 export function AccountScreen() {
+  const styles = useStyles();
+  const tc = useColors();
   const authUser = useAuthStore((state) => state.user);
   const clearAuthSession = useAuthStore((state) => state.clearSession);
   const bookingId = useBookingStore((state) => state.bookingId);
@@ -59,7 +63,7 @@ export function AccountScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHeader}>
           <Text style={styles.title}>Account</Text>
@@ -94,13 +98,15 @@ export function AccountScreen() {
 }
 
 function AccountMenuRow({ detail, icon, label, last, onPress }: AccountRow & { last: boolean }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuRow,
       !last && styles.menuRowBorder, pressed && styles.pressed]}>
-      <Icon source={icon} size={23} color={tokens.color.neutral[600]} />
+      <Icon source={icon} size={23} color={tc.fg.neutral[600]} />
       <Text style={styles.menuLabel}>{label}</Text>
       {detail ? <Text style={styles.menuDetail}>{detail}</Text> : null}
-      <Icon source="chevron-right" size={26} color={tokens.color.neutral[400]} />
+      <Icon source="chevron-right" size={26} color={tc.fg.neutral[400]} />
     </Pressable>
   );
 }
@@ -116,31 +122,31 @@ function formatPhone(value: string) {
   return value;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
-  scroll: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
+  scroll: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   content: { flexGrow: 1 },
   profileHeader: { paddingHorizontal: 16, paddingTop: 28, paddingBottom: 18,
-    borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0] },
-  title: { color: tokens.color.neutral[900], fontFamily: fontFamily.semibold, fontSize: 29, lineHeight: 38, letterSpacing: -0.6 },
+    borderBottomWidth: 1, borderBottomColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0] },
+  title: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 29, lineHeight: 38, letterSpacing: -0.6 },
   profileRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   avatar: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26,
-    backgroundColor: tokens.color.navy[50] },
-  avatarText: { color: tokens.color.navy[700], fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 28 },
+    backgroundColor: tc.bg.navy[50] },
+  avatarText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 28 },
   profileCopy: { flex: 1, gap: 2 },
-  name: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
-  phone: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  name: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
+  phone: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   body: { flex: 1, paddingHorizontal: 16, paddingTop: 21, paddingBottom: 8, gap: 18,
-    backgroundColor: tokens.color.neutral[50] },
+    backgroundColor: tc.bg.neutral[50] },
   section: { gap: 8 },
-  sectionTitle: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  group: { overflow: 'hidden', borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[0] },
+  sectionTitle: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  group: { overflow: 'hidden', borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
   menuRow: { minHeight: 51, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
-  menuRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.color.neutral[200] },
-  menuLabel: { flex: 1, color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
-  menuDetail: { color: tokens.color.neutral[400], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  pressed: { backgroundColor: tokens.color.neutral[100] },
+  menuRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.bg.neutral[200] },
+  menuLabel: { flex: 1, color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
+  menuDetail: { color: tc.fg.neutral[400], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  pressed: { backgroundColor: tc.bg.neutral[100] },
   signOutButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  signOutText: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
-});
+  signOutText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
+}));

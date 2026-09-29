@@ -7,7 +7,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   View,
@@ -16,6 +15,8 @@ import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carHireApi } from "@/features/car-hire/api";
 import { useAuthStore } from "@/store/auth-store";
@@ -26,6 +27,8 @@ tomorrow.setDate(tomorrow.getDate() + 1);
 const defaultDate = tomorrow.toISOString().slice(0, 10);
 
 export default function CarHireBookingScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const [duration, setDuration] = useState<"hour" | "day">("day");
   const [days, setDays] = useState(1);
   const [interstate, setInterstate] = useState(false);
@@ -78,7 +81,7 @@ export default function CarHireBookingScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -89,7 +92,7 @@ export default function CarHireBookingScreen() {
           <Icon
             source="arrow-left"
             size={29}
-            color={tokens.color.neutral[900]}
+            color={tc.fg.neutral[900]}
           />
         </Pressable>
         <Text style={styles.headerTitle}>Booking details</Text>
@@ -118,7 +121,7 @@ export default function CarHireBookingScreen() {
           onPress={() => setStops((current) => [...current, ""])}
         >
           <View style={styles.plus}>
-            <Icon source="plus" size={20} color={tokens.color.neutral[500]} />
+            <Icon source="plus" size={20} color={tc.fg.neutral[500]} />
           </View>
           <Text style={styles.addStopText}>Add another stop</Text>
         </Pressable>
@@ -205,10 +208,10 @@ export default function CarHireBookingScreen() {
             value={interstate}
             onValueChange={setInterstate}
             trackColor={{
-              false: tokens.color.neutral[200],
-              true: tokens.color.green[700],
+              false: tc.bg.neutral[200],
+              true: tc.bg.green[700],
             }}
-            thumbColor={tokens.color.neutral[0]}
+            thumbColor={tc.bg.neutral[0]}
           />
         </View>
         <FieldLabel label="PASSENGERS" />
@@ -272,6 +275,7 @@ export default function CarHireBookingScreen() {
 }
 
 function FieldLabel({ label }: { label: string }) {
+  const styles = useStyles();
   return <Text style={styles.label}>{label}</Text>;
 }
 function Input({
@@ -289,12 +293,14 @@ function Input({
   value?: string;
   onChangeText?: (value: string) => void;
 }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.input}>
-      <Icon source={icon} size={20} color={tokens.color.neutral[500]} />
+      <Icon source={icon} size={20} color={tc.fg.neutral[500]} />
       <TextInput
         placeholder={placeholder}
-        placeholderTextColor={tokens.color.neutral[400]}
+        placeholderTextColor={tc.fg.neutral[400]}
         style={styles.inputText}
         keyboardType={keyboardType}
         editable={editable}
@@ -305,24 +311,26 @@ function Input({
   );
 }
 function RoundButton({ icon, onPress }: { icon: string; onPress: () => void }) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={styles.roundButton}
     >
-      <Icon source={icon} size={20} color={tokens.color.neutral[900]} />
+      <Icon source={icon} size={20} color={tc.fg.neutral[900]} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     height: 80,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
@@ -335,20 +343,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 20,
   },
   content: { padding: 32, gap: 16, paddingBottom: 28 },
   pageTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 20,
     marginTop: 10,
     marginBottom: 2,
   },
   label: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.medium,
     fontSize: 13,
     marginTop: 2,
@@ -356,9 +364,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 55,
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 18,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 18,
@@ -366,7 +374,7 @@ const styles = StyleSheet.create({
   },
   inputText: {
     flex: 1,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
@@ -380,13 +388,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 29,
     alignItems: "center",
     justifyContent: "center",
   },
   addStopText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.regular,
     fontSize: 18,
   },
@@ -394,7 +402,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, gap: 10 },
   segmented: {
     flexDirection: "row",
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderRadius: 36,
     gap: 10,
   },
@@ -406,24 +414,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1.5,
     // gap: 5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   segmentActive: {
-    borderColor: tokens.color.navy[700],
-    backgroundColor: tokens.color.navy[50],
+    borderColor: tc.bg.navy[700],
+    backgroundColor: tc.bg.navy[50],
   },
   segmentText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 15,
   },
-  activeText: { color: tokens.color.navy[700] },
+  activeText: { color: tc.fg.navy[700] },
   counter: {
     height: 90,
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 20,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -433,21 +441,21 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderWidth: 3,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 38,
     alignItems: "center",
     justifyContent: "center",
   },
   count: {
     textAlign: "center",
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 30,
     lineHeight: 30,
   },
   unit: {
     textAlign: "center",
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 14,
   },
@@ -459,12 +467,12 @@ const styles = StyleSheet.create({
     marginVertical: 18,
   },
   toggleTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 18,
   },
   toggleHint: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 3,
@@ -476,43 +484,43 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   pickerCard: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderRadius: 24,
     padding: 24,
   },
   pickerTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 12,
   },
   pickerOption: {
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   pickerOptionText: {
     fontFamily: fontFamily.regular,
     fontSize: 17,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   footer: {
     padding: 32,
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderTopColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   submit: {
     height: 52,
     borderRadius: 18,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   submitDisabled: { opacity: 0.5 },
   submitText: {
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 18,
   },
-});
+}));

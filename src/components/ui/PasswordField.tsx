@@ -4,6 +4,8 @@ import { Pressable, type TextInput, type TextInputProps } from "react-native";
 
 import { tokens } from "@/theme/tokens";
 
+import { useColors } from '@/theme/use-colors';
+
 import { TextField } from "./TextField";
 
 type PasswordFieldProps = Omit<TextInputProps, "secureTextEntry"> & {
@@ -13,6 +15,7 @@ type PasswordFieldProps = Omit<TextInputProps, "secureTextEntry"> & {
 
 export const PasswordField = forwardRef<TextInput, PasswordFieldProps>(
   ({ label, error, ...inputProps }, ref) => {
+    const tc = useColors();
     const [isVisible, setIsVisible] = useState(false);
 
     return (
@@ -31,9 +34,9 @@ export const PasswordField = forwardRef<TextInput, PasswordFieldProps>(
             accessibilityLabel={isVisible ? "Hide password" : "Show password"}
           >
             {isVisible ? (
-              <EyeOff size={20} color={tokens.color.neutral[600]} />
+              <EyeOff size={20} color={tc.fg.neutral[600]} />
             ) : (
-              <Eye size={20} color={tokens.color.neutral[600]} />
+              <Eye size={20} color={tc.fg.neutral[600]} />
             )}
           </Pressable>
         }

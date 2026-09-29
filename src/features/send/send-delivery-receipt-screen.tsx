@@ -1,21 +1,25 @@
 import { router } from "expo-router";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 const HELP_NUMBER = "+2348000000000";
 
 export function SendDeliveryReceiptScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.content}>
         <View style={styles.successIcon}>
-          <Icon source="check" size={34} color={tokens.color.success[600]} />
+          <Icon source="check" size={34} color={tc.fg.success[600]} />
         </View>
         <Text style={styles.title}>Package delivered</Text>
         <Text style={styles.subtitle}>
@@ -25,7 +29,7 @@ export function SendDeliveryReceiptScreen() {
           <Text style={styles.cardLabel}>Paid to Tunde at pickup</Text>
           <Text style={styles.amount}>₦2,150</Text>
           <View style={styles.proof}>
-            <Icon source="bank" size={32} color={tokens.color.neutral[500]} />
+            <Icon source="bank" size={32} color={tc.fg.neutral[500]} />
             <View style={styles.proofText}>
               <Text style={styles.proofTitle}>Proof of delivery</Text>
               <Text style={styles.proofBody}>
@@ -63,8 +67,8 @@ export function SendDeliveryReceiptScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f7f8fa" },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   content: {
     flex: 1,
     alignItems: "center",
@@ -77,18 +81,18 @@ const styles = StyleSheet.create({
     borderRadius: 64,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#e8f6ef",
+    backgroundColor: tc.bg.success[50],
   },
   title: {
     marginTop: 32,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 42,
     textAlign: "center",
   },
   subtitle: {
     marginTop: 24,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 20,
     textAlign: "center",
@@ -101,14 +105,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   cardLabel: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 20,
     textAlign: "center",
   },
   amount: {
     marginTop: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 52,
     textAlign: "center",
@@ -120,17 +124,17 @@ const styles = StyleSheet.create({
     marginTop: 24,
     padding: 20,
     borderRadius: 18,
-    backgroundColor: "#f7f8fa",
+    backgroundColor: tc.bg.neutral[50],
   },
   proofText: { flex: 1 },
   proofTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 22,
   },
   proofBody: {
     marginTop: 6,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 17,
   },
@@ -143,22 +147,22 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   ratingPrompt: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 20,
   },
   stars: {
     marginTop: 20,
-    color: tokens.color.amber[400],
+    color: tc.fg.amber[400],
     fontSize: 38,
     letterSpacing: 6,
   },
-  emptyStar: { color: tokens.color.neutral[300] },
+  emptyStar: { color: tc.fg.neutral[300] },
   actions: {
     gap: 14,
     padding: 32,
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
+    borderTopColor: tc.bg.neutral[200],
     backgroundColor: "#fff",
   },
   helpButton: {
@@ -167,10 +171,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   helpText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 20,
   },
@@ -179,13 +183,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   doneText: {
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 22,
   },
-});
+}));
 
 export default SendDeliveryReceiptScreen;

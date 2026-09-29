@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useStaySearchStore } from "@/store/stay-search-store";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,9 +9,13 @@ import { AppHeader } from "@/features/home/components/app-header";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import { ServiceSwitcher } from "@/features/home/components/service-switcher";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function SendHomeScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const destination = useStaySearchStore((state) => state.destination);
 
   return (
@@ -30,7 +34,7 @@ export function SendHomeScreen() {
           <View style={styles.pickupDot} />
         </View>
         <View style={styles.dropoffMarker}>
-          <Icon source="map-marker" size={42} color={tokens.color.navy[700]} />
+          <Icon source="map-marker" size={42} color={tc.fg.navy[700]} />
         </View>
       </View>
       <View style={styles.content}>
@@ -68,7 +72,7 @@ export function SendHomeScreen() {
           <Icon
             source="shield-check-outline"
             size={22}
-            color={tokens.color.navy[700]}
+            color={tc.fg.navy[700]}
           />
           <Text style={styles.trustText}>
             Verified riders · you or your recipient pays the rider
@@ -80,8 +84,8 @@ export function SendHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   map: {
     height: 286,
     overflow: "hidden",
@@ -129,7 +133,7 @@ const styles = StyleSheet.create({
     left: 116,
     top: 164,
     borderRadius: 4,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
     transform: [{ rotate: "-40deg" }],
   },
   pickupMarker: {
@@ -141,7 +145,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     borderWidth: 7,
     borderColor: "rgba(33,145,93,0.25)",
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -149,7 +153,7 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderRadius: 6,
-    backgroundColor: tokens.color.success[600],
+    backgroundColor: tc.bg.success[600],
   },
   dropoffMarker: { position: "absolute", left: 292, top: 61 },
   content: { flex: 1, paddingHorizontal: 16, paddingTop: 28, gap: 12 },
@@ -159,7 +163,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 15,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
   timeline: {
     width: 21,
@@ -171,34 +175,34 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: tokens.color.success[600],
+    backgroundColor: tc.bg.success[600],
   },
   timelineLine: {
     flex: 1,
     width: 2,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   dropoffSquare: {
     width: 10,
     height: 10,
     borderRadius: 2,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   routeCopy: { flex: 1, paddingLeft: 9 },
   label: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.medium,
     fontSize: 11,
     lineHeight: 16,
   },
   value: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 23,
   },
   placeholder: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 23,
@@ -206,17 +210,17 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     marginVertical: 10,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
   },
   primaryButton: {
     height: 56,
     borderRadius: tokens.radius.medium,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
   primaryText: {
-    color: tokens.color.neutral[950],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
     fontSize: 18,
   },
@@ -229,9 +233,9 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   trustText: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 12,
     flexShrink: 1,
   },
-});
+}));

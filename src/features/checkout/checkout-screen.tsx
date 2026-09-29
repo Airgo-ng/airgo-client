@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,14 +10,19 @@ import { BookingSummaryCard } from '@/features/checkout/components/booking-summa
 import { CheckoutTextField } from '@/features/checkout/components/checkout-text-field';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
+import { useAuthStore } from '@/store/auth-store';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function CheckoutScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { roomId } = useLocalSearchParams<{ roomId?: string }>();
   const storedRoomId = useBookingStore((state) => state.roomId);
@@ -39,10 +44,13 @@ export function CheckoutScreen() {
   const nights = getNightCount(checkIn, checkOut);
   const serviceFee = quote?.processingFee || 0;
   const total = quote?.total || 0;
+  const feePercent = quote?.roomCost ? Math.round((serviceFee / quote.roomCost) * 100) : 0;
   const staySummary = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  // Figma shows guest details pre-filled from the signed-in account; guests can still edit them.
+  const user = useAuthStore((state) => state.user);
+  const [fullName, setFullName] = useState(user?.name ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const canSubmit = Boolean(quote && selectedRoom && fullName.trim() && phone.trim() && email.trim() && !submitting);
@@ -69,10 +77,10 @@ export function CheckoutScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <Pressable accessibilityLabel="Go back" accessibilityRole="button" hitSlop={12} onPress={() => router.back()} style={styles.backButton}>
-          <Icon source="arrow-left" size={24} color={tokens.color.neutral[600]} />
+          <Icon source="arrow-left" size={24} color={tc.fg.neutral[600]} />
         </Pressable>
         <Text style={styles.headerTitle}>Checkout</Text>
       </View>
@@ -88,8 +96,10 @@ export function CheckoutScreen() {
             hotelName={selectedRoom?.hotelName || ''} staySummary={staySummary} />
 
           <View style={styles.escrowNotice}>
-            <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
-            <Text style={styles.escrowText}>Your payment is held by Airgo until check in.</Text>
+            <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
+            <Text style={styles.escrowText}>
+              Your payment is held by Airgo. It is released to {selectedRoom?.hotelName || 'the property'} 1 hour after you check in.
+            </Text>
           </View>
 
           <View style={styles.section}>
@@ -129,13 +139,13 @@ export function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Price details</Text>
             <View style={styles.priceCard}>
-              <PriceRow label={`${selectedRoom?.name || 'Room'} × ${nights} nights × ${roomsRequested} rooms`} value={quote?.roomCost || 0} />
-              <PriceRow label="Service fee" value={serviceFee} />
+              <PriceRow label={`${selectedRoom?.name || 'Room'} × ${nights} ${nights === 1 ? 'night' : 'nights'}${roomsRequested > 1 ? ` × ${roomsRequested} rooms` : ''}`} value={quote?.roomCost || 0} />
+              <PriceRow label={feePercent ? `Service fee (${feePercent}%)` : 'Service fee'} value={serviceFee} />
               <View style={styles.priceDivider} />
-              <PriceRow label="Total" value={total} emphasized />
+              <PriceRow label="Total due" value={total} emphasized />
             </View>
             <View style={styles.refundable}>
-              <Icon source="check-circle-outline" size={18} color="#13915F" />
+              <Icon source="check-circle-outline" size={18} color={tc.fg.success[600]} />
               <Text style={styles.refundableText}>{quote?.refundable ? `70% refundable until ${new Date(quote.refundDeadline).toLocaleDateString('en-NG')}` : 'Non-refundable'}</Text>
             </View>
             {isLoading ? <Text>Calculating your total...</Text> : null}
@@ -154,7 +164,7 @@ export function CheckoutScreen() {
           <Button
             disabled={!canSubmit}
             mode="contained"
-            buttonColor={tokens.color.amber[400]}
+            buttonColor={tc.bg.amber[400]}
             textColor={tokens.color.neutral[900]}
             style={styles.payButton}
             contentStyle={styles.payButtonContent}
@@ -171,6 +181,7 @@ export function CheckoutScreen() {
 type PriceRowProps = { label: string; value: number; emphasized?: boolean };
 
 function PriceRow({ emphasized = false, label, value }: PriceRowProps) {
+  const styles = useStyles();
   return (
     <View style={styles.priceRow}>
       <Text style={[styles.priceLabel, emphasized && styles.emphasized]}>{label}</Text>
@@ -185,8 +196,8 @@ function formatDateRange(start: CalendarDate, end: CalendarDate) {
   return `${first} – ${last}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     width: '100%',
     minHeight: 88,
@@ -196,12 +207,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderBottomColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   backButton: { width: 24, height: 32, alignItems: 'center', justifyContent: 'center' },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 28,
@@ -225,25 +236,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   escrowText: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 19,
   },
   section: { gap: 12, marginTop: 10 },
   sectionTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 27,
     letterSpacing: -0.2,
   },
   sectionSubtitle: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -253,27 +264,27 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
   priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   priceLabel: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
   priceValue: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
-  emphasized: { color: tokens.color.neutral[900], fontFamily: fontFamily.semibold },
-  priceDivider: { height: 1, backgroundColor: tokens.color.neutral[200] },
+  emphasized: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold },
+  priceDivider: { height: 1, backgroundColor: tc.bg.neutral[200] },
   refundable: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   refundableText: {
-    color: '#13915F',
+    color: tc.fg.success[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -282,8 +293,8 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderTopColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   footerContent: {
     width: '100%',
@@ -296,13 +307,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   footerPrice: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 27,
   },
   footerCaption: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -310,4 +321,4 @@ const styles = StyleSheet.create({
   payButton: { width: 156, borderRadius: tokens.radius.small },
   payButtonContent: { height: 52 },
   payButtonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-});
+}));
