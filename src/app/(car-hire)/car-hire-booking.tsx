@@ -18,7 +18,7 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
-import { carHireApi } from "@/features/car-hire/api";
+import { carHireApi, estimateHire, money } from "@/features/car-hire/api";
 import { useAuthStore } from "@/store/auth-store";
 import { useCarHireStore } from "@/store/car-hire-store";
 
@@ -74,9 +74,10 @@ export default function CarHireBookingScreen() {
     },
     onSuccess: (booking) => {
       setBooking(booking);
-      router.replace("/car-hire-payment");
+      // Figma CH5: the owner now prices the request before anything is paid.
+      router.replace("/car-hire-sending");
     },
-    onError: (error) => Alert.alert("Could not create booking", error.message),
+    onError: (error) => Alert.alert("Could not send your request", error.message),
   });
 
   return (
@@ -222,6 +223,15 @@ export default function CarHireBookingScreen() {
           value={passengers}
           onChangeText={setPassengers}
         />
+        {car ? (
+          <View style={styles.ownerNote}>
+            <Icon source="shield-check-outline" size={18} color={tc.fg.navy[700]} />
+            <Text style={styles.ownerNoteText}>
+              The owner will review these details and send you a price. Your estimate is{" "}
+              {money(estimateHire(car, { durationUnit: duration, durationValue: days, interstate }))}. Nothing is charged until you accept.
+            </Text>
+          </View>
+        ) : null}
       </ScrollView>
       <Modal
         visible={picker !== null}
@@ -267,7 +277,7 @@ export default function CarHireBookingScreen() {
           disabled={createBooking.isPending || !car}
           style={[styles.submit, (createBooking.isPending || !car) && styles.submitDisabled]}
         >
-          <Text style={styles.submitText}>{createBooking.isPending ? "Creating booking…" : "Continue to payment"}</Text>
+          <Text style={styles.submitText}>{createBooking.isPending ? "Sending…" : "Send to owner"}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -325,6 +335,8 @@ function RoundButton({ icon, onPress }: { icon: string; onPress: () => void }) {
 }
 
 const useStyles = makeStyles((tc) => ({
+  ownerNote: { flexDirection: 'row', gap: 10, marginTop: 16, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.navy[50] },
+  ownerNoteText: { flex: 1, color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     height: 80,

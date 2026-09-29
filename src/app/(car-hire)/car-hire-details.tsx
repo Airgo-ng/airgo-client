@@ -9,13 +9,9 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
-import { carHireApi, carImage, carPrice } from "@/features/car-hire/api";
+import { carHireApi, carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
 
-const driverImage =
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=85";
-const ownerImage =
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=85";
 
 export default function CarHireDetailsScreen() {
   const tc = useColors();
@@ -130,17 +126,9 @@ export default function CarHireDetailsScreen() {
             ))}
           </View>
           <Text style={styles.sectionTitle}>Your driver</Text>
-          <PersonCard
-            image={driverImage}
-            name={car.driverName || "Assigned after booking"}
-            detail="Licensed driver"
-          />
+          <PersonCard name={car.driverName || "Assigned by the owner"} detail="Licensed driver" />
           <Text style={styles.sectionTitle}>Car owned by</Text>
-          <PersonCard
-            image={ownerImage}
-            name="Verified AirGo partner"
-            detail="Vehicle owner"
-          />
+          <PersonCard name="Verified Airgo partner" detail="Vehicle owner" />
         </View>
       </ScrollView>
       <View style={styles.footer}>
@@ -149,7 +137,7 @@ export default function CarHireDetailsScreen() {
           onPress={book}
           style={styles.bookButton}
         >
-          <Text style={styles.bookText}>Book for ₦{carPrice(car).toLocaleString()} / day</Text>
+          <Text style={styles.bookText}>Book now</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -175,30 +163,25 @@ function Stat({
   );
 }
 
-function PersonCard({
-  image,
-  name,
-  detail,
-}: {
-  image: string;
-  name: string;
-  detail: string;
-}) {
+/** No stock photos: a stranger's face would read as the customer's real driver or owner. */
+function PersonCard({ name, detail }: { name: string; detail: string }) {
   const styles = useStyles();
   return (
     <View style={styles.personCard}>
-      <Image source={{ uri: image }} style={styles.avatar} />
+      <View style={[styles.avatar, styles.initialAvatar]}>
+        <Text style={styles.initialText}>{name.charAt(0).toUpperCase()}</Text>
+      </View>
       <View>
         <Text style={styles.personName}>{name}</Text>
-        <Text style={styles.personDetail}>
-          <Text style={styles.star}>★</Text> {detail}
-        </Text>
+        <Text style={styles.personDetail}>{detail}</Text>
       </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((tc) => ({
+  initialAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
+  initialText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   scrollContent: { paddingBottom: 24 },

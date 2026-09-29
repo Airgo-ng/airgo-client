@@ -10,10 +10,6 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
-const driverImage =
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=85";
-const ownerImage =
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85";
 
 export default function CarHireBookingDetailScreen() {
   const tc = useColors();
@@ -56,13 +52,13 @@ export default function CarHireBookingDetailScreen() {
           {booking.status} · {new Date(booking.checkIn).toLocaleString()}
         </Text>
         <PersonCard
-          image={ownerImage}
+          
           role="OWNER"
           name={booking.partnerName || "Verified AirGo partner"}
           detail="Vehicle owner"
         />
         <PersonCard
-          image={driverImage}
+          
           role="DRIVER"
           name={booking.driverName || car.driverName || "Assigned driver"}
           detail="Licensed driver"
@@ -107,12 +103,10 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 function PersonCard({
-  image,
   role,
   name,
   detail,
 }: {
-  image: string;
   role: string;
   name: string;
   detail: string;
@@ -120,7 +114,7 @@ function PersonCard({
   const styles = useStyles();
   return (
     <View style={styles.personCard}>
-      <Image source={{ uri: image }} style={styles.avatar} />
+      <View style={[styles.avatar, styles.initialAvatar]}><Text style={styles.initialText}>{name.charAt(0).toUpperCase()}</Text></View>
       <View>
         <Text style={styles.role}>{role}</Text>
         <Text style={styles.personName}>{name}</Text>
@@ -131,6 +125,8 @@ function PersonCard({
 }
 
 const useStyles = makeStyles((tc) => ({
+  initialAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
+  initialText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   missing: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: {

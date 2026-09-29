@@ -41,7 +41,11 @@ export default function CarHirePaymentScreen() {
     onSuccess: (result) => {
       if (result.kind === "status") {
         if (result.result.status === "success") router.replace("/car-hire-booked");
-        else Alert.alert("Payment not confirmed", "Complete the Paystack payment, then check again.");
+        else if (["failed", "abandoned", "reversed"].includes(result.result.status)) {
+          // The last checkout can no longer complete; the next tap opens a fresh one.
+          setReference(null);
+          Alert.alert("Payment didn't go through", "Nothing was charged. Tap pay to try again.");
+        } else Alert.alert("Payment not confirmed", "Complete the Paystack payment, then check again.");
       }
     },
     onError: (error) => Alert.alert("Payment failed", error.message),
@@ -103,7 +107,7 @@ export default function CarHirePaymentScreen() {
         <PaymentOption
           icon="credit-card-outline"
           title="Debit card"
-          subtitle="Visa ending 4417"
+          subtitle="Paystack secured"
           selected={paymentMethod === "card"}
           onPress={() => setPaymentMethod("card")}
         />

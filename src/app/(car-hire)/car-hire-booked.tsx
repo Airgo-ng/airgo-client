@@ -19,10 +19,6 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { useCarHireStore } from "@/store/car-hire-store";
 
-const driverImage =
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=85";
-const ownerImage =
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=85";
 
 const confettiColors = ["#11118F", "#FFB71B", "#138A5B", "#E76F51", "#7B61FF"];
 
@@ -108,8 +104,8 @@ export default function CarHireBookedScreen() {
           />
         </View>
         <Text style={styles.contactTitle}>Their contact</Text>
-        <ContactCard image={driverImage} role="DRIVER" name={booking?.driverName || car?.driverName || "Assigned driver"} phone={booking?.driverPhone} />
-        <ContactCard image={ownerImage} role="OWNER" name={booking?.partnerName || "Verified AirGo partner"} />
+        <ContactCard  role="DRIVER" name={booking?.driverName || car?.driverName || "Assigned driver"} phone={booking?.driverPhone} />
+        <ContactCard  role="OWNER" name={booking?.partnerName || "Verified AirGo partner"} />
       </ScrollView>
       <View style={styles.footer}>
         <Pressable
@@ -134,12 +130,10 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 function ContactCard({
-  image,
   role,
   name,
   phone,
 }: {
-  image: string;
   role: string;
   name: string;
   phone?: string;
@@ -148,7 +142,7 @@ function ContactCard({
   const styles = useStyles();
   return (
     <View style={styles.contact}>
-      <Image source={{ uri: image }} style={styles.avatar} />
+      <View style={[styles.avatar, styles.initialAvatar]}><Text style={styles.initialText}>{name.charAt(0).toUpperCase()}</Text></View>
       <View style={styles.contactCopy}>
         <Text style={styles.role}>{role}</Text>
         <Text style={styles.name}>{name}</Text>
@@ -167,6 +161,8 @@ function ContactCard({
 }
 
 const useStyles = makeStyles((tc) => ({
+  initialAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
+  initialText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   confettiLayer: { ...StyleSheet.absoluteFill, zIndex: 5, overflow: "hidden" },
   confetti: {
