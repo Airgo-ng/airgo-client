@@ -110,6 +110,11 @@ export function PaymentScreen() {
             </View>
             <PrimaryButton label="Try another payment method" onPress={() => tryAgain()} />
             <SecondaryButton label="Try bank transfer" onPress={() => tryAgain('Bank transfer')} />
+            <Pressable accessibilityRole="link" style={styles.supportLink}
+              onPress={() => void Linking.openURL(`mailto:support@airgo.ng?subject=${encodeURIComponent(`Payment issue ${bookingId}`)}`)}>
+              <Icon source="message-outline" size={16} color={tc.fg.navy[700]} />
+              <Text style={styles.supportText}>Contact support</Text>
+            </Pressable>
           </View>
         ) : null}
         {!failed ? (<>
@@ -222,6 +227,8 @@ const useStyles = makeStyles((tc) => ({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12,
     borderWidth: 1, borderColor: tc.bg.neutral[200], borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0],
   },
+  supportLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  supportText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20 },
   amountDueLabel: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
   amountDueValue: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 16, lineHeight: 22 },
   eyebrow: {

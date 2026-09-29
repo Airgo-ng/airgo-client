@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
-import { Image, Linking, ScrollView, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from './components/booking-header';
 import { InfoRow } from './components/info-row';
+import { formatMonthDay } from './booking-summary';
 import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { getDateLabel, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { useBookingStore } from '@/store/booking-store';
@@ -32,6 +35,11 @@ export function BookingDetailsScreen() {
   const rooms = booking?.rooms || 1;
   const adults = booking?.adults || 1;
   const paid = booking ? bookingAmount(booking.totalPrice) : 0;
+  const reference = bookingId ? bookingId.slice(0, 12).toUpperCase() : '—';
+  const hotelName = selectedRoom?.hotelName || 'the property';
+  const [copied, setCopied] = useState(false);
+  const copyReference = () => { if (!bookingId) return; void Clipboard.setStringAsync(reference); setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  const refundDeadline = cancelQuote.data?.eligible ? new Date(cancelQuote.data.refundDeadline) : null;
   const isPaid = !!booking && ['Paid', 'Paid - Escrow Secured', 'Confirmed'].includes(booking.status);
 
   const openDirections = () => { const address = booking?.deliveryAddress || selectedRoom?.hotelAddress;
@@ -46,7 +54,7 @@ export function BookingDetailsScreen() {
           <Icon source="shield-check-outline" size={23} color={tc.fg.navy[700]} />
           <View style={styles.escrowCopy}>
             <Text style={styles.escrowTitle}>{isPaid ? `${money(paid)} held in escrow` : `Booking ${booking?.status || 'loading'}`}</Text>
-            <Text style={styles.escrowBody}>{isPaid ? `Released after check in. ${cancelQuote.data?.eligible ? `Cancel before ${new Date(cancelQuote.data.refundDeadline).toLocaleDateString('en-NG')} for a 70% refund.` : ''}` : 'Payment status will appear here.'}</Text>
+            <Text style={styles.escrowBody}>{isPaid ? `Released to ${hotelName} after you check in on ${formatMonthDay(checkIn)}.${refundDeadline ? ` Cancel before ${refundDeadline.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} for a 70% refund.` : ''}` : 'Payment status will appear here.'}</Text>
           </View>
         </View>
 
@@ -61,7 +69,10 @@ export function BookingDetailsScreen() {
 
         <Text style={styles.sectionTitle}>Booking details</Text>
         <View style={styles.detailsCard}>
-          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} trailing={<Icon source="content-copy" size={17} color={tc.fg.neutral[600]} />} />
+          <InfoRow label="Reference" value={reference} trailing={
+            <Pressable accessibilityRole="button" accessibilityLabel="Copy booking reference" hitSlop={10} onPress={copyReference}>
+              <Icon source={copied ? 'check' : 'content-copy'} size={17} color={copied ? tc.fg.success[600] : tc.fg.neutral[600]} />
+            </Pressable>} />
           <InfoRow label="Check in" value={`${getDateLabel(checkIn)} · from 2:00 pm`} />
           <InfoRow label="Check out" value={`${getDateLabel(checkOut)} · by 11:00 am`} />
           <InfoRow label="Guests" value={`${adults} ${adults === 1 ? 'adult' : 'adults'}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`} />

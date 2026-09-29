@@ -61,7 +61,9 @@ export function BookingConfirmationScreen() {
 
         <View style={styles.escrowNotice}>
           <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
-          <Text style={styles.escrowText}>Your money stays protected until check in. The property is paid after you arrive.</Text>
+          <Text style={styles.escrowText}>
+            Your money stays protected until check in. {selectedRoom?.hotelName || 'The property'} is paid after you arrive.
+          </Text>
         </View>
         {error ? <Text>Could not load booking. {error.message}</Text> : null}
 
@@ -74,6 +76,9 @@ export function BookingConfirmationScreen() {
           labelStyle={styles.buttonLabel}
           onPress={() => router.replace({ pathname: '/booking-details', params: { bookingId } })}>
           View booking
+        </Button>
+        <Button mode="text" textColor={tc.fg.navy[700]} labelStyle={styles.homeLabel} onPress={() => router.replace('/')}>
+          Back to home
         </Button>
       </View>
     </View>
@@ -135,9 +140,10 @@ const useStyles = makeStyles((tc) => ({
     fontSize: 14,
     lineHeight: 20,
   },
+  homeLabel: { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   amountValue: {
     color: tc.fg.neutral[900],
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semibold,
     fontSize: 18,
     lineHeight: 24,
   },

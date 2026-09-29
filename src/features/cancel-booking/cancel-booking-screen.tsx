@@ -30,6 +30,8 @@ export function CancelBookingScreen() {
     queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
   const { data: quote, error: quoteError } = useQuery({ queryKey: ['cancellation-quote', bookingId],
     queryFn: () => staysApi.cancellationQuote(bookingId), enabled: !!bookingId });
+  const { data: room } = useQuery({ queryKey: ['room', booking?.itemId],
+    queryFn: () => staysApi.room(booking!.itemId), enabled: !!booking?.itemId });
   const checkIn = parseCalendarDate(booking?.checkIn.slice(0, 10) || useStaySearchStore.getState().checkIn);
   const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || useStaySearchStore.getState().checkOut);
   const paid = quote?.paid || 0;
@@ -51,8 +53,8 @@ export function CancelBookingScreen() {
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <BookingHeader title="Cancel booking" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Cancel your stay at {booking?.itemName || 'this property'}?</Text>
-        <Text style={styles.subtitle}>{formatStayRange(checkIn, checkOut)}</Text>
+        <Text style={styles.title}>Cancel your stay at {room?.hotelName || booking?.itemName || 'this property'}?</Text>
+        <Text style={styles.subtitle}>{formatStayRange(checkIn, checkOut)}{room?.name ? ` · ${room.name}` : ''}</Text>
 
         <Text style={styles.sectionTitle}>What you get back</Text>
         <View style={styles.refundCard}>
@@ -69,7 +71,7 @@ export function CancelBookingScreen() {
           <Icon source="shield-check-outline" size={23} color={tc.fg.navy[700]} />
           <View style={styles.noticeCopy}>
             <Text style={styles.noticeTitle}>Refunded from escrow</Text>
-          <Text style={styles.noticeBody}>A refund request will be sent to Paystack. Check its status in your booking.</Text>
+          <Text style={styles.noticeBody}>Your money is still held by Airgo, not the hotel. It returns to your bank within 3 to 5 working days.</Text>
           </View>
         </View>
 

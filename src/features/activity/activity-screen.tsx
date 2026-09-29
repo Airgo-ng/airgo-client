@@ -1,17 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Animated,
-  Image,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import { useMemo, useState } from "react";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatStayRange } from "@/features/booking-details/booking-summary";
+import { getNightCount, parseCalendarDate } from "@/features/date-picker/date-utils";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import {
   type Booking,
@@ -20,303 +16,164 @@ import {
   money,
   staysApi,
 } from "@/features/stays/stays-api";
+import { useAuthStore } from "@/store/auth-store";
 import { useBookingStore } from "@/store/booking-store";
 import { useRideStore } from "@/store/ride-store";
 import { tokens } from "@/theme/tokens";
-
-import { makeStyles, useColors } from '@/theme/use-colors';
+import type { ThemeColors } from "@/theme/palette";
+import { makeStyles, useColors } from "@/theme/use-colors";
 import { fontFamily } from "@/theme/typography";
 
-type TimeTab = "Upcoming" | "Past";
-type ActivityFilter = "All" | "Stays" | "Rides" | "Send" | "Car Hire";
+// Figma 16 Activity: one list of everything the customer has booked, filtered by service.
+type ActivityFilter = "All" | "Stays" | "Rides" | "Send" | "Car hire";
+const filters: ActivityFilter[] = ["All", "Stays", "Rides", "Send", "Car hire"];
 
-const filters: ActivityFilter[] = ["All", "Stays", "Rides", "Send", "Car Hire"];
+type StatusTone = "brand" | "success" | "warning" | "neutral";
 
 export function ActivityScreen() {
-  const styles = useStyles();
   const tc = useColors();
-  const bookingId = useBookingStore((state) => state.bookingId);
-
-  const rideCompleted = useRideStore((state) => state.completed);
-  const ridePickup = useRideStore((state) => state.pickup);
-  const rideDropoff = useRideStore((state) => state.dropoff);
-  const rideDriver = useRideStore((state) => state.driver);
-  const rideFare = useRideStore((state) => state.fare);
-
-  const [tab, setTab] = useState<TimeTab>("Upcoming");
+  const styles = useStyles();
   const [filter, setFilter] = useState<ActivityFilter>("All");
+  const signedIn = useAuthStore((state) => Boolean(state.token));
+  const bookingId = useBookingStore((state) => state.bookingId);
+  const ride = useRideStore();
 
-  const contentOpacity = useRef(new Animated.Value(1)).current;
-  const contentTranslateY = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    contentOpacity.setValue(0.7);
-    contentTranslateY.setValue(8);
-
-    Animated.parallel([
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentTranslateY, {
-        toValue: 0,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [tab, filter, contentOpacity, contentTranslateY]);
-
-  const {
-    data: booking,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["booking", bookingId],
-    queryFn: () => staysApi.booking(bookingId),
-    enabled: !!bookingId,
+  // Signed-in customers get their full history; guests still see the booking made on this device.
+  const history = useQuery({ queryKey: ["bookings"], queryFn: staysApi.bookings, enabled: signedIn });
+  const [current] = useQueries({
+    queries: [{ queryKey: ["booking", bookingId], queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId }],
   });
 
-  const visibleBooking = useMemo(() => {
-    if (!booking) {
-      return null;
-    }
+  const bookings = useMemo(() => {
+    const list = [...(history.data ?? [])];
+    if (current.data && !list.some((item) => item._id === current.data._id)) list.push(current.data);
+    return list.sort((a, b) => Date.parse(b.checkIn) - Date.parse(a.checkIn));
+  }, [history.data, current.data]);
 
-    const matchesFilter =
-      filter === "All" ||
-      (filter === "Stays" && booking.itemType === "hotel") ||
-      (filter === "Car Hire" && booking.itemType === "car");
-
-    if (!matchesFilter) {
-      return null;
-    }
-
-    const past = isPastBooking(booking);
-
-    if (tab === "Past" && !past) {
-      return null;
-    }
-
-    if (tab === "Upcoming" && past) {
-      return null;
-    }
-
-    return booking;
-  }, [booking, filter, tab]);
-
-  const showRide =
-    rideCompleted && (filter === "All" || filter === "Rides") && tab === "Past";
-
-  const hasActivity = showRide || Boolean(visibleBooking);
+  const visible = bookings.filter((booking) =>
+    filter === "All" ||
+    (filter === "Stays" && booking.itemType === "hotel") ||
+    (filter === "Car hire" && booking.itemType === "car"));
+  const showRide = ride.completed && (filter === "All" || filter === "Rides");
+  const isLoading = history.isLoading || current.isLoading;
+  const failed = !isLoading && !bookings.length && (history.error || current.error);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
-
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Activity</Text>
-
-          <View style={styles.tabs}>
-            <Pressable
-              style={[styles.tab, tab === "Upcoming" && styles.activeTab]}
-              onPress={() => setTab("Upcoming")}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  tab === "Upcoming" && styles.activeTabText,
-                ]}
-              >
-                Upcoming
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.tab, tab === "Past" && styles.activeTab]}
-              onPress={() => setTab("Past")}
-            >
-              <Text
-                style={[styles.tabText, tab === "Past" && styles.activeTabText]}
-              >
-                Past
-              </Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filters}
-          >
-            {filters.map((item) => {
-              const active = filter === item;
-
-              return (
-                <Pressable
-                  key={item}
-                  onPress={() => setFilter(item)}
-                  style={[styles.filter, active && styles.activeFilter]}
-                >
-                  <Text
-                    style={[
-                      styles.filterText,
-                      active && styles.activeFilterText,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        <Animated.View
-          style={[
-            styles.content,
-            {
-              opacity: contentOpacity,
-              transform: [{ translateY: contentTranslateY }],
-            },
-          ]}
-        >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
-          >
-            {isLoading && (
-              <View style={styles.center}>
-                <Text style={styles.mutedText}>Loading activity...</Text>
-              </View>
-            )}
-
-            {error && (
-              <View style={styles.center}>
-                <Text style={styles.errorText}>
-                  Unable to load your activity.
-                </Text>
-              </View>
-            )}
-
-            {!isLoading && !error && !hasActivity && <EmptyActivity />}
-
-            {showRide && (
-              <RideActivityCard
-                pickup={ridePickup}
-                dropoff={rideDropoff}
-                driver={rideDriver}
-                fare={rideFare}
-              />
-            )}
-
-            {visibleBooking && <ActivityCard booking={visibleBooking} />}
-          </ScrollView>
-        </Animated.View>
-
-        <BottomNavigation />
+      <View style={styles.header}>
+        <Text style={styles.title}>Activity</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {filters.map((item) => {
+            const active = filter === item;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setFilter(item)}
+                style={[styles.filter, active && styles.activeFilter]}>
+                <Text style={[styles.filterText, active && styles.activeFilterText]}>{item}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {isLoading ? <Text style={styles.muted}>Loading activity...</Text> : null}
+        {failed ? <Text style={styles.muted}>Unable to load your activity. Pull down or try again later.</Text> : null}
+        {showRide ? (
+          <ActivityCard
+            icon="car"
+            status={{ label: "COMPLETED", tone: "success" }}
+            title="Ride"
+            subtitle={`${ride.pickup || "Pickup"} → ${ride.dropoff || "Drop-off"}`}
+            meta={ride.driver ? `${ride.driver} · driver` : undefined}
+            amount={ride.fare}
+            onPress={() => router.push("/trip-details")}
+          />
+        ) : null}
+        {visible.map((booking) => <BookingActivityCard key={booking._id} booking={booking} />)}
+        {!isLoading && !failed && !visible.length && !showRide ? <EmptyActivity /> : null}
+      </ScrollView>
+      <BottomNavigation />
     </SafeAreaView>
   );
 }
 
-function RideActivityCard({
-  pickup,
-  dropoff,
-  driver,
-  fare,
-}: {
-  pickup?: string | null;
-  dropoff?: string | null;
-  driver?: string | null;
-  fare?: number | null;
-}) {
-  const tc = useColors();
-  const styles = useStyles();
-  return (
-    <Pressable style={styles.card} onPress={() => router.push("/trip-details")}>
-      <View style={styles.cardIcon}>
-        <Icon source="car" size={22} color={tc.fg.navy[700]} />
-      </View>
-
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle}>Ride</Text>
-
-        <Text style={styles.cardSubtitle}>
-          {pickup || "Pickup"} → {dropoff || "Drop-off"}
-        </Text>
-
-        {driver ? <Text style={styles.cardMeta}>Driver: {driver}</Text> : null}
-
-        {fare != null ? (
-          <Text style={styles.cardAmount}>{money(fare)}</Text>
-        ) : null}
-      </View>
-
-      <Icon
-        source="chevron-right"
-        size={22}
-        color={tc.fg.neutral[500]}
-      />
-    </Pressable>
-  );
-}
-
-function ActivityCard({ booking }: { booking: Booking }) {
-  const tc = useColors();
-  const styles = useStyles();
+function BookingActivityCard({ booking }: { booking: Booking }) {
   const isStay = booking.itemType === "hotel";
-
   const { data: room } = useQuery({
     queryKey: ["room", booking.itemId],
     queryFn: () => staysApi.room(booking.itemId),
     enabled: isStay && Boolean(booking.itemId),
   });
-
-  const roomName = room?.name;
-  const hotelName = room?.hotelName;
-
-  const title =
-    booking.itemType === "hotel"
-      ? hotelName || roomName || "Hotel booking"
-      : "Car hire";
-
-  const subtitle =
-    booking.itemType === "hotel" ? roomName || "Stay" : "Car hire booking";
-
-  const image = imageSource(room?.image ?? room?.images?.[0]);
+  const checkIn = parseCalendarDate(booking.checkIn.slice(0, 10));
+  const checkOut = parseCalendarDate(booking.checkOut.slice(0, 10));
+  const nights = getNightCount(checkIn, checkOut);
+  const [itemTitle, itemSubtitle] = booking.itemName.split(" - ");
 
   return (
-    <Pressable style={styles.card}>
-      {image ? (
-        <Image source={image} style={styles.cardImage} />
-      ) : (
-        <View style={styles.cardIcon}>
-          <Icon
-            source={booking.itemType === "hotel" ? "bed" : "car"}
-            size={22}
-            color={tc.fg.navy[700]}
-          />
+    <ActivityCard
+      image={isStay ? imageSource(room?.image ?? room?.images?.[0]) : undefined}
+      icon={isStay ? "bed" : "car"}
+      status={statusFor(booking)}
+      title={room?.hotelName || itemTitle || (isStay ? "Stay" : "Car hire")}
+      subtitle={room?.name || itemSubtitle}
+      meta={`${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
+      reference={booking._id.slice(0, 12).toUpperCase()}
+      amount={bookingAmount(booking.totalPrice)}
+      onPress={() => router.push({ pathname: "/booking-details", params: { bookingId: booking._id } })}
+    />
+  );
+}
+
+type ActivityCardProps = {
+  image?: ReturnType<typeof imageSource>;
+  icon: string;
+  status: { label: string; tone: StatusTone };
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  reference?: string;
+  amount?: number | null;
+  onPress: () => void;
+};
+
+function ActivityCard({ amount, icon, image, meta, onPress, reference, status, subtitle, title }: ActivityCardProps) {
+  const tc = useColors();
+  const styles = useStyles();
+  const tone = toneColors(tc, status.tone);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.cardBody}>
+        {image ? (
+          <Image source={image} style={styles.thumb} />
+        ) : (
+          <View style={[styles.thumb, styles.iconThumb]}>
+            <Icon source={icon} size={22} color={tc.fg.navy[700]} />
+          </View>
+        )}
+        <View style={styles.cardCopy}>
+          <View style={[styles.badge, { backgroundColor: tone.bg }]}>
+            <Text style={[styles.badgeText, { color: tone.fg }]}>{status.label}</Text>
+          </View>
+          <Text numberOfLines={1} style={styles.cardTitle}>{title}</Text>
+          {subtitle ? <Text numberOfLines={1} style={styles.cardMeta}>{subtitle}</Text> : null}
+          {meta ? <Text numberOfLines={1} style={styles.cardMeta}>{meta}</Text> : null}
         </View>
-      )}
-
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle}>{title}</Text>
-
-        <Text style={styles.cardSubtitle}>{subtitle}</Text>
-
-        <Text style={styles.cardMeta}>{formatBookingDates(booking)}</Text>
-
-        <Text style={styles.cardAmount}>{money(bookingAmount(booking.itemId))}</Text>
-
-        <Text style={styles.status}>{bookingStatus(booking)}</Text>
+        <Icon source="chevron-right" size={22} color={tc.fg.neutral[400]} />
       </View>
-
-      <Icon
-        source="chevron-right"
-        size={22}
-        color={tc.fg.neutral[500]}
-      />
+      {reference || amount != null ? (
+        <View style={styles.cardFooter}>
+          <Text style={styles.reference}>{reference ?? ""}</Text>
+          {amount != null ? <Text style={styles.amount}>{money(amount)}</Text> : null}
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -327,266 +184,65 @@ function EmptyActivity() {
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Icon
-          source="calendar-blank-outline"
-          size={32}
-          color={tc.fg.navy[700]}
-        />
+        <Icon source="calendar-blank-outline" size={32} color={tc.fg.navy[700]} />
       </View>
-
       <Text style={styles.emptyTitle}>No activity yet</Text>
-
-      <Text style={styles.emptyText}>
-        Your bookings on this device will appear here.
-      </Text>
+      <Text style={styles.muted}>Your stays, rides, deliveries and car hires will appear here.</Text>
     </View>
   );
 }
 
-function isPastBooking(booking: Booking) {
+function statusFor(booking: Booking): { label: string; tone: StatusTone } {
   const status = String(booking.status ?? "").toLowerCase();
-
-  if (
-    status === "completed" ||
-    status === "cancelled" ||
-    status === "refunded"
-  ) {
-    return true;
-  }
-
-  if (!booking.checkOut) {
-    return false;
-  }
-
-  const checkout = new Date(booking.checkOut);
-
-  if (Number.isNaN(checkout.getTime())) {
-    return false;
-  }
-
-  return checkout.getTime() < Date.now();
+  if (status.includes("cancel")) return { label: "CANCELLED", tone: "neutral" };
+  if (status.includes("refund")) return { label: "REFUNDED", tone: "neutral" };
+  if (status.includes("complete") || Date.parse(booking.checkOut) < Date.now()) return { label: "COMPLETED", tone: "success" };
+  if (status.includes("escrow") || status.includes("paid") || status.includes("confirm")) return { label: "ESCROW HELD", tone: "brand" };
+  return { label: "AWAITING PAYMENT", tone: "warning" };
 }
 
-function bookingStatus(booking: Booking) {
-  const status = String(booking.status ?? "").toLowerCase();
-
-  if (status === "completed") return "Completed";
-  if (status === "cancelled") return "Cancelled";
-  if (status === "refunded") return "Refunded";
-  if (status === "confirmed") return "Confirmed";
-
-  return booking.status || "Pending";
-}
-
-function formatBookingDates(booking: Booking) {
-  if (!booking.checkIn || !booking.checkOut) {
-    return "Dates unavailable";
+function toneColors(tc: ThemeColors, tone: StatusTone) {
+  switch (tone) {
+    case "success": return { bg: tc.bg.success[50], fg: tc.fg.success[600] };
+    case "warning": return { bg: tc.bg.amber[50], fg: tc.fg.amber[800] };
+    case "neutral": return { bg: tc.bg.neutral[100], fg: tc.fg.neutral[600] };
+    default: return { bg: tc.bg.navy[50], fg: tc.fg.navy[700] };
   }
-
-  const start = new Date(booking.checkIn);
-  const end = new Date(booking.checkOut);
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return "Dates unavailable";
-  }
-
-  return `${start.toLocaleDateString()} - ${end.toLocaleDateString()}`;
 }
 
 const useStyles = makeStyles((tc) => ({
-  safeArea: {
-    flex: 1,
-    backgroundColor: tc.bg.neutral[0],
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-
-  title: {
-    fontFamily: fontFamily.bold,
-    fontSize: 28,
-    color: tc.fg.navy[900],
-    marginBottom: 18,
-  },
-
-  tabs: {
-    flexDirection: "row",
-    gap: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: tc.bg.neutral[200],
-  },
-
-  tab: {
-    paddingBottom: 12,
-  },
-
-  activeTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: tc.bg.navy[700],
-  },
-
-  tabText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 15,
-    color: tc.fg.neutral[500],
-  },
-
-  activeTabText: {
-    color: tc.fg.navy[700],
-  },
-
-  filters: {
-    minHeight: 46,
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 8,
-  },
-
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
+  header: { paddingHorizontal: 16, paddingTop: 24, gap: 16, backgroundColor: tc.bg.neutral[0], paddingBottom: 12,
+    borderBottomWidth: 1, borderBottomColor: tc.bg.neutral[200] },
+  title: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 },
+  filters: { gap: 8, paddingRight: 16 },
   filter: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: tc.bg.neutral[100],
+    height: 36, justifyContent: "center", paddingHorizontal: 14, borderRadius: tokens.radius.small,
+    borderWidth: 1, borderColor: tc.bg.neutral[200], backgroundColor: tc.bg.neutral[0],
   },
-
-  activeFilter: {
-    backgroundColor: tc.bg.navy[700],
+  activeFilter: { borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[50] },
+  filterText: { color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  activeFilterText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium },
+  scroll: { flex: 1 },
+  list: { width: "100%", maxWidth: 390, alignSelf: "center", padding: 16, gap: 12 },
+  card: { overflow: "hidden", borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
+  pressed: { opacity: 0.9 },
+  cardBody: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
+  thumb: { width: 56, height: 56, borderRadius: tokens.radius.small },
+  iconThumb: { alignItems: "center", justifyContent: "center", backgroundColor: tc.bg.navy[50] },
+  cardCopy: { flex: 1, gap: 2 },
+  badge: { alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginBottom: 2 },
+  badgeText: { fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 14, letterSpacing: 0.4 },
+  cardTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
+  cardMeta: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  cardFooter: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12, paddingVertical: 10,
+    borderTopWidth: 1, borderTopColor: tc.bg.neutral[100], backgroundColor: tc.bg.neutral[50],
   },
-
-  filterText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 13,
-    color: tc.fg.neutral[600],
-  },
-
-  activeFilterText: {
-    color: tc.fg.neutral[0],
-  },
-
-  content: {
-    flex: 1,
-  },
-
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 120,
-  },
-
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    marginBottom: 12,
-    borderRadius: 16,
-    backgroundColor: tc.bg.neutral[0],
-    borderWidth: 1,
-    borderColor: tc.bg.neutral[200],
-  },
-
-  cardIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tc.bg.neutral[100],
-  },
-
-  cardImage: {
-    width: 58,
-    height: 58,
-    borderRadius: 12,
-  },
-
-  cardContent: {
-    flex: 1,
-    marginLeft: 12,
-  },
-
-  cardTitle: {
-    fontFamily: fontFamily.bold,
-    fontSize: 16,
-    color: tc.fg.navy[900],
-  },
-
-  cardSubtitle: {
-    marginTop: 3,
-    fontFamily: fontFamily.regular,
-    fontSize: 13,
-    color: tc.fg.neutral[600],
-  },
-
-  cardMeta: {
-    marginTop: 4,
-    fontFamily: fontFamily.regular,
-    fontSize: 12,
-    color: tc.fg.neutral[500],
-  },
-
-  cardAmount: {
-    marginTop: 6,
-    fontFamily: fontFamily.bold,
-    fontSize: 14,
-    color: tc.fg.navy[700],
-  },
-
-  status: {
-    marginTop: 4,
-    fontFamily: fontFamily.medium,
-    fontSize: 12,
-    color: tc.fg.green[700],
-  },
-
-  center: {
-    paddingVertical: 40,
-    alignItems: "center",
-  },
-
-  mutedText: {
-    color: tc.fg.neutral[500],
-    fontFamily: fontFamily.regular,
-  },
-
-  errorText: {
-    color: tc.fg.danger,
-    fontFamily: fontFamily.medium,
-  },
-
-  empty: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 70,
-    paddingHorizontal: 30,
-  },
-
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tc.bg.neutral[100],
-    marginBottom: 16,
-  },
-
-  emptyTitle: {
-    fontFamily: fontFamily.bold,
-    fontSize: 18,
-    color: tc.fg.navy[900],
-  },
-
-  emptyText: {
-    marginTop: 8,
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: 14,
-    color: tc.fg.neutral[500],
-  },
+  reference: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  amount: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 15, lineHeight: 20 },
+  muted: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: "center" },
+  empty: { alignItems: "center", gap: 10, paddingTop: 64, paddingHorizontal: 24 },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: tc.bg.navy[50] },
+  emptyTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 18, lineHeight: 24 },
 }));
