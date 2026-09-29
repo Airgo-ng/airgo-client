@@ -19,12 +19,45 @@ import { tokens } from "@/theme/tokens";
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carHireApi, estimateHire, money } from "@/features/car-hire/api";
+import { CalendarMonth } from "@/features/date-picker/components/calendar-month";
+import {
+  type CalendarDate,
+  dateKey,
+  getDateLabel,
+  parseCalendarDate,
+  serializeCalendarDate,
+} from "@/features/date-picker/date-utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useCarHireStore } from "@/store/car-hire-store";
 
-const tomorrow = new Date();
-tomorrow.setDate(tomorrow.getDate() + 1);
-const defaultDate = tomorrow.toISOString().slice(0, 10);
+// Local calendar dates (not UTC) so late-night bookings don't land on the wrong day.
+function localDate(date: Date): CalendarDate {
+  return { year: date.getFullYear(), month: date.getMonth(), day: date.getDate() };
+}
+const MAX_MONTHS_AHEAD = 6;
+// Pickup slots every 30 minutes, 5:00am to 10:30pm.
+const TIME_SLOTS = Array.from({ length: 36 }, (_, index) => {
+  const minutes = 5 * 60 + index * 30;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
+
+function timeLabel(value: string) {
+  const [hours, minutes] = value.split(":").map(Number);
+  const suffix = hours >= 12 ? "pm" : "am";
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+}
+
+function defaultPickupDate() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return serializeCalendarDate(localDate(tomorrow));
+}
+
+// Slots at least an hour from now, so the owner has time to respond.
+function availableSlots(pickupDate: string) {
+  const soonest = Date.now() + 60 * 60 * 1000;
+  return TIME_SLOTS.filter((slot) => new Date(`${pickupDate}T${slot}:00`).getTime() >= soonest);
+}
 
 export default function CarHireBookingScreen() {
   const tc = useColors();
@@ -36,9 +69,25 @@ export default function CarHireBookingScreen() {
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [passengers, setPassengers] = useState("1");
-  const [pickupDate, setPickupDate] = useState(defaultDate);
+  const [pickupDate, setPickupDate] = useState(defaultPickupDate);
   const [pickupTime, setPickupTime] = useState("09:00");
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
+  const today = localDate(new Date());
+  const [shownMonth, setShownMonth] = useState({ year: today.year, month: today.month });
+  const monthsAhead = (shownMonth.year - today.year) * 12 + shownMonth.month - today.month;
+  const moveMonth = (step: number) =>
+    setShownMonth(({ year, month }) => {
+      const next = new Date(year, month + step, 1);
+      return { year: next.getFullYear(), month: next.getMonth() };
+    });
+  const chooseDate = (date: CalendarDate) => {
+    if (dateKey(date) < dateKey(today)) return;
+    const value = serializeCalendarDate(date);
+    setPickupDate(value);
+    const slots = availableSlots(value);
+    if (!slots.includes(pickupTime)) setPickupTime(slots[0] ?? "");
+    setPicker(slots.length ? "time" : null);
+  };
   const car = useCarHireStore((state) => state.selectedCar);
   const setDraft = useCarHireStore((state) => state.setDraft);
   const setBooking = useCarHireStore((state) => state.setBooking);
@@ -50,7 +99,7 @@ export default function CarHireBookingScreen() {
       if (!pickup.trim() || !destination.trim()) throw new Error("Enter a pickup and destination.");
       if (!Number.isInteger(passengerCount) || passengerCount < 1) throw new Error("Enter a valid passenger count.");
       const pickupAt = new Date(`${pickupDate}T${pickupTime}:00`);
-      if (Number.isNaN(pickupAt.getTime()) || pickupAt <= new Date()) throw new Error("Choose a future pickup date and time.");
+      if (!pickupTime || Number.isNaN(pickupAt.getTime()) || pickupAt <= new Date()) throw new Error("Choose a future pickup date and time.");
       const draft = {
         pickupAddress: pickup.trim(),
         destinationAddress: destination.trim(),
@@ -134,7 +183,7 @@ export default function CarHireBookingScreen() {
             <Pressable onPress={() => setPicker("date")}>
               <Input
                 icon="calendar-blank-outline"
-                placeholder={pickupDate || "Select date"}
+                placeholder={pickupDate ? getDateLabel(parseCalendarDate(pickupDate)) : "Select date"}
                 editable={false}
               />
             </Pressable>
@@ -144,7 +193,7 @@ export default function CarHireBookingScreen() {
             <Pressable onPress={() => setPicker("time")}>
               <Input
                 icon="clock-outline"
-                placeholder={pickupTime || "Select time"}
+                placeholder={pickupTime ? timeLabel(pickupTime) : "Select time"}
                 editable={false}
               />
             </Pressable>
@@ -243,31 +292,66 @@ export default function CarHireBookingScreen() {
           style={styles.pickerBackdrop}
           onPress={() => setPicker(null)}
         >
-          <View style={styles.pickerCard}>
+          <Pressable style={styles.pickerCard} onPress={() => {}}>
             <Text style={styles.pickerTitle}>
               {picker === "date" ? "Select pickup date" : "Select pickup time"}
             </Text>
-            {(picker === "date"
-              ? [0, 1, 2].map((offset) => {
-                  const date = new Date(tomorrow);
-                  date.setDate(date.getDate() + offset);
-                  return date.toISOString().slice(0, 10);
-                })
-              : ["08:00", "10:00", "12:00", "15:00"]
-            ).map((option) => (
-              <Pressable
-                key={option}
-                style={styles.pickerOption}
-                onPress={() => {
-                  if (picker === "date") setPickupDate(option);
-                  else setPickupTime(option);
-                  setPicker(null);
-                }}
-              >
-                <Text style={styles.pickerOptionText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
+            {picker === "date" ? (
+              <View>
+                <View style={styles.monthNav}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous month"
+                    disabled={monthsAhead <= 0}
+                    onPress={() => moveMonth(-1)}
+                    style={[styles.monthArrow, monthsAhead <= 0 && styles.monthArrowDisabled]}
+                  >
+                    <Icon source="chevron-left" size={24} color={tc.fg.neutral[900]} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Next month"
+                    disabled={monthsAhead >= MAX_MONTHS_AHEAD}
+                    onPress={() => moveMonth(1)}
+                    style={[styles.monthArrow, monthsAhead >= MAX_MONTHS_AHEAD && styles.monthArrowDisabled]}
+                  >
+                    <Icon source="chevron-right" size={24} color={tc.fg.neutral[900]} />
+                  </Pressable>
+                </View>
+                <CalendarMonth
+                  year={shownMonth.year}
+                  month={shownMonth.month}
+                  start={parseCalendarDate(pickupDate)}
+                  end={null}
+                  onSelect={chooseDate}
+                  showWeekdays
+                />
+                <Text style={styles.pickerHint}>Past dates can't be chosen.</Text>
+              </View>
+            ) : (
+              <ScrollView style={styles.timeScroll} contentContainerStyle={styles.timeGrid}>
+                {availableSlots(pickupDate).length === 0 ? (
+                  <Text style={styles.pickerHint}>No pickup times left on this day. Choose another date.</Text>
+                ) : (
+                  availableSlots(pickupDate).map((slot) => (
+                    <Pressable
+                      key={slot}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setPickupTime(slot);
+                        setPicker(null);
+                      }}
+                      style={[styles.timeChip, slot === pickupTime && styles.timeChipActive]}
+                    >
+                      <Text style={[styles.timeChipText, slot === pickupTime && styles.timeChipTextActive]}>
+                        {timeLabel(slot)}
+                      </Text>
+                    </Pressable>
+                  ))
+                )}
+              </ScrollView>
+            )}
+          </Pressable>
         </Pressable>
       </Modal>
       <View style={styles.footer}>
@@ -506,6 +590,48 @@ const useStyles = makeStyles((tc) => ({
     color: tc.fg.neutral[900],
     marginBottom: 12,
   },
+  pickerHint: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    color: tc.fg.neutral[500],
+    marginTop: 8,
+  },
+  monthNav: {
+    position: "absolute",
+    right: 0,
+    top: 42,
+    flexDirection: "row",
+    gap: 4,
+    zIndex: 1,
+  },
+  monthArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthArrowDisabled: { opacity: 0.3 },
+  timeScroll: { maxHeight: 360 },
+  timeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  timeChip: {
+    width: "31%",
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: tc.bg.neutral[200],
+    alignItems: "center",
+  },
+  timeChipActive: {
+    backgroundColor: tc.bg.navy[700],
+    borderColor: tc.bg.navy[700],
+  },
+  timeChipText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    color: tc.fg.neutral[900],
+  },
+  timeChipTextActive: { color: tc.fg.neutral[0] },
   pickerOption: {
     paddingVertical: 16,
     borderBottomWidth: 1,

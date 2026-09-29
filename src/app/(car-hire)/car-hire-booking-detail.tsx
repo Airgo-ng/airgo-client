@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, Image, Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -8,18 +9,63 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
-import { carImage } from "@/features/car-hire/api";
+import { carHireApi, carImage, type CarHireBooking } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
 
 export default function CarHireBookingDetailScreen() {
   const tc = useColors();
   const styles = useStyles();
-  const booking = useCarHireStore((state) => state.booking);
+  const storedBooking = useCarHireStore((state) => state.booking);
+  const setBooking = useCarHireStore((state) => state.setBooking);
   const car = useCarHireStore((state) => state.selectedCar);
+  const queryClient = useQueryClient();
+  // Always show the latest status from the server, not the copy saved when the booking was made.
+  const { data: freshBooking } = useQuery({
+    queryKey: ["car-hire-booking", storedBooking?._id],
+    queryFn: () => carHireApi.getBooking(storedBooking!._id),
+    enabled: !!storedBooking?._id,
+  });
+  const booking = freshBooking ?? storedBooking;
+  const withdraw = useMutation({
+    mutationFn: () => carHireApi.answerOffer(booking!._id, false),
+    onSuccess: async () => {
+      const updated = await carHireApi.getBooking(booking!._id);
+      setBooking(updated);
+      await queryClient.invalidateQueries({ queryKey: ["car-hire-booking", booking!._id] });
+      Alert.alert("Booking cancelled", "Your car hire request has been cancelled. You were not charged.");
+    },
+    onError: (error) =>
+      Alert.alert("Could not cancel", error instanceof Error ? error.message : "Please try again."),
+  });
   const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
   if (!booking || !car) {
     return <SafeAreaView style={styles.screen}><View style={styles.missing}><Text>No car booking selected.</Text></View></SafeAreaView>;
   }
+  const reference = "AGO-CH" + booking._id.slice(-6).toUpperCase();
+  const stage = cancelStage(booking);
+  const onCancel = () => {
+    if (stage === "free") {
+      Alert.alert("Cancel this car hire?", "You haven't paid yet, so nothing will be charged.", [
+        { text: "Keep booking", style: "cancel" },
+        { text: "Cancel booking", style: "destructive", onPress: () => withdraw.mutate() },
+      ]);
+      return;
+    }
+    Alert.alert(
+      "Cancel a paid car hire",
+      "Paid car hires are cancelled by our support team. Your money stays in escrow and is not released to the owner while we sort it out.",
+      [
+        { text: "Keep booking", style: "cancel" },
+        {
+          text: "Contact support",
+          onPress: () =>
+            Linking.openURL(
+              `mailto:support@airgo.ng?subject=${encodeURIComponent(`Cancel car hire ${reference}`)}`,
+            ),
+        },
+      ],
+    );
+  };
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
@@ -65,8 +111,8 @@ export default function CarHireBookingDetailScreen() {
         />
         <Text style={styles.sectionTitle}>Payment</Text>
         <View style={styles.paymentCard}>
-          <SummaryRow label="Booking ref" value={"AGO-CH" + booking._id.slice(-6).toUpperCase()} />
-          <SummaryRow label="Total paid" value={"₦" + amount.toLocaleString()} />
+          <SummaryRow label="Booking ref" value={reference} />
+          <SummaryRow label={stage === "free" ? "Agreed price" : "Total paid"} value={"₦" + amount.toLocaleString()} />
           <SummaryRow
             label={"Held in escrow, released to\npartner"}
             value="1 hour after hire starts"
@@ -74,13 +120,16 @@ export default function CarHireBookingDetailScreen() {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/cancel-booking")}
-          style={styles.cancelButton}
-        >
-          <Text style={styles.cancelText}>Cancel booking</Text>
-        </Pressable>
+        {stage !== "closed" ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            disabled={withdraw.isPending}
+            style={styles.cancelButton}
+          >
+            <Text style={styles.cancelText}>{withdraw.isPending ? "Cancelling…" : "Cancel booking"}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.replace("/")}
@@ -91,6 +140,20 @@ export default function CarHireBookingDetailScreen() {
       </View>
     </SafeAreaView>
   );
+}
+
+/**
+ * free: not paid yet, the customer can withdraw straight away.
+ * support: paid, so cancelling (and any refund) goes through Airgo support.
+ * closed: cancelled, finished or already under way.
+ */
+function cancelStage(booking: CarHireBooking): "free" | "support" | "closed" {
+  const closed = ["Cancelled", "Archived", "Trip Started", "Trip Start Pending", "Trip End Pending", "Trip Ended",
+    "Completed", "Completed & Awaiting Disbursement", "Completed & Disbursed", "Paid Out", "Approved for Disbursement"];
+  if (closed.includes(booking.status)) return "closed";
+  const unpaid = ["Pending Escrow", "Accepted"].includes(booking.status) && !booking.paymentReference &&
+    !!booking.isOffer && ["Pending Partner", "Pending Client", "Accepted"].includes(String(booking.offerStatus));
+  return unpaid ? "free" : "support";
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
