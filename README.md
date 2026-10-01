@@ -11,7 +11,7 @@ The current implementation focuses on the stays flow. It includes:
 - Reusable, theme-driven UI components
 - Support for Android, iOS, and web from one TypeScript codebase
 
-The stays screens now use the AirGo backend for discovery, availability, quotes, bookings, payments, and cancellations. Set `EXPO_PUBLIC_API_URL` to a reachable backend URL. Phone verification is temporarily skipped in the checkout flow. Payments require a configured Paystack account and webhook. Flights, Send, and Car hire remain visual entry points.
+The stays screens now use the AirGo backend for discovery, availability, quotes, bookings, payments, and cancellations. Set `EXPO_PUBLIC_API_URL` to a reachable backend URL. Phone verification is temporarily skipped in the checkout flow. Payments require a configured Paystack account and webhook. Send now uses the backend for geocoded destinations, delivery requests, rider bids, offer selection, and cancellation. Flights and Car hire remain visual entry points.
 
 ## Technology
 
@@ -65,7 +65,8 @@ EXPO_PUBLIC_MAPBOX_COUNTRY_CODE=NG
 
 Variables beginning with `EXPO_PUBLIC_` are included in the client bundle. Do not place secrets, private keys, or privileged credentials in them.
 Use a public Mapbox token with only the scopes the app needs; add URL restrictions for web deployments.
-The country code limits ride destination suggestions and defaults to Nigeria (`NG`).
+The Mapbox country code limits stay suggestions and defaults to Nigeria (`NG`). Ride destination suggestions use the
+backend's Google Places endpoints; set `GOOGLE_MAPS_API_KEY` on the AirGo backend and enable Places API (New).
 
 Use `http://10.0.2.2:5000/api/` for the Android Emulator. For a physical device,
 replace `localhost` with your computer's LAN IP address and ensure both devices

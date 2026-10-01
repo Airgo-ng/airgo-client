@@ -1,195 +1,68 @@
-import { router } from "expo-router";
-import { Linking, Pressable, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { Icon, Text } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Icon, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { tokens } from "@/theme/tokens";
+import { useDeliveryStore } from '@/store/delivery-store';
+import { tokens } from '@/theme/tokens';
+import { fontFamily } from '@/theme/typography';
+import { sendApi } from './api';
 
-import { makeStyles, useColors } from '@/theme/use-colors';
-import { fontFamily } from "@/theme/typography";
+export default function SendDeliveryReceiptScreen() {
+  const requestId = useDeliveryStore((state) => state.requestId);
+  const request = useQuery({
+    queryKey: ['delivery-request', requestId],
+    queryFn: () => sendApi.get(requestId!),
+    enabled: Boolean(requestId),
+  });
 
-const HELP_NUMBER = "+2348000000000";
-
-export function SendDeliveryReceiptScreen() {
-  const tc = useColors();
-  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style={tc.dark ? "light" : "dark"} />
-      <View style={styles.content}>
-        <View style={styles.successIcon}>
-          <Icon source="check" size={34} color={tc.fg.success[600]} />
-        </View>
-        <Text style={styles.title}>Package delivered</Text>
-        <Text style={styles.subtitle}>
-          Jabi · Chidinma confirmed with her code
-        </Text>
-        <View style={styles.card}>
-          <Text style={styles.cardLabel}>Paid to Tunde at pickup</Text>
-          <Text style={styles.amount}>₦2,150</Text>
-          <View style={styles.proof}>
-            <Icon source="bank" size={32} color={tc.fg.neutral[500]} />
-            <View style={styles.proofText}>
-              <Text style={styles.proofTitle}>Proof of delivery</Text>
-              <Text style={styles.proofBody}>
-                Chidinma confirmed with her delivery code
-              </Text>
-            </View>
+      <Pressable accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}>
+        <Icon source="arrow-left" size={25} color={tokens.color.neutral[900]} />
+      </Pressable>
+      {request.isLoading ? <ActivityIndicator size={36} color={tokens.color.navy[700]} /> : request.data ? (
+        <View style={styles.content}>
+          <View style={styles.icon}><Icon source="package-variant" size={38} color={tokens.color.navy[700]} /></View>
+          <Text style={styles.title}>Delivery status</Text>
+          <Text style={styles.status}>{request.data.status.toUpperCase()}</Text>
+          <View style={styles.card}>
+            <Text style={styles.label}>PICKUP</Text>
+            <Text style={styles.value}>{request.data.fromAddress}</Text>
+            <View style={styles.divider} />
+            <Text style={styles.label}>DROP-OFF</Text>
+            <Text style={styles.value}>{request.data.toAddress}</Text>
+            {request.data.deliveryDetails ? <>
+              <View style={styles.divider} />
+              <Text style={styles.label}>PACKAGE</Text>
+              <Text style={styles.value}>{request.data.deliveryDetails.packageSize}{request.data.deliveryDetails.fragile ? ' · Fragile' : ''}</Text>
+              <Text style={styles.meta}>Recipient: {request.data.deliveryDetails.recipientName}</Text>
+            </> : null}
           </View>
+          <Text style={styles.note}>A proof-of-delivery receipt will be available after the backend confirms completion.</Text>
         </View>
-        <View style={styles.ratingCard}>
-          <Text style={styles.ratingPrompt}>
-            How was your delivery with Tunde?
-          </Text>
-          <Text style={styles.stars}>
-            ★★★★<Text style={styles.emptyStar}>☆</Text>
-          </Text>
+      ) : (
+        <View style={styles.content}>
+          <Text style={styles.title}>No delivery receipt yet</Text>
+          <Text style={styles.note}>{request.isError && request.error instanceof Error ? request.error.message : 'Complete a delivery to view its receipt.'}</Text>
         </View>
-      </View>
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => Linking.openURL(`tel:${HELP_NUMBER}`)}
-          style={styles.helpButton}
-        >
-          <Text style={styles.helpText}>Get help with this delivery</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace("./send")}
-          style={styles.doneButton}
-        >
-          <Text style={styles.doneText}>Done</Text>
-        </Pressable>
-      </View>
+      )}
     </SafeAreaView>
   );
 }
 
-const useStyles = makeStyles((tc) => ({
-  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
-  content: {
-    flex: 1,
-    alignItems: "center",
-    paddingHorizontal: 32,
-    paddingTop: 64,
-  },
-  successIcon: {
-    width: 128,
-    height: 128,
-    borderRadius: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: tc.bg.success[50],
-  },
-  title: {
-    marginTop: 32,
-    color: tc.fg.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 42,
-    textAlign: "center",
-  },
-  subtitle: {
-    marginTop: 24,
-    color: tc.fg.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 20,
-    textAlign: "center",
-  },
-  card: {
-    width: "100%",
-    marginTop: 56,
-    padding: 32,
-    borderRadius: 24,
-    backgroundColor: "#fff",
-  },
-  cardLabel: {
-    color: tc.fg.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 20,
-    textAlign: "center",
-  },
-  amount: {
-    marginTop: 18,
-    color: tc.fg.neutral[900],
-    fontFamily: fontFamily.bold,
-    fontSize: 52,
-    textAlign: "center",
-  },
-  proof: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 18,
-    marginTop: 24,
-    padding: 20,
-    borderRadius: 18,
-    backgroundColor: tc.bg.neutral[50],
-  },
-  proofText: { flex: 1 },
-  proofTitle: {
-    color: tc.fg.neutral[900],
-    fontFamily: fontFamily.medium,
-    fontSize: 22,
-  },
-  proofBody: {
-    marginTop: 6,
-    color: tc.fg.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 17,
-  },
-  ratingCard: {
-    width: "100%",
-    marginTop: 32,
-    padding: 34,
-    borderRadius: 24,
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  ratingPrompt: {
-    color: tc.fg.neutral[500],
-    fontFamily: fontFamily.regular,
-    fontSize: 20,
-  },
-  stars: {
-    marginTop: 20,
-    color: tc.fg.amber[400],
-    fontSize: 38,
-    letterSpacing: 6,
-  },
-  emptyStar: { color: tc.fg.neutral[300] },
-  actions: {
-    gap: 14,
-    padding: 32,
-    borderTopWidth: 1,
-    borderTopColor: tc.bg.neutral[200],
-    backgroundColor: "#fff",
-  },
-  helpButton: {
-    height: 68,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: tc.bg.neutral[200],
-  },
-  helpText: {
-    color: tc.fg.neutral[900],
-    fontFamily: fontFamily.medium,
-    fontSize: 20,
-  },
-  doneButton: {
-    height: 72,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    backgroundColor: tc.bg.amber[400],
-  },
-  doneText: {
-    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
-    fontFamily: fontFamily.medium,
-    fontSize: 22,
-  },
-}));
-
-export default SendDeliveryReceiptScreen;
+const styles = StyleSheet.create({
+  screen: { flex: 1, justifyContent: 'center', padding: 28, backgroundColor: tokens.color.neutral[50] },
+  back: { position: 'absolute', top: 54, left: 24, zIndex: 1, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  content: { alignItems: 'center', gap: 16 },
+  icon: { width: 82, height: 82, borderRadius: 41, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.color.navy[50] },
+  title: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 28, textAlign: 'center' },
+  status: { color: tokens.color.success[600], fontFamily: fontFamily.bold, fontSize: 13, letterSpacing: 1.2 },
+  card: { width: '100%', gap: 7, padding: 22, borderRadius: 18, backgroundColor: '#fff' },
+  label: { color: tokens.color.neutral[500], fontFamily: fontFamily.medium, fontSize: 11 },
+  value: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16 },
+  meta: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 13 },
+  divider: { height: 1, marginVertical: 8, backgroundColor: tokens.color.neutral[200] },
+  note: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+});

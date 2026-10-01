@@ -1,7 +1,8 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
-import { useStaySearchStore } from "@/store/stay-search-store";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useDeliveryStore } from "@/store/delivery-store";
+import { useCurrentDeliveryLocation } from "./use-current-delivery-location";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -14,9 +15,9 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function SendHomeScreen() {
-  const tc = useColors();
-  const styles = useStyles();
-  const destination = useStaySearchStore((state) => state.destination);
+  const pickup = useDeliveryStore((state) => state.pickupLocation);
+  const destination = useDeliveryStore((state) => state.dropoffLocation);
+  const currentLocation = useCurrentDeliveryLocation(!pickup);
 
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
@@ -50,11 +51,13 @@ export function SendHomeScreen() {
           </View>
           <View style={styles.routeCopy}>
             <Text style={styles.label}>PICKUP</Text>
-            <Text style={styles.value}>Wuse 2, Abuja</Text>
+            <Text style={pickup ? styles.value : styles.placeholder}>
+              {pickup?.label || (currentLocation.locating ? "Locating you…" : "Current location unavailable")}
+            </Text>
             <View style={styles.divider} />
             <Text style={styles.label}>DROP OFF</Text>
             <Text style={destination ? styles.value : styles.placeholder}>
-              {destination || "Where to?"}
+              {destination?.label || "Where to?"}
             </Text>
           </View>
         </Pressable>
