@@ -52,8 +52,10 @@ export type CarHireBooking = {
   durationUnit?: "hour" | "day";
   durationValue?: number;
   travelScope?: string;
-  offerStatus?: string;
+  offerStatus?: "Pending Partner" | "Pending Client" | "Accepted" | "Rejected" | "None" | string;
   counterPrice?: string;
+  offeredPrice?: string;
+  isOffer?: boolean;
   createdAt: string;
 };
 
@@ -80,6 +82,20 @@ export function carPrice(car: Car) {
   const base = Number(car.retailPrice ?? car.price) || 0;
   return Math.round(base * (1 - (Number(car.discountPercentage) || 0) / 100));
 }
+
+/**
+ * The customer's starting price for a hire, using the same formula as the backend:
+ * daily rate (after discount) + ₦35,000/day out of state; hourly hires are a tenth of that per hour.
+ * The owner then accepts it or sends their own price (Figma CH5–CH8).
+ */
+export function estimateHire(car: Car, draft: Pick<CarHireDraft, "durationUnit" | "durationValue" | "interstate">) {
+  const daily = carPrice(car) + (draft.interstate ? 35000 : 0);
+  const units = Math.max(1, draft.durationValue);
+  return draft.durationUnit === "hour" ? Math.round((daily / 10) * units) : daily * units;
+}
+
+export const money = (value: number) => `₦${Math.round(value).toLocaleString("en-NG")}`;
+export const bookingAmount = (value?: string) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
 
 export const carHireApi = {
   listCars: () => api.get<Car[]>("cars", { auth: false }),
@@ -109,7 +125,10 @@ export const carHireApi = {
       checkIn: start.toISOString(),
       checkOut: end.toISOString(),
       guests: draft.passengers,
-      totalPrice: String(carPrice(car)),
+      totalPrice: String(estimateHire(car, draft)),
+      // A price request: the owner accepts it or sends their own price before anything is paid.
+      isOffer: true,
+      offeredPrice: String(estimateHire(car, draft)),
       clientName: payload.clientName,
       clientEmail: payload.clientEmail,
       clientPhone: payload.clientPhone,
@@ -124,6 +143,12 @@ export const carHireApi = {
       rentalType: "Chauffeur Driven",
     });
   },
+  /** Accept or decline the owner's price. */
+  answerOffer: (bookingId: string, accept: boolean) =>
+    api.put<{ booking: CarHireBooking }>(`bookings/${encodeURIComponent(bookingId)}`, { offerStatus: accept ? "Accepted" : "Rejected" }),
+  /** Send the owner a different price; it goes back to them to accept, decline or counter. */
+  counterOffer: (bookingId: string, amount: number) =>
+    api.put<{ booking: CarHireBooking }>(`bookings/${encodeURIComponent(bookingId)}`, { offerStatus: "Pending Partner", counterPrice: String(Math.round(amount)) }),
   getBooking: (id: string) =>
     api.get<CarHireBooking>(`bookings/${encodeURIComponent(id)}`),
   initializePayment: (bookingId: string, method: "Bank transfer" | "Debit or credit card", callbackUrl: string) =>

@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export type PaymentMethod = 'Bank transfer' | 'Debit or credit card' | 'USSD' | 'OPay';
@@ -14,13 +16,15 @@ type PaymentMethodRowProps = {
 };
 
 export function PaymentMethodRow({ icon, label, onSelect, selected }: PaymentMethodRowProps) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onSelect}
       style={({ pressed }) => [styles.row, selected && styles.selectedRow, pressed && styles.pressed]}>
-      <Icon source={icon} size={24} color={selected ? tokens.color.navy[700] : tokens.color.neutral[600]} />
+      <Icon source={icon} size={24} color={selected ? tc.fg.navy[700] : tc.fg.neutral[600]} />
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.radio, selected && styles.selectedRadio]}>
         {selected ? <View style={styles.radioDot} /> : null}
@@ -29,7 +33,7 @@ export function PaymentMethodRow({ icon, label, onSelect, selected }: PaymentMet
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   row: {
     width: '100%',
     height: 45,
@@ -38,15 +42,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.small,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
-  selectedRow: { borderWidth: 1.5, borderColor: tokens.color.navy[700], backgroundColor: tokens.color.navy[50] },
+  selectedRow: { borderWidth: 1.5, borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[50] },
   pressed: { opacity: 0.82 },
   label: {
     flex: 1,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -57,9 +61,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: 10,
   },
-  selectedRadio: { borderColor: tokens.color.navy[700], backgroundColor: tokens.color.navy[700] },
-  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: tokens.color.neutral[0] },
-});
+  selectedRadio: { borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[700] },
+  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: tc.bg.neutral[0] },
+}));

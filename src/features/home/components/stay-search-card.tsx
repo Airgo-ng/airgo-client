@@ -1,8 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 
 import { SearchField } from '@/features/home/components/search-field';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type StaySearchCardProps = {
@@ -26,6 +28,8 @@ export function StaySearchCard({
   onGuestsPress,
   onSearchPress,
 }: StaySearchCardProps) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>STAYS</Text>
@@ -37,7 +41,7 @@ export function StaySearchCard({
       <Button
         disabled={!canSearch}
         mode="contained"
-        buttonColor={tokens.color.amber[400]}
+        buttonColor={tc.bg.amber[400]}
         textColor={tokens.color.neutral[900]}
         style={styles.button}
         contentStyle={styles.buttonContent}
@@ -49,18 +53,18 @@ export function StaySearchCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   card: {
     width: '100%', height: 312,
-    backgroundColor: tokens.color.neutral[0], borderWidth: 1, borderColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[0], borderWidth: 1, borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.medium, paddingVertical: 16, paddingHorizontal: 15, gap: 8,
   },
   eyebrow: {
-    color: tokens.color.navy[700], fontFamily: fontFamily.medium, fontSize: 10,
+    color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 10,
     lineHeight: 16, letterSpacing: 0.8,
   },
   fields: { gap: 8 },
   button: { borderRadius: tokens.radius.small },
   buttonContent: { height: 56 },
   buttonLabel: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
-});
+}));

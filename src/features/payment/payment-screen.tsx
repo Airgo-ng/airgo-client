@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,11 @@ import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/st
 import { useBookingStore } from '@/store/booking-store';
 import { PaymentMethod, PaymentMethodRow } from '@/features/payment/components/payment-method-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { SecondaryButton } from '@/components/ui/SecondaryButton';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const paymentMethods: { label: PaymentMethod; icon: string }[] = [
@@ -24,6 +28,8 @@ const paymentMethods: { label: PaymentMethod; icon: string }[] = [
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function PaymentScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const bookingId = useBookingStore((state) => state.bookingId);
   const queryClient = useQueryClient();
@@ -45,6 +51,14 @@ export function PaymentScreen() {
   const nights = getNightCount(checkIn, checkOut);
   const total = booking ? bookingAmount(booking.totalPrice) : 0;
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Bank transfer');
+  // Paystack reports a declined or cancelled attempt with one of these statuses (Figma 14 Payment failed).
+  const failed = ['failed', 'abandoned', 'reversed'].includes(status.data?.status ?? '');
+
+  function tryAgain(method?: PaymentMethod) {
+    if (method) setPaymentMethod(method);
+    setPaymentReference('', '');
+    setError('');
+  }
 
   useEffect(() => { if (status.data?.status === 'success') {
     void queryClient.invalidateQueries({ queryKey: ['booking', bookingId] });
@@ -67,20 +81,48 @@ export function PaymentScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <Pressable accessibilityLabel="Go back" accessibilityRole="button" hitSlop={12} onPress={() => router.back()} style={styles.backButton}>
-          <Icon source="arrow-left" size={24} color={tokens.color.neutral[600]} />
+          <Icon source="arrow-left" size={24} color={tc.fg.neutral[600]} />
         </Pressable>
         <Text style={styles.headerTitle}>Payment</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} bounces={false}>
+        {failed ? (
+          <View style={styles.failed}>
+            <View style={styles.failedIcon}>
+              <Icon source="alert-circle-outline" size={32} color={tc.fg.amber[600]} />
+            </View>
+            <Text style={styles.failedTitle}>Payment didn&apos;t go through</Text>
+            <Text style={styles.failedText}>Your bank declined the payment or it was cancelled. Nothing has been charged.</Text>
+            <View style={styles.heldNotice}>
+              <Icon source="shield-check-outline" size={20} color={tc.fg.navy[700]} />
+              <View style={styles.heldCopy}>
+                <Text style={styles.heldTitle}>Your room is still held</Text>
+                <Text style={styles.heldText}>{booking?.itemName || 'Your stay'} is held for you while you try again.</Text>
+              </View>
+            </View>
+            <View style={styles.amountDueRow}>
+              <Text style={styles.amountDueLabel}>Amount due</Text>
+              <Text style={styles.amountDueValue}>{money(total)}</Text>
+            </View>
+            <PrimaryButton label="Try another payment method" onPress={() => tryAgain()} />
+            <SecondaryButton label="Try bank transfer" onPress={() => tryAgain('Bank transfer')} />
+            <Pressable accessibilityRole="link" style={styles.supportLink}
+              onPress={() => void Linking.openURL(`mailto:support@airgo.ng?subject=${encodeURIComponent(`Payment issue ${bookingId}`)}`)}>
+              <Icon source="message-outline" size={16} color={tc.fg.navy[700]} />
+              <Text style={styles.supportText}>Contact support</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {!failed ? (<>
         <View style={styles.amountSection}>
           <Text style={styles.eyebrow}>You&apos;re paying</Text>
           <Text style={styles.amount}>{money(total)}</Text>
           <View style={styles.escrowRow}>
-            <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
+            <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
             <Text style={styles.escrowText}>Held in escrow until you check in</Text>
           </View>
         </View>
@@ -110,7 +152,7 @@ export function PaymentScreen() {
         <Button
           disabled={!booking || busy}
           mode="contained"
-          buttonColor={tokens.color.amber[400]}
+          buttonColor={tc.bg.amber[400]}
           textColor={tokens.color.neutral[900]}
           style={styles.payButton}
           contentStyle={styles.payButtonContent}
@@ -123,9 +165,10 @@ export function PaymentScreen() {
         {error ? <Text>{error}</Text> : null}
 
         <View style={styles.secureRow}>
-          <Icon source="lock-outline" size={15} color={tokens.color.neutral[400]} />
+          <Icon source="lock-outline" size={15} color={tc.fg.neutral[400]} />
           <Text style={styles.secureText}>Payments secured and processed by Paystack</Text>
         </View>
+        </>) : null}
       </ScrollView>
     </View>
   );
@@ -137,8 +180,8 @@ function formatDateRange(start: CalendarDate, end: CalendarDate) {
   return `${first} – ${last}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   header: {
     width: '100%',
     minHeight: 88,
@@ -148,12 +191,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderBottomColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   backButton: { width: 24, height: 32, alignItems: 'center', justifyContent: 'center' },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 20,
     lineHeight: 28,
@@ -167,15 +210,36 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   amountSection: { alignItems: 'center' },
+  failed: { gap: 16, paddingTop: 24 },
+  failedIcon: {
+    width: 64, height: 64, borderRadius: 32, alignSelf: 'center', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: tc.bg.amber[50],
+  },
+  failedTitle: { textAlign: 'center', color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 24, lineHeight: 30 },
+  failedText: { textAlign: 'center', color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  heldNotice: {
+    flexDirection: 'row', gap: 10, padding: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.navy[50],
+  },
+  heldCopy: { flex: 1, gap: 2 },
+  heldTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20 },
+  heldText: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  amountDueRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12,
+    borderWidth: 1, borderColor: tc.bg.neutral[200], borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0],
+  },
+  supportLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  supportText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 20 },
+  amountDueLabel: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  amountDueValue: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 16, lineHeight: 22 },
   eyebrow: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
   amount: {
     marginTop: 4,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 29,
     lineHeight: 38,
@@ -183,7 +247,7 @@ const styles = StyleSheet.create({
   },
   escrowRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   escrowText: {
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -196,25 +260,25 @@ const styles = StyleSheet.create({
     marginTop: 22,
     paddingHorizontal: 12,
     borderRadius: tokens.radius.small,
-    backgroundColor: tokens.color.neutral[50],
+    backgroundColor: tc.bg.neutral[50],
   },
   roomImage: { width: 32, height: 32, borderRadius: 7 },
   bookingCopy: { flex: 1 },
   bookingTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
   bookingDates: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 17,
   },
   paymentSection: { gap: 9, marginTop: 24 },
   chooseLabel: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -225,9 +289,9 @@ const styles = StyleSheet.create({
   payButtonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
   secureRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 16 },
   secureText: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 11,
     lineHeight: 16,
   },
-});
+}));

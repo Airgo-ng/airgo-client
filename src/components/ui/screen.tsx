@@ -1,9 +1,11 @@
 import { type PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Appbar, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 
 type ScreenProps = PropsWithChildren<{
   title?: string;
@@ -12,6 +14,7 @@ type ScreenProps = PropsWithChildren<{
 }>;
 
 export function Screen({ children, title, onBack, scroll = true }: ScreenProps) {
+  const styles = useStyles();
   const theme = useTheme();
   const content = <View style={styles.content}>{children}</View>;
 
@@ -32,11 +35,11 @@ export function Screen({ children, title, onBack, scroll = true }: ScreenProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   safeArea: { flex: 1 },
   scrollContent: { flexGrow: 1, alignItems: 'center' },
   content: {
     width: '100%', maxWidth: tokens.contentWidth, flexGrow: 1, padding: tokens.spacing.lg,
   },
   title: { fontWeight: '700' },
-});
+}));

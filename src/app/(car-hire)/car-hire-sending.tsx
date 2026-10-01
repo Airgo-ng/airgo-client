@@ -1,66 +1,94 @@
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 import { Text } from "react-native-paper";
 
+import { carHireApi, carImage } from "@/features/car-hire/api";
+import { useCarHireStore } from "@/store/car-hire-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
-const victorAvatar =
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-gbb8DGzLAaAHiblfXflPqzarfWm03C.png";
-
+/** Figma CH5: the request is with the owner, who will send a price. */
 export default function CarHireSendingScreen() {
-  const [progress] = useState(() => new Animated.Value(0.38));
+  const styles = useStyles();
+  const tc = useColors();
+  const car = useCarHireStore((state) => state.selectedCar);
+  const stored = useCarHireStore((state) => state.booking);
+  const setBooking = useCarHireStore((state) => state.setBooking);
+  const [progress] = useState(() => new Animated.Value(0.1));
+  const [cancelling, setCancelling] = useState(false);
+
+  // The owner answers from their app; check every few seconds.
+  const { data: booking } = useQuery({
+    queryKey: ["car-hire-booking", stored?._id],
+    queryFn: () => carHireApi.getBooking(stored!._id),
+    enabled: !!stored?._id,
+    refetchInterval: 4000,
+  });
+  const owner = booking?.partnerName || "the owner";
+  const declined = booking?.offerStatus === "Rejected" || booking?.status === "Cancelled";
 
   useEffect(() => {
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: 2200,
-      useNativeDriver: false,
-    }).start();
-    const timer = setTimeout(() => router.replace("/car-hire-offer"), 2200);
-    return () => clearTimeout(timer);
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(progress, { toValue: 1, duration: 1800, useNativeDriver: false }),
+      Animated.timing(progress, { toValue: 0.1, duration: 0, useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
   }, [progress]);
+
+  useEffect(() => {
+    if (!booking) return;
+    setBooking(booking);
+    if (booking.offerStatus === "Pending Client") router.replace("/car-hire-offer");
+    else if (booking.offerStatus === "Accepted") router.replace("/car-hire-payment");
+  }, [booking, setBooking]);
+
+  async function cancelRequest() {
+    if (!stored?._id) return router.replace("/");
+    setCancelling(true);
+    await carHireApi.answerOffer(stored._id, false).catch(() => undefined);
+    router.replace("/");
+  }
+
+  const route = [booking?.pickupAddress, booking?.destinationAddress].filter(Boolean).join(" to ");
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.content}>
-        <Image
-          source={{ uri: victorAvatar }}
-          style={styles.avatar}
-          contentFit="cover"
-          accessibilityLabel="Victor"
-        />
-        <Text style={styles.title}>Sending to Victor</Text>
+        {car ? (
+          <Image source={{ uri: carImage(car) }} style={styles.avatar} contentFit="cover" accessibilityLabel={car.name} />
+        ) : null}
+        <Text style={styles.title}>{declined ? `${owner} can't take this hire` : `Sending to ${owner}`}</Text>
         <Text style={styles.subtitle}>
-          Waiting for Victor to price your hire from{`\n`}Wuse 2 to Kaduna.
+          {declined
+            ? "Nothing has been charged. Try another car or different dates."
+            : `Waiting for ${owner} to price your hire${route ? ` from\n${route}` : ""}.`}
         </Text>
-        <View
-          style={styles.progressTrack}
-          accessibilityLabel="Request progress"
-        >
-          <Animated.View
-            style={[
-              styles.progress,
-              {
-                width: progress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ["0%", "100%"],
-                }),
-              },
-            ]}
-          />
-        </View>
+        {!declined ? (
+          <View style={styles.progressTrack} accessibilityLabel="Waiting for the owner">
+            <Animated.View style={[styles.progress, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
+          </View>
+        ) : null}
+        <Pressable accessibilityRole="button" disabled={cancelling}
+          onPress={declined ? () => router.replace("/") : () => void cancelRequest()} style={styles.cancel}>
+          <Text style={styles.cancelText}>{declined ? "See other cars" : cancelling ? "Cancelling…" : "Cancel request"}</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  cancel: { marginTop: 24, paddingVertical: 12, paddingHorizontal: 16 },
+  cancelText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   content: {
     flex: 1,
     alignItems: "center",
@@ -71,18 +99,18 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 72,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
     marginBottom: 6,
   },
   title: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 25,
     lineHeight: 30,
     textAlign: "center",
   },
   subtitle: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 15,
     lineHeight: 22,
@@ -93,13 +121,13 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 8,
     borderRadius: 4,
-    backgroundColor: tokens.color.neutral[200],
+    backgroundColor: tc.bg.neutral[200],
     overflow: "hidden",
     marginTop: 72,
   },
   progress: {
     width: "38%",
     height: "100%",
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
-});
+}));

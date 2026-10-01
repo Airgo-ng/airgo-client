@@ -1,7 +1,9 @@
-import { Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
+import { Image, ImageSourcePropType, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type BookingSummaryCardProps = {
@@ -12,6 +14,7 @@ type BookingSummaryCardProps = {
 };
 
 export function BookingSummaryCard({ image, roomName, hotelName, staySummary }: BookingSummaryCardProps) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <Image source={image} resizeMode="cover" style={styles.image} />
@@ -25,7 +28,7 @@ export function BookingSummaryCard({ image, roomName, hotelName, staySummary }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   card: {
     width: '100%',
     height: 101,
@@ -34,7 +37,7 @@ const styles = StyleSheet.create({
     gap: 11,
     padding: 12,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -44,27 +47,27 @@ const styles = StyleSheet.create({
   image: { width: 64, height: 64, borderRadius: tokens.radius.small },
   copy: { flex: 1 },
   type: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.medium,
     fontSize: 10,
     lineHeight: 14,
   },
   hotelName: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 21,
   },
   roomName: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
   summary: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
   },
-});
+}));

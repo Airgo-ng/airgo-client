@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type GuestCounterRowProps = {
@@ -23,6 +25,7 @@ export function GuestCounterRow({
   showDivider = false,
   value,
 }: GuestCounterRowProps) {
+  const styles = useStyles();
   const canDecrease = value > minimum;
   const canIncrease = value < maximum;
 
@@ -59,6 +62,8 @@ type CounterButtonProps = {
 };
 
 function CounterButton({ accessibilityLabel, disabled, icon, onPress }: CounterButtonProps) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -67,28 +72,28 @@ function CounterButton({ accessibilityLabel, disabled, icon, onPress }: CounterB
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.counterButton, disabled && styles.disabledButton, pressed && styles.pressedButton]}>
-      <Icon source={icon} size={23} color={disabled ? tokens.color.neutral[400] : tokens.color.neutral[900]} />
+      <Icon source={icon} size={23} color={disabled ? tc.fg.neutral[400] : tc.fg.neutral[900]} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   row: {
     height: 74,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  divider: { borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200] },
+  divider: { borderBottomWidth: 1, borderBottomColor: tc.bg.neutral[200] },
   copy: { flex: 1, gap: 1 },
   label: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 17,
     lineHeight: 23,
   },
   description: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -100,17 +105,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: tokens.color.neutral[400],
+    borderColor: tc.bg.neutral[400],
     borderRadius: 17,
   },
-  disabledButton: { borderColor: tokens.color.neutral[200] },
-  pressedButton: { backgroundColor: tokens.color.neutral[100] },
+  disabledButton: { borderColor: tc.bg.neutral[200] },
+  pressedButton: { backgroundColor: tc.bg.neutral[100] },
   value: {
     width: 30,
     textAlign: 'center',
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 17,
     lineHeight: 23,
   },
-});
+}));

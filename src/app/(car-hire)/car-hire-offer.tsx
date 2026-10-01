@@ -14,223 +14,157 @@ import {
 } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { bookingAmount, carHireApi, carImage, money } from "@/features/car-hire/api";
+import { useCarHireStore } from "@/store/car-hire-store";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
-const carImage =
-  "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=1200&q=90";
-const ownerImage =
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=85";
-const driverImage =
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=85";
-
+/** Figma CH6–CH8: the owner has sent a price. Accept it, counter it, or decline. */
 export default function CarHireOfferScreen() {
+  const tc = useColors();
+  const styles = useStyles();
+  const car = useCarHireStore((state) => state.selectedCar);
+  const booking = useCarHireStore((state) => state.booking);
+  const setBooking = useCarHireStore((state) => state.setBooking);
   const [counterVisible, setCounterVisible] = useState(false);
-  const [acceptVisible, setAcceptVisible] = useState(false);
-  const [offer, setOffer] = useState("240,000");
+  const [busy, setBusy] = useState<"" | "accept" | "counter" | "decline">("");
+  const [error, setError] = useState("");
+
+  const ownerPrice = bookingAmount(booking?.counterPrice || booking?.totalPrice);
+  const yourPrice = bookingAmount(booking?.offeredPrice);
+  const [offer, setOffer] = useState(() => String(Math.round((yourPrice || ownerPrice) / 1000) * 1000 || ""));
+  const owner = booking?.partnerName || "The owner";
+  const ownerFirst = owner.split(" ")[0];
+  const durationValue = booking?.durationValue ?? 1;
+  const durationLabel = `${durationValue} ${booking?.durationUnit === "hour" ? (durationValue === 1 ? "hour" : "hours") : durationValue === 1 ? "day" : "days"}`;
+  const difference = yourPrice - ownerPrice;
+  const route = [booking?.pickupAddress, ...(booking?.stops ?? []), booking?.destinationAddress].filter(Boolean).join(" → ");
+  const pickup = booking ? new Date(booking.checkIn) : null;
+
+  async function run(kind: "accept" | "counter" | "decline", action: () => Promise<unknown>, next: () => void) {
+    if (!booking) return;
+    setBusy(kind); setError("");
+    try {
+      await action();
+      setBooking(await carHireApi.getBooking(booking._id));
+      next();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const accept = () => run("accept", () => carHireApi.answerOffer(booking!._id, true), () => router.replace("/car-hire-payment"));
+  const decline = () => run("decline", () => carHireApi.answerOffer(booking!._id, false), () => router.replace("/"));
+  const sendCounter = () => {
+    const amount = Number(offer.replace(/[^0-9]/g, ""));
+    if (!amount) { setError("Enter the price you want to offer."); return; }
+    setCounterVisible(false);
+    void run("counter", () => carHireApi.counterOffer(booking!._id, amount), () => router.replace("/car-hire-sending"));
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => router.back()}
-        >
-          <Icon
-            source="arrow-left"
-            size={29}
-            color={tokens.color.neutral[900]}
-          />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
+          <Icon source="arrow-left" size={29} color={tc.fg.neutral[900]} />
         </Pressable>
-        <Text style={styles.headerTitle}>Owner offer</Text>
+        <Text style={styles.headerTitle}>Owner&apos;s offer</Text>
       </View>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Image
-          source={{ uri: carImage }}
-          style={styles.carImage}
-          resizeMode="cover"
-        />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {car ? <Image source={{ uri: carImage(car) }} style={styles.carImage} resizeMode="cover" /> : null}
         <View style={styles.ownerCard}>
-          <Image source={{ uri: ownerImage }} style={styles.ownerAvatar} />
-          <View>
-            <Text style={styles.ownerName}>Victor O.</Text>
-            <Text style={styles.ownerTrip}>
-              Mercedes-Benz G-Class · Wuse 2 → Kaduna
-            </Text>
+          <View style={[styles.ownerAvatar, styles.initialAvatar]}>
+            <Text style={styles.initial}>{owner.charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={styles.ownerCopy}>
+            <Text style={styles.ownerName}>{owner}</Text>
+            <Text numberOfLines={1} style={styles.ownerTrip}>{[car?.name, route].filter(Boolean).join(" · ")}</Text>
           </View>
         </View>
         <View style={styles.priceBlock}>
-          <Text style={styles.priceLabel}>Owner price for 3 days</Text>
-          <Text style={styles.price}>₦270,000</Text>
-          <Text style={styles.savings}>₦15,000 less than your estimate</Text>
+          <Text style={styles.priceLabel}>{ownerFirst}&apos;s price for {durationLabel}</Text>
+          <Text style={styles.price}>{money(ownerPrice)}</Text>
+          {yourPrice && difference !== 0 ? (
+            <Text style={difference > 0 ? styles.savings : styles.priceLabel}>
+              {money(Math.abs(difference))} {difference > 0 ? "less" : "more"} than your price of {money(yourPrice)}
+            </Text>
+          ) : null}
         </View>
         <Text style={styles.sectionTitle}>Your trip</Text>
         <View style={styles.tripCard}>
-          <TripRow label="Route" value="Wuse 2, Abuja → Kaduna" />
-          <TripRow label="Pickup" value="Fri, 19 Sep 2026 · 8:00 AM" />
-          <TripRow label="Duration" value="3 days" />
-          <TripRow label="Out of state" value="Yes" />
-          <TripRow label="Passengers" value="3" />
+          {route ? <TripRow label="Route" value={route} /> : null}
+          {pickup ? (
+            <TripRow label="Pickup" value={`${pickup.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${pickup.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}`} />
+          ) : null}
+          <TripRow label="Duration" value={durationLabel} />
+          <TripRow label="Out of state" value={booking?.travelScope === "Inter-State" ? "Yes" : "No"} />
+          <TripRow label="Passengers" value={String(booking?.guests ?? 1)} />
         </View>
-        <View style={styles.driverCard}>
-          <Image source={{ uri: driverImage }} style={styles.driverAvatar} />
-          <View>
-            <Text style={styles.driverLabel}>DRIVER</Text>
-            <Text style={styles.driverName}>David Okonkwo · 4.9</Text>
+        {car?.driverName ? (
+          <View style={styles.driverCard}>
+            <View style={[styles.driverAvatar, styles.initialAvatar]}>
+              <Text style={styles.initial}>{car.driverName.charAt(0).toUpperCase()}</Text>
+            </View>
+            <View>
+              <Text style={styles.driverLabel}>DRIVER</Text>
+              <Text style={styles.driverName}>{car.driverName}</Text>
+            </View>
           </View>
-        </View>
+        ) : null}
         <View style={styles.escrowNotice}>
-          <Icon
-            source="shield-check-outline"
-            size={20}
-            color={tokens.color.navy[700]}
-          />
+          <Icon source="shield-check-outline" size={20} color={tc.fg.navy[700]} />
           <Text style={styles.escrowText}>
-            Accepting holds this amount in escrow. Victor is paid 1 hour after
-            the hire starts.
+            Accepting holds this amount in escrow. {ownerFirst} is paid 1 hour after the hire starts.
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/car-hire-booking")}
-          style={styles.editButton}
-        >
-          <Text style={styles.editText}>Edit hours or days</Text>
-        </Pressable>
+        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
       </ScrollView>
       <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setAcceptVisible(true)}
-          style={styles.accept}
-        >
-          <Text style={styles.acceptText}>Accept ₦270,000</Text>
+        <Pressable accessibilityRole="button" disabled={!!busy || !ownerPrice} onPress={() => void accept()} style={styles.accept}>
+          <Text style={styles.acceptText}>{busy === "accept" ? "Accepting…" : `Accept ${money(ownerPrice)}`}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setCounterVisible(true)}
-          style={styles.secondary}
-        >
-          <Text style={styles.secondaryText}>Counter</Text>
+        <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => setCounterVisible(true)} style={styles.secondary}>
+          <Text style={styles.secondaryText}>{busy === "counter" ? "Sending…" : "Counter"}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace("/")}
-          style={styles.secondary}
-        >
-          <Text style={styles.secondaryText}>Decline</Text>
+        <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => void decline()} style={styles.secondary}>
+          <Text style={styles.secondaryText}>{busy === "decline" ? "Declining…" : "Decline"}</Text>
         </Pressable>
       </View>
-      <Modal
-        visible={acceptVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAcceptVisible(false)}
-      >
+      <Modal visible={counterVisible} transparent animationType="slide" onRequestClose={() => setCounterVisible(false)}>
         <View style={styles.modalLayer}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setAcceptVisible(false)}
-          />
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-            <View style={styles.sheetOwner}>
-              <Image source={{ uri: ownerImage }} style={styles.sheetAvatar} />
-              <View>
-                <Text style={styles.sheetOwnerName}>Victor O. · ★ 4.8</Text>
-                <Text style={styles.sheetTrip}>
-                  Mercedes-Benz G-Class · 3 days
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.counterSummary}>
-              You offered ₦240,000 · Victor counters with
-            </Text>
-            <Text style={styles.requestedPrice}>₦255,000</Text>
-            <Text style={styles.middleMessage}>
-              Meets you in the middle. Accept to confirm the hire.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setAcceptVisible(false);
-                router.push("/(car-hire)/car-hire-payment");
-              }}
-              style={styles.sendOffer}
-            >
-              <Text style={styles.sendOfferText}>Accept ₦255,000</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setAcceptVisible(false);
-                router.replace("/");
-              }}
-              style={styles.declineLink}
-            >
-              <Text style={styles.declineLinkText}>
-                Decline, see other cars
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-      <Modal
-        visible={counterVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCounterVisible(false)}
-      >
-        <View style={styles.modalLayer}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setCounterVisible(false)}
-          />
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.sheet}
-          >
+          <Pressable style={styles.modalBackdrop} onPress={() => setCounterVisible(false)} />
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.sheet}>
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>Send your price</Text>
             <View style={styles.sheetOwner}>
-              <Image source={{ uri: ownerImage }} style={styles.sheetAvatar} />
+              <View style={[styles.sheetAvatar, styles.initialAvatar]}>
+                <Text style={styles.initial}>{owner.charAt(0).toUpperCase()}</Text>
+              </View>
               <View>
-                <Text style={styles.sheetOwnerName}>Victor O. · ★ 4.8</Text>
-                <Text style={styles.sheetTrip}>
-                  Mercedes-Benz G-Class · 3 days
-                </Text>
+                <Text style={styles.sheetOwnerName}>{owner}</Text>
+                <Text style={styles.sheetTrip}>{[car?.name, durationLabel].filter(Boolean).join(" · ")}</Text>
               </View>
             </View>
-            <Text style={styles.requestedLabel}>Victor asked for</Text>
-            <Text style={styles.requestedPrice}>₦270,000</Text>
+            <Text style={styles.requestedLabel}>{ownerFirst} asked for</Text>
+            <Text style={styles.requestedPrice}>{money(ownerPrice)}</Text>
             <Text style={styles.requestedLabel}>Your offer</Text>
             <TextInput
               accessibilityLabel="Your offer"
-              value={`₦${offer}`}
-              onChangeText={(value) => setOffer(value.replace(/[^0-9,]/g, ""))}
+              value={offer ? money(Number(offer.replace(/[^0-9]/g, "")) || 0) : ""}
+              onChangeText={(value) => setOffer(value.replace(/[^0-9]/g, ""))}
               keyboardType="number-pad"
               style={styles.offerInput}
               autoFocus
             />
-            <Text style={styles.helper}>
-              Victor can accept, decline, or send another price
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setCounterVisible(false);
-                router.push("/(car-hire)/car-hire-sending");
-              }}
-              style={styles.sendOffer}
-            >
-              <Text style={styles.sendOfferText}>
-                Send ₦{offer || "0"} offer
-              </Text>
+            <Text style={styles.helper}>{ownerFirst} can accept, decline, or send another price</Text>
+            <Pressable accessibilityRole="button" onPress={sendCounter} style={styles.sendOffer}>
+              <Text style={styles.sendOfferText}>Send {money(Number(offer) || 0)} offer</Text>
             </Pressable>
           </KeyboardAvoidingView>
         </View>
@@ -240,6 +174,7 @@ export default function CarHireOfferScreen() {
 }
 
 function TripRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.tripRow}>
       <Text style={styles.tripLabel}>{label}</Text>
@@ -248,20 +183,24 @@ function TripRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  initialAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
+  initial: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
+  ownerCopy: { flex: 1 },
+  errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 },
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     height: 80,
     paddingHorizontal: 32,
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
+    borderBottomColor: tc.bg.neutral[200],
   },
   headerTitle: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 20,
   },
@@ -271,7 +210,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     minHeight: 68,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     padding: 19,
@@ -281,35 +220,35 @@ const styles = StyleSheet.create({
   ownerName: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   ownerTrip: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 11,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
   priceBlock: { alignItems: "center", paddingVertical: 30 },
   priceLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   price: {
     fontFamily: fontFamily.bold,
     fontSize: 45,
     lineHeight: 50,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
-  savings: { fontFamily: fontFamily.regular, fontSize: 15, color: "#168b5b" },
+  savings: { fontFamily: fontFamily.regular, fontSize: 15, color: tc.fg.success[600] },
   sectionTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 10,
   },
   tripCard: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderRadius: 24,
     padding: 20,
     gap: 18,
@@ -318,20 +257,20 @@ const styles = StyleSheet.create({
   tripLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   tripValue: {
     flex: 1,
     textAlign: "right",
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   driverCard: {
     marginTop: 10,
     minHeight: 90,
     borderRadius: 24,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     flexDirection: "row",
     alignItems: "center",
     padding: 19,
@@ -341,18 +280,18 @@ const styles = StyleSheet.create({
   driverLabel: {
     fontFamily: fontFamily.medium,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   driverName: {
     marginTop: 8,
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   escrowNotice: {
     marginTop: 18,
     borderRadius: 18,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
     padding: 16,
     flexDirection: "row",
     gap: 12,
@@ -361,45 +300,45 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: 13,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
   },
   editButton: { alignItems: "center", paddingVertical: 18 },
   editText: {
     fontFamily: fontFamily.regular,
     fontSize: 16,
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
   actions: {
     padding: 14,
     gap: 8,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopWidth: 1,
-    borderTopColor: tokens.color.neutral[200],
+    borderTopColor: tc.bg.neutral[200],
   },
   accept: {
     height: 50,
     borderRadius: 9,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
   },
   acceptText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
   secondary: {
     height: 50,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   modalLayer: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: {
@@ -407,7 +346,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(10,10,16,0.94)",
   },
   sheet: {
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
     padding: 32,
@@ -418,13 +357,13 @@ const styles = StyleSheet.create({
     width: 72,
     height: 8,
     borderRadius: 8,
-    backgroundColor: tokens.color.neutral[300],
+    backgroundColor: tc.bg.neutral[300],
     marginBottom: 28,
   },
   sheetTitle: {
     fontFamily: fontFamily.bold,
     fontSize: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 24,
   },
   sheetOwner: {
@@ -437,53 +376,53 @@ const styles = StyleSheet.create({
   sheetOwnerName: {
     fontFamily: fontFamily.medium,
     fontSize: 22,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   requestedLabel: {
     fontFamily: fontFamily.regular,
     fontSize: 18,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 6,
   },
   requestedPrice: {
     fontFamily: fontFamily.bold,
     fontSize: 38,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 13,
   },
   counterSummary: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 6,
   },
   middleMessage: {
     fontFamily: fontFamily.regular,
     fontSize: 17,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     marginBottom: 13,
   },
   offerInput: {
     height: 64,
     borderWidth: 3,
-    borderColor: tokens.color.navy[700],
+    borderColor: tc.bg.navy[700],
     borderRadius: 16,
     paddingHorizontal: 22,
     fontFamily: fontFamily.bold,
     fontSize: 17,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     marginBottom: 22,
   },
   helper: {
     fontFamily: fontFamily.regular,
     fontSize: 17,
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     marginBottom: 13,
   },
   sendOffer: {
     height: 50,
     borderRadius: 9,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
@@ -491,18 +430,18 @@ const styles = StyleSheet.create({
   sendOfferText: {
     fontFamily: fontFamily.medium,
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
   },
   declineLink: { alignItems: "center", paddingTop: 12 },
   declineLinkText: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    color: tokens.color.navy[700],
+    color: tc.fg.navy[700],
   },
   sheetTrip: {
     marginTop: 4,
     fontFamily: fontFamily.regular,
     fontSize: 14,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
-});
+}));

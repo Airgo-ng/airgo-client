@@ -4,7 +4,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -13,6 +12,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { NIGERIAN_BANKS, type Bank } from "@/features/auth/banks";
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 
 type BankSelectFieldProps = {
   value?: string; // bank code
@@ -25,6 +26,8 @@ export function BankSelectField({
   onSelect,
   error,
 }: BankSelectFieldProps) {
+  const tc = useColors();
+  const styles = useStyles();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -47,7 +50,7 @@ export function BankSelectField({
         <Text style={selectedBank ? styles.valueText : styles.placeholderText}>
           {selectedBank?.name ?? "Choose your bank"}
         </Text>
-        <ChevronDown size={18} color={tokens.color.neutral[600]} />
+        <ChevronDown size={18} color={tc.fg.neutral[600]} />
       </Pressable>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -64,16 +67,16 @@ export function BankSelectField({
               hitSlop={8}
               accessibilityLabel="Close"
             >
-              <X size={22} color={tokens.color.neutral[900]} />
+              <X size={22} color={tc.fg.neutral[900]} />
             </Pressable>
           </View>
           <View style={styles.searchWrapper}>
-            <Search size={18} color={tokens.color.neutral[400]} />
+            <Search size={18} color={tc.fg.neutral[400]} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder="Search banks"
-              placeholderTextColor={tokens.color.neutral[400]}
+              placeholderTextColor={tc.fg.neutral[400]}
               style={styles.searchInput}
               autoCapitalize="none"
             />
@@ -102,42 +105,42 @@ export function BankSelectField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   container: { gap: tokens.spacing.xs },
   label: {
     fontFamily: "Inter_500Medium",
     fontSize: 11,
     letterSpacing: 0.4,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
   },
   trigger: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.small,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     paddingHorizontal: tokens.spacing.md,
     paddingVertical: 14,
   },
-  triggerError: { borderColor: tokens.color.danger },
+  triggerError: { borderColor: tc.bg.danger },
   placeholderText: {
     fontFamily: "Inter_400Regular",
     fontSize: 15,
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
   },
   valueText: {
     fontFamily: "Inter_400Regular",
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   errorText: {
     fontFamily: "Inter_400Regular",
     fontSize: 12,
-    color: tokens.color.danger,
+    color: tc.fg.danger,
   },
-  modal: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+  modal: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 18,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
   searchWrapper: {
     flexDirection: "row",
@@ -158,7 +161,7 @@ const styles = StyleSheet.create({
     marginBottom: tokens.spacing.sm,
     paddingHorizontal: tokens.spacing.md,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.small,
   },
   searchInput: {
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
   rowText: {
     fontFamily: "Inter_400Regular",
     fontSize: 15,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
   },
-  separator: { height: 1, backgroundColor: tokens.color.neutral[100] },
-});
+  separator: { height: 1, backgroundColor: tc.bg.neutral[100] },
+}));

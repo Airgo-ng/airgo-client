@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
@@ -17,7 +17,10 @@ import { useBookingStore } from '@/store/booking-store';
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
 
+import { makeStyles } from '@/theme/use-colors';
+
 export function HomeScreen() {
+  const styles = useStyles();
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['home'], queryFn: staysApi.home });
   const selectStay = useBookingStore((state) => state.selectStay);
   const setDestination = useStaySearchStore((state) => state.setDestination);
@@ -29,6 +32,7 @@ export function HomeScreen() {
   const children = useStaySearchStore((state) => state.children);
   const dateLabel = `${formatShortDate(checkIn)} to ${formatShortDate(checkOut)}`;
   const guestsLabel = formatGuests(rooms, adults, children);
+  const nights = nightsBetween(checkIn, checkOut);
   const canSearch = Boolean(destination && checkIn && checkOut && rooms > 0 && adults > 0);
 
   return (
@@ -68,7 +72,8 @@ export function HomeScreen() {
               decelerationRate="fast">
               {data?.featuredStays.map((property) => <PropertyCard key={property.id}
                 name={property.name} location={property.location} image={imageSource(property.image)}
-                price={money(property.pricePerNight)} refundable={property.refundable}
+                price={money(property.pricePerNight * nights)}
+                priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`} refundable={property.refundable}
                 onPress={() => { selectStay(property.id, property.roomId); router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }} />)}
             </ScrollView>
           </View>
@@ -94,6 +99,11 @@ export function HomeScreen() {
   );
 }
 
+function nightsBetween(checkIn: string, checkOut: string) {
+  const diff = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
+  return Number.isFinite(diff) && diff > 0 ? diff : 1;
+}
+
 function formatShortDate(dateValue: string) {
   const [, month, day] = dateValue.split('-').map(Number);
   const monthName = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(
@@ -113,8 +123,8 @@ function formatGuests(rooms: number, adults: number, children: number) {
   return parts.join(', ');
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   scroll: { flex: 1 },
   scrollContent: { alignItems: 'center' },
   content: {
@@ -123,10 +133,10 @@ const styles = StyleSheet.create({
   featured: { height: 339, paddingVertical: 16, gap: 16 },
   destinations: { paddingVertical: 16, gap: 16 },
   sectionTitle: {
-    color: tokens.color.neutral[900], fontFamily: 'Inter_600SemiBold', fontSize: 19,
+    color: tc.fg.neutral[900], fontFamily: 'Inter_600SemiBold', fontSize: 19,
     lineHeight: 33, letterSpacing: -0.55,
   },
   cards: { gap: 12, paddingRight: 24 },
   feedMessage: { gap: 8, padding: 12, borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0] },
-});
+    backgroundColor: tc.bg.neutral[0] },
+}));

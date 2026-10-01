@@ -1,7 +1,9 @@
-import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export type RoomOption = {
@@ -31,6 +33,8 @@ export function RoomOptionCard({
   refundable,
   selected,
 }: RoomOptionCardProps) {
+  const tc = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -51,7 +55,7 @@ export function RoomOptionCard({
       <Image source={image} resizeMode="cover" style={styles.image} />
       <View style={styles.roomFooter}>
         <View style={styles.refundable}>
-          <Icon source="check-circle-outline" size={18} color="#13915F" />
+          <Icon source="check-circle-outline" size={18} color={tc.fg.success[600]} />
           <Text style={styles.refundableText}>{refundable ? '70% refundable' : 'Non-refundable'}</Text>
         </View>
         <Text style={styles.roomsLeft}>{roomsLeft} rooms left</Text>
@@ -60,17 +64,17 @@ export function RoomOptionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   card: {
     width: '100%',
     padding: 11,
     gap: 10,
     borderWidth: 1,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
   },
-  selectedCard: { padding: 10, borderWidth: 2, borderColor: tokens.color.navy[700] },
+  selectedCard: { padding: 10, borderWidth: 2, borderColor: tc.bg.navy[700] },
   pressed: { opacity: 0.85 },
   selectedLabel: {
     alignSelf: 'flex-start',
@@ -78,8 +82,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     overflow: 'hidden',
     borderRadius: tokens.radius.pill,
-    color: tokens.color.neutral[0],
-    backgroundColor: tokens.color.navy[700],
+    color: tc.fg.neutral[0],
+    backgroundColor: tc.bg.navy[700],
     fontFamily: fontFamily.medium,
     fontSize: 10,
     lineHeight: 14,
@@ -88,25 +92,25 @@ const styles = StyleSheet.create({
   roomCopy: { flex: 1 },
   priceCopy: { alignItems: 'flex-end' },
   name: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,
   },
   description: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 17,
   },
   price: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,
   },
   total: {
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.regular,
     fontSize: 11,
     lineHeight: 16,
@@ -115,15 +119,15 @@ const styles = StyleSheet.create({
   roomFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   refundable: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   refundableText: {
-    color: '#13915F',
+    color: tc.fg.success[600],
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 17,
   },
   roomsLeft: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 12,
     lineHeight: 17,
   },
-});
+}));

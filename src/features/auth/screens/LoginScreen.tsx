@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -21,7 +20,10 @@ import { loginSchema, type LoginFormValues } from "@/lib/validation/auth-schemas
 import { useAuthStore } from "@/store/auth-store";
 import { tokens } from "@/theme/tokens";
 
+import { makeStyles } from '@/theme/use-colors';
+
 export function LoginScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ email?: string; registered?: string; verified?: string }>();
   const setSession = useAuthStore((state) => state.setSession);
   const {
@@ -116,26 +118,26 @@ function readableAuthError(error: unknown) {
   return error instanceof ApiError ? error.message : "We could not sign you in. Check your connection and try again.";
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   flex: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.xl, gap: tokens.spacing.md },
   hero: { marginBottom: tokens.spacing.md, gap: tokens.spacing.sm },
-  brand: { color: tokens.color.navy[700], fontFamily: "Inter_800ExtraBold", fontSize: 23 },
-  brandAccent: { color: tokens.color.amber[600] },
-  title: { color: tokens.color.neutral[900], fontFamily: "Inter_700Bold", fontSize: 34, lineHeight: 42 },
-  subtitle: { maxWidth: 360, color: tokens.color.neutral[600], fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
+  brand: { color: tc.fg.navy[700], fontFamily: "Inter_800ExtraBold", fontSize: 23 },
+  brandAccent: { color: tc.fg.amber[600] },
+  title: { color: tc.fg.neutral[900], fontFamily: "Inter_700Bold", fontSize: 34, lineHeight: 42 },
+  subtitle: { maxWidth: 360, color: tc.fg.neutral[600], fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
   success: {
     paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
-    color: tokens.color.success[600], backgroundColor: tokens.color.success[50],
+    color: tc.fg.success[600], backgroundColor: tc.bg.success[50],
     fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19,
   },
   formError: {
     paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
-    color: tokens.color.danger, backgroundColor: tokens.color.amber[50],
+    color: tc.fg.danger, backgroundColor: tc.bg.amber[50],
     fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19,
   },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  switchCopy: { color: tokens.color.neutral[600], fontFamily: "Inter_400Regular", fontSize: 14 },
-  switchLink: { color: tokens.color.navy[700], fontFamily: "Inter_600SemiBold", fontSize: 14 },
-});
+  switchCopy: { color: tc.fg.neutral[600], fontFamily: "Inter_400Regular", fontSize: 14 },
+  switchLink: { color: tc.fg.navy[700], fontFamily: "Inter_600SemiBold", fontSize: 14 },
+}));

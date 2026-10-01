@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,11 +9,15 @@ import { parseCalendarDate, getNightCount } from '@/features/date-picker/date-ut
 import { SearchSkeletonCard } from '@/features/searching/components/search-skeleton-card';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function SearchingScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const destination = useStaySearchStore((state) => state.destination);
   const checkInValue = useStaySearchStore((state) => state.checkIn);
@@ -42,10 +46,10 @@ export function SearchingScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Pressable accessibilityLabel="Go back" accessibilityRole="button" hitSlop={12} onPress={() => router.back()} style={styles.backButton}>
-          <Icon source="arrow-left" size={24} color={tokens.color.neutral[600]} />
+          <Icon source="arrow-left" size={24} color={tc.fg.neutral[600]} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text numberOfLines={1} style={styles.destination}>{destination}</Text>
@@ -72,8 +76,8 @@ function formatDateRange(checkIn: ReturnType<typeof parseCalendarDate>, checkOut
   return `${start} – ${end}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
     width: '100%',
     maxWidth: 390,
@@ -85,19 +89,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: tokens.color.neutral[200],
-    backgroundColor: tokens.color.neutral[0],
+    borderBottomColor: tc.bg.neutral[200],
+    backgroundColor: tc.bg.neutral[0],
   },
   backButton: { width: 24, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerCopy: { flex: 1, gap: 1 },
   destination: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
   },
   details: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
@@ -105,10 +109,10 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 390, alignSelf: 'center', padding: 16 },
   searchingText: {
     marginBottom: 12,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 21,
   },
   results: { gap: 12 },
-});
+}));

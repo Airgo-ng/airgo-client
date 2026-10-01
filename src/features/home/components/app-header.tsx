@@ -1,12 +1,16 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 import { useAuthStore } from '@/store/auth-store';
 
-export function AppHeader() {
+/** Figma: each service's home has its own promise line under the greeting. */
+export function AppHeader({ subtitle = 'Every booking is escrow protected' }: { subtitle?: string }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
   const firstName = user?.name.trim().split(/\s+/)[0] || 'Traveller';
@@ -20,46 +24,53 @@ export function AppHeader() {
           <Text style={styles.profileName}>{firstName}</Text>
         </View>
       </View>
-      <Text style={styles.greeting}>Welcome back, {firstName}</Text>
-      <Text style={styles.subtext}>Every booking is escrow protected</Text>
+      <Text style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
+      <Text style={styles.subtext}>{subtitle}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+function timeGreeting(date = new Date()) {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+const useStyles = makeStyles((tc) => ({
   header: {
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   logo: {
-    color: tokens.color.neutral[0], fontFamily: fontFamily.extrabold, fontSize: 20,
+    color: tc.fg.neutral[0], fontFamily: fontFamily.extrabold, fontSize: 20,
     lineHeight: 25, letterSpacing: -0.5,
   },
-  logoAccent: { color: tokens.color.amber[400] },
+  logoAccent: { color: tc.fg.amber[400] },
   profile: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: tokens.color.navy[400],
+    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: tc.bg.navy[400],
     height: 31, paddingVertical: 3, paddingLeft: 3, paddingRight: 9, borderRadius: tokens.radius.pill,
   },
   avatar: {
     width: 23, height: 23, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 12, backgroundColor: tokens.color.neutral[0],
+    borderRadius: 12, backgroundColor: tc.bg.neutral[0],
   },
-  avatarText: { color: tokens.color.navy[700], fontFamily: fontFamily.semibold, fontSize: 11 },
-  profileName: { color: tokens.color.neutral[0], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
+  avatarText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 11 },
+  profileName: { color: tc.fg.neutral[0], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   greeting: {
-    color: tokens.color.neutral[0],
+    color: tc.fg.neutral[0],
     fontFamily: fontFamily.medium,
     fontSize: 16,
     lineHeight: 22,
     letterSpacing: 0,
   },
   subtext: {
-    color: tokens.color.navy[100],
+    color: tc.fg.navy[100],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 18,
     letterSpacing: 0,
   },
-});
+}));

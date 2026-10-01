@@ -1,13 +1,14 @@
 import {
   Pressable,
   StyleProp,
-  StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
 import { Text } from "react-native-paper";
 
 import { tokens } from "@/theme/tokens";
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export type RiderBid = {
@@ -26,6 +27,7 @@ type Props = {
 };
 
 export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
+  const styles = useStyles();
   return (
     <View style={[styles.card, style]}>
       <View style={styles.topRow}>
@@ -51,42 +53,42 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
           onPress={() => onAccept(bid)}
           style={styles.accept}
         >
-          <Text style={styles.actionText}>Accept</Text>
+          <Text style={[styles.actionText, styles.onAction]}>Accept</Text>
         </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   card: {
     marginTop: 22,
     padding: 10,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   topRow: { flexDirection: "row", alignItems: "center" },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 36,
-    backgroundColor: "#cbd2e1",
+    backgroundColor: tc.bg.neutral[200],
   },
   info: { flex: 1, marginLeft: 18 },
   name: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 17,
   },
-  star: { color: "#cc8a00", fontSize: 13 },
+  star: { color: tc.fg.amber[600], fontSize: 13 },
   muted: {
-    color: tokens.color.neutral[500],
+    color: tc.fg.neutral[500],
     fontFamily: fontFamily.regular,
     fontSize: 13,
   },
   price: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
     fontSize: 23,
   },
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: tokens.color.neutral[200],
+    borderColor: tc.bg.neutral[200],
   },
   accept: {
     flex: 1,
@@ -106,13 +108,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: tokens.color.amber[400],
+    backgroundColor: tc.bg.amber[400],
   },
+  onAction: { color: tokens.color.neutral[900] },
   actionText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
     fontSize: 15,
   },
-});
+}));
 
 export default SendRiderBidCard;

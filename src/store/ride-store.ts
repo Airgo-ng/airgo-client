@@ -16,11 +16,13 @@ export type RideDriver = {
   car: string;
   arrival: string;
   price: number;
+  phone?: string;
+  plate?: string;
+  photo?: string;
 };
 
-const defaultDriver: RideDriver = {
-  id: 'david', name: 'David A.', rating: '4.69', car: 'Toyota Corolla', arrival: '4 min away', price: 4500,
-};
+// Placeholder until a real driver bid is chosen; no fake driver data is shown to customers.
+const defaultDriver: RideDriver = { id: '', name: 'Your driver', rating: '', car: '', arrival: '', price: 0 };
 
 type RideState = {
   pickup: string;
@@ -36,6 +38,13 @@ type RideState = {
   driver: string;
   completed: boolean;
   rating: number;
+  /** Open ride request on the backend (while drivers are bidding). */
+  rideRequestId: string;
+  /** Booking created once a driver is chosen; drives the trip screens. */
+  rideBookingId: string;
+  setRideRequestId: (rideRequestId: string) => void;
+  setRideBookingId: (rideBookingId: string) => void;
+  resetTrip: () => void;
   setPickup: (pickup: string) => void;
   setDropoff: (dropoff: string) => void;
   setPickupLocation: (location: RideLocation) => void;
@@ -58,11 +67,16 @@ export const useRideStore = create<RideState>((set) => ({
   paymentMethod: "Bank transfer",
   selectedDriver: defaultDriver,
   agreedFare: defaultDriver.price,
-  offer: 4000,
+  offer: 0,
   fare: defaultDriver.price,
   driver: defaultDriver.name,
   completed: false,
-  rating: 4,
+  rating: 0,
+  rideRequestId: '',
+  rideBookingId: '',
+  setRideRequestId: (rideRequestId) => set({ rideRequestId }),
+  setRideBookingId: (rideBookingId) => set({ rideBookingId }),
+  resetTrip: () => set({ rideRequestId: '', rideBookingId: '', selectedDriver: defaultDriver, agreedFare: 0, offer: 0, completed: false, rating: 0 }),
 
   setPickup: (pickup) => set({ pickup }),
   setDropoff: (dropoff) =>

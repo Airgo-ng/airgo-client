@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,11 +11,15 @@ import { bookingAmount, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function BookingConfirmationScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const bookingId = useBookingStore((state) => state.bookingId);
   const { data: booking, error } = useQuery({ queryKey: ['booking', bookingId],
@@ -33,10 +37,10 @@ export function BookingConfirmationScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={[styles.content, { paddingTop: insets.top + 43 }]}>
         <View style={styles.successCircle}>
-          <Icon source="check-circle-outline" size={22} color="#168E61" />
+          <Icon source="check-circle-outline" size={22} color={tc.fg.success[600]} />
         </View>
 
         <Text style={styles.title}>Booking confirmed</Text>
@@ -56,20 +60,25 @@ export function BookingConfirmationScreen() {
         </View>
 
         <View style={styles.escrowNotice}>
-          <Icon source="shield-check-outline" size={22} color={tokens.color.navy[700]} />
-          <Text style={styles.escrowText}>Your money stays protected until check in. The property is paid after you arrive.</Text>
+          <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
+          <Text style={styles.escrowText}>
+            Your money stays protected until check in. {selectedRoom?.hotelName || 'The property'} is paid after you arrive.
+          </Text>
         </View>
         {error ? <Text>Could not load booking. {error.message}</Text> : null}
 
         <Button
           mode="contained"
-          buttonColor={tokens.color.amber[400]}
+          buttonColor={tc.bg.amber[400]}
           textColor={tokens.color.neutral[900]}
           style={styles.button}
           contentStyle={styles.buttonContent}
           labelStyle={styles.buttonLabel}
           onPress={() => router.replace({ pathname: '/booking-details', params: { bookingId } })}>
           View booking
+        </Button>
+        <Button mode="text" textColor={tc.fg.navy[700]} labelStyle={styles.homeLabel} onPress={() => router.replace('/')}>
+          Back to home
         </Button>
       </View>
     </View>
@@ -82,8 +91,8 @@ function formatDateRange(start: CalendarDate, end: CalendarDate) {
   return `${first} – ${last}`;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', backgroundColor: tokens.color.neutral[50] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, alignItems: 'center', backgroundColor: tc.bg.neutral[50] },
   content: { width: '100%', maxWidth: 390, alignItems: 'center', paddingHorizontal: 16 },
   successCircle: {
     width: 72,
@@ -91,11 +100,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 36,
-    backgroundColor: '#E4F4EC',
+    backgroundColor: tc.bg.success[50],
   },
   title: {
     marginTop: 20,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.semibold,
     fontSize: 28,
     lineHeight: 36,
@@ -104,7 +113,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 16,
     textAlign: 'center',
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 19,
@@ -116,24 +125,25 @@ const styles = StyleSheet.create({
     marginTop: 32,
     padding: 12,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.neutral[0],
+    backgroundColor: tc.bg.neutral[0],
     shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
     elevation: 1,
   },
-  divider: { height: 1, marginVertical: 7, backgroundColor: tokens.color.neutral[200] },
+  divider: { height: 1, marginVertical: 7, backgroundColor: tc.bg.neutral[200] },
   amountRow: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   amountLabel: {
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
+  homeLabel: { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   amountValue: {
-    color: tokens.color.neutral[900],
-    fontFamily: fontFamily.medium,
+    color: tc.fg.neutral[900],
+    fontFamily: fontFamily.semibold,
     fontSize: 18,
     lineHeight: 24,
   },
@@ -147,11 +157,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderRadius: tokens.radius.medium,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   escrowText: {
     flex: 1,
-    color: tokens.color.neutral[600],
+    color: tc.fg.neutral[600],
     fontFamily: fontFamily.regular,
     fontSize: 13,
     lineHeight: 19,
@@ -159,4 +169,4 @@ const styles = StyleSheet.create({
   button: { width: '100%', marginTop: 22, borderRadius: tokens.radius.small },
   buttonContent: { height: 52 },
   buttonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
-});
+}));

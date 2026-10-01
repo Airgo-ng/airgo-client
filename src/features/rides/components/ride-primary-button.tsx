@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 type RidePrimaryButtonProps = {
@@ -10,6 +12,7 @@ type RidePrimaryButtonProps = {
 };
 
 export function RidePrimaryButton({ label, onPress }: RidePrimaryButtonProps) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
@@ -18,11 +21,11 @@ export function RidePrimaryButton({ label, onPress }: RidePrimaryButtonProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   button: {
     width: '100%', height: 52, alignItems: 'center', justifyContent: 'center',
-    borderRadius: tokens.radius.small, backgroundColor: tokens.color.amber[400],
+    borderRadius: tokens.radius.small, backgroundColor: tc.bg.amber[400],
   },
   pressed: { opacity: 0.82 },
-  label: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
-});
+  label: { color: tokens.color.neutral[900] /* text on amber stays dark in both themes */, fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
+}));

@@ -1,9 +1,11 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { CalendarDate, dateKey, getMonthName } from '@/features/date-picker/date-utils';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
@@ -25,6 +27,7 @@ export const CalendarMonth = memo(function CalendarMonth({
   start,
   year,
 }: CalendarMonthProps) {
+  const styles = useStyles();
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
@@ -74,19 +77,19 @@ export const CalendarMonth = memo(function CalendarMonth({
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((tc) => ({
   weekRow: { height: 40, flexDirection: 'row', alignItems: 'center' },
   weekDay: {
     width: '14.2857%',
     textAlign: 'center',
-    color: tokens.color.neutral[400],
+    color: tc.fg.neutral[400],
     fontFamily: fontFamily.medium,
     fontSize: 11,
     lineHeight: 16,
   },
   monthTitle: {
     height: 40,
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
@@ -102,21 +105,21 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: '100%',
     height: 46,
-    backgroundColor: tokens.color.navy[50],
+    backgroundColor: tc.bg.navy[50],
   },
   dayCircle: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21 },
   selectedCircle: {
     zIndex: 1,
     overflow: 'hidden',
     borderRadius: 21,
-    backgroundColor: tokens.color.navy[700],
+    backgroundColor: tc.bg.navy[700],
   },
   dayText: {
-    color: tokens.color.neutral[900],
+    color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,
     lineHeight: 22,
   },
-  rangeText: { color: tokens.color.navy[700] },
-  selectedText: { color: tokens.color.neutral[0] },
-});
+  rangeText: { color: tc.fg.navy[700] },
+  selectedText: { color: tc.fg.neutral[0] },
+}));

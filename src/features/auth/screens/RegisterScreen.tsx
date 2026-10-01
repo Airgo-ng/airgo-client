@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -24,7 +23,10 @@ import {
 } from "@/lib/validation/auth-schemas";
 import { tokens } from "@/theme/tokens";
 
+import { makeStyles } from '@/theme/use-colors';
+
 export function RegisterScreen() {
+  const styles = useStyles();
   const {
     control,
     handleSubmit,
@@ -147,22 +149,22 @@ function readableAuthError(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: tokens.spacing.md, paddingBottom: tokens.spacing.xl, gap: tokens.spacing.md },
   brandRow: { marginTop: tokens.spacing.xs },
-  brand: { color: tokens.color.navy[700], fontFamily: "Inter_800ExtraBold", fontSize: 20 },
-  brandAccent: { color: tokens.color.amber[600] },
+  brand: { color: tc.fg.navy[700], fontFamily: "Inter_800ExtraBold", fontSize: 20 },
+  brandAccent: { color: tc.fg.amber[600] },
   heading: { gap: tokens.spacing.xs, marginBottom: tokens.spacing.xs },
-  title: { color: tokens.color.neutral[900], fontFamily: "Inter_700Bold", fontSize: 30, lineHeight: 38 },
-  subtitle: { color: tokens.color.neutral[600], fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
+  title: { color: tc.fg.neutral[900], fontFamily: "Inter_700Bold", fontSize: 30, lineHeight: 38 },
+  subtitle: { color: tc.fg.neutral[600], fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 22 },
   formError: {
     paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
-    color: tokens.color.danger, backgroundColor: tokens.color.amber[50],
+    color: tc.fg.danger, backgroundColor: tc.bg.amber[50],
     fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19,
   },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  switchCopy: { color: tokens.color.neutral[600], fontFamily: "Inter_400Regular", fontSize: 14 },
-  switchLink: { color: tokens.color.navy[700], fontFamily: "Inter_600SemiBold", fontSize: 14 },
-});
+  switchCopy: { color: tc.fg.neutral[600], fontFamily: "Inter_400Regular", fontSize: 14 },
+  switchLink: { color: tc.fg.navy[700], fontFamily: "Inter_600SemiBold", fontSize: 14 },
+}));

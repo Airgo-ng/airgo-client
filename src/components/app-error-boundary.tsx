@@ -1,6 +1,9 @@
 import { Component, type ErrorInfo, type PropsWithChildren } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
+import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 
 type State = { hasError: boolean };
 
@@ -20,16 +23,21 @@ export class AppErrorBoundary extends Component<PropsWithChildren, State> {
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    return (
-      <View style={styles.container}>
-        <Text variant="headlineSmall">Something went wrong</Text>
-        <Text variant="bodyMedium">AirGo could not load this screen. Please try again.</Text>
-        <Button mode="contained" onPress={this.retry}>Try again</Button>
-      </View>
-    );
+    return <ErrorFallback onRetry={this.retry} />;
   }
 }
 
-const styles = StyleSheet.create({
+function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.container}>
+      <Text variant="headlineSmall">Something went wrong</Text>
+      <Text variant="bodyMedium">AirGo could not load this screen. Please try again.</Text>
+      <Button mode="contained" buttonColor={tokens.color.amber[400]} textColor={tokens.color.neutral[900]} onPress={onRetry}>Try again</Button>
+    </View>
+  );
+}
+
+const useStyles = makeStyles(() => ({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-});
+}));

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,9 +12,12 @@ import { RidePrimaryButton } from '@/features/rides/components/ride-primary-butt
 import { useCurrentRideLocation } from '@/features/rides/use-current-ride-location';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
+
+import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
 export function RideHomeScreen() {
+  const styles = useStyles();
   const pickup = useRideStore((state) => state.pickup);
   const dropoff = useRideStore((state) => state.dropoff);
   const currentLocation = useCurrentRideLocation();
@@ -26,7 +29,7 @@ export function RideHomeScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader />
+      <AppHeader subtitle="Verified drivers · pay when your trip ends" />
       <ServiceSwitcher />
       <RideMap height={324} />
       <View style={styles.searchArea}>
@@ -57,22 +60,22 @@ export function RideHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.neutral[0] },
+const useStyles = makeStyles((tc) => ({
+  screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   searchArea: { flex: 1, minHeight: 228, gap: 12, paddingHorizontal: 16, paddingTop: 30, paddingBottom: 12 },
   routeCard: {
     minHeight: 121, flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 15,
-    borderRadius: tokens.radius.medium, backgroundColor: tokens.color.neutral[50],
+    borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[50],
   },
   pressed: { opacity: 0.82 },
   timeline: { width: 21, alignItems: 'center', paddingTop: 22, paddingBottom: 21 },
-  pickupDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tokens.color.success[600] },
-  line: { flex: 1, width: 2, backgroundColor: tokens.color.neutral[200] },
-  dropoffDot: { width: 10, height: 10, borderRadius: 2, backgroundColor: tokens.color.amber[400] },
+  pickupDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: tc.bg.success[600] },
+  line: { flex: 1, width: 2, backgroundColor: tc.bg.neutral[200] },
+  dropoffDot: { width: 10, height: 10, borderRadius: 2, backgroundColor: tc.bg.amber[400] },
   routeCopy: { flex: 1, paddingLeft: 9 },
-  label: { color: tokens.color.neutral[400], fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 16 },
-  value: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 23 },
-  placeholder: { color: tokens.color.neutral[400] },
-  locationError: { color: tokens.color.danger, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
-  divider: { height: 1, marginVertical: 10, backgroundColor: tokens.color.neutral[200] },
-});
+  label: { color: tc.fg.neutral[400], fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 16 },
+  value: { color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 23 },
+  placeholder: { color: tc.fg.neutral[400] },
+  locationError: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
+  divider: { height: 1, marginVertical: 10, backgroundColor: tc.bg.neutral[200] },
+}));
