@@ -53,15 +53,17 @@ export async function registerForPushNotifications(): Promise<PushRegistrationRe
       return { status: 'denied', message: 'Notifications are disabled in your device settings.' };
     }
 
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-    if (!projectId) return { status: 'error', message: 'The AirGo EAS project ID is missing.' };
-
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    const provider = Platform.OS === 'android' ? 'fcm' : 'expo';
+    const token = provider === 'fcm'
+      ? (await Notifications.getDevicePushTokenAsync()).data
+      : (await Notifications.getExpoPushTokenAsync({
+        projectId: Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId,
+      })).data;
     const previousToken = await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
     if (previousToken && previousToken !== token) {
       await notificationsApi.removeToken(previousToken).catch(() => undefined);
     }
-    await notificationsApi.registerToken(token, Platform.OS);
+    await notificationsApi.registerToken(token, Platform.OS, provider);
     await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
     return { status: 'registered', token };
   } catch (error) {
