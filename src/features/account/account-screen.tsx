@@ -13,6 +13,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { unregisterPushNotifications } from '@/features/notifications/push-notifications';
 
 type AccountRow = {
   icon: string;
@@ -55,6 +56,7 @@ export function AccountScreen() {
   ];
 
   async function signOut() {
+    await unregisterPushNotifications().catch(() => undefined);
     clearAuthSession();
     await clearSession();
     router.replace('/(auth)/login');

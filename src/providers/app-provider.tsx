@@ -12,6 +12,7 @@ import { setAccessTokenProvider } from '@/lib/api-client';
 import { useBookingStore } from '@/store/booking-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { createNavigationTheme, darkTheme, lightTheme } from '@/theme/themes';
+import { NotificationProvider } from '@/features/notifications/notification-provider';
 
 export function AppProvider({ children }: PropsWithChildren) {
   useEffect(() => {
@@ -55,7 +56,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         <QueryClientProvider client={queryClient}>
           <PaperProvider theme={theme}>
             <NavigationThemeProvider value={createNavigationTheme(theme)}>
-              {children}
+              <NotificationProvider>{children}</NotificationProvider>
             </NavigationThemeProvider>
           </PaperProvider>
         </QueryClientProvider>

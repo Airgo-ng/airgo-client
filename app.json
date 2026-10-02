@@ -16,6 +16,7 @@
       "bundleIdentifier": "com.somaconcepts.airgo"
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -44,6 +45,7 @@
         }
       ],
       "expo-font",
+      "expo-notifications",
       "expo-secure-store",
       [
         "expo-location",
