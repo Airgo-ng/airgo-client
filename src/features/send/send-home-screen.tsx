@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useDeliveryStore } from "@/store/delivery-store";
 import { useCurrentDeliveryLocation } from "./use-current-delivery-location";
 import { Icon, Text } from "react-native-paper";
@@ -15,6 +15,8 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function SendHomeScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const destination = useDeliveryStore((state) => state.dropoffLocation);
   const currentLocation = useCurrentDeliveryLocation(!pickup);
@@ -41,7 +43,7 @@ export function SendHomeScreen() {
       <View style={styles.content}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/destination-search")}
+          onPress={() => router.push("/(send)/destination-search")}
           style={styles.routeCard}
         >
           <View style={styles.timeline}>

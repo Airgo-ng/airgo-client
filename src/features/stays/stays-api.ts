@@ -72,9 +72,9 @@ export const staysApi = {
       clientName: input.fullName, clientEmail: input.email, clientPhone: input.phone,
       ...(input.phoneVerificationToken ? { phoneVerificationToken: input.phoneVerificationToken } : {}), totalPrice: '0',
     }, { auth: false }),
-  initializePayment: (bookingId: string, method: string) =>
+  initializePayment: (bookingId: string, method?: string) =>
     api.post<{ authorizationUrl: string; reference: string; amount: number }>('payments/initialize',
-      { bookingId, method }),
+      { bookingId, ...(method ? { method } : {}) }),
   paymentStatus: (reference: string) => api.get<{ status: string; bookingStatus: string }>(
     `payments/${encodeURIComponent(reference)}/status`),
   bookings: () => api.get<Booking[]>('bookings'),

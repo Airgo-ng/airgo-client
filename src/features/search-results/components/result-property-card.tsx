@@ -17,9 +17,9 @@ export type SearchResultProperty = {
   refundable: boolean;
 };
 
-type ResultPropertyCardProps = SearchResultProperty & { nights: number; onPress: () => void };
+type ResultPropertyCardProps = SearchResultProperty & { onPress: () => void };
 
-export function ResultPropertyCard({ amenities, image, location, name, nights, onPress, price, type }: ResultPropertyCardProps) {
+export function ResultPropertyCard({ amenities, image, location, name, onPress, price, type }: ResultPropertyCardProps) {
   const tc = useColors();
   const styles = useStyles();
   return (
@@ -37,7 +37,7 @@ export function ResultPropertyCard({ amenities, image, location, name, nights, o
         <Text numberOfLines={1} style={styles.secondary}>{location}</Text>
         <Text numberOfLines={1} style={styles.amenities}>{amenities}</Text>
         <Text style={styles.price}>₦{price.toLocaleString('en-NG')}</Text>
-        <Text numberOfLines={1} style={styles.total}>total for {nights} nights, incl. taxes &amp; fees</Text>
+        <Text numberOfLines={1} style={styles.total}>per night</Text>
       </View>
     </Pressable>
   );

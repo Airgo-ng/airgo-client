@@ -32,7 +32,6 @@ export function HomeScreen() {
   const children = useStaySearchStore((state) => state.children);
   const dateLabel = `${formatShortDate(checkIn)} to ${formatShortDate(checkOut)}`;
   const guestsLabel = formatGuests(rooms, adults, children);
-  const nights = nightsBetween(checkIn, checkOut);
   const canSearch = Boolean(destination && checkIn && checkOut && rooms > 0 && adults > 0);
 
   return (
@@ -72,8 +71,8 @@ export function HomeScreen() {
               decelerationRate="fast">
               {data?.featuredStays.map((property) => <PropertyCard key={property.id}
                 name={property.name} location={property.location} image={imageSource(property.image)}
-                price={money(property.pricePerNight * nights)}
-                priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`} refundable={property.refundable}
+                price={money(property.pricePerNight)}
+                priceCaption="per night" refundable={property.refundable}
                 onPress={() => { selectStay(property.id, property.roomId); router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }} />)}
             </ScrollView>
           </View>
@@ -97,11 +96,6 @@ export function HomeScreen() {
       <BottomNavigation />
     </SafeAreaView>
   );
-}
-
-function nightsBetween(checkIn: string, checkOut: string) {
-  const diff = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
-  return Number.isFinite(diff) && diff > 0 ? diff : 1;
 }
 
 function formatShortDate(dateValue: string) {

@@ -17,7 +17,6 @@ export type RoomOption = {
 };
 
 type RoomOptionCardProps = RoomOption & {
-  nights: number;
   selected: boolean;
   onSelect: () => void;
 };
@@ -26,7 +25,6 @@ export function RoomOptionCard({
   description,
   image,
   name,
-  nights,
   onSelect,
   price,
   roomsLeft,
@@ -49,7 +47,7 @@ export function RoomOptionCard({
         </View>
         <View style={styles.priceCopy}>
           <Text style={styles.price}>₦{price.toLocaleString('en-NG')}</Text>
-          <Text style={styles.total}>total for {nights} nights</Text>
+          <Text style={styles.total}>per night</Text>
         </View>
       </View>
       <Image source={image} resizeMode="cover" style={styles.image} />

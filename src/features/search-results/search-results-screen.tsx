@@ -44,7 +44,7 @@ export function SearchResultsScreen() {
       rooms, type: stayType, refundable, sort: sort === 'Price' ? 'price' : 'recommended' }),
   });
   const visibleProperties = data?.stays || [];
-  const details = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
+  const details = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${rooms} ${rooms === 1 ? 'room' : 'rooms'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
 
   return (
     <View style={styles.screen}>
@@ -73,9 +73,8 @@ export function SearchResultsScreen() {
                 key={property.id}
                 id={property.id}
                 type={property.type} name={property.name} location={property.location}
-                amenities={property.amenities || ''} price={property.price}
+                amenities={property.amenities || ''} price={property.pricePerNight}
                 image={imageSource(property.image)} refundable={property.refundable}
-                nights={nights}
                 onPress={() => { selectStay(property.id, property.roomId);
                   router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }}
               />

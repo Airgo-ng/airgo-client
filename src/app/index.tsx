@@ -1,5 +1,5 @@
 import { Redirect } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -16,8 +16,6 @@ import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
 import { FlightComingSoonScreen } from "@/features/home/flight-coming-soon-screen";
 import { SendHomeScreen } from "@/features/send/send-home-screen";
-import { tokens } from "@/theme/tokens";
-
 import { makeStyles, useColors } from '@/theme/use-colors';
 
 if (
@@ -33,7 +31,7 @@ export default function Index() {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const token = useAuthStore((state) => state.token);
   const activeService = useServiceStore((state) => state.activeService);
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     LayoutAnimation.configureNext({

@@ -199,4 +199,4 @@ const useStyles = makeStyles((tc) => ({
     alignItems: 'flex-end', paddingHorizontal: 17, paddingVertical: 10,
   },
   attributionText: { color: '#5E5E5E', fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
-});
+}));

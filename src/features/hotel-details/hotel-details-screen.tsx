@@ -41,7 +41,7 @@ export function HotelDetailsScreen() {
   const selectedRoom = hotel?.rooms.find((room) => room._id === selectedRoomId);
   const amenities = (hotel?.amenities || '').split(',').map((label) => label.trim()).filter(Boolean);
   const visibleAmenities = showAllFacilities ? amenities : amenities.slice(0, 6);
-  const dateSummary = `${shortMonths[checkIn.month]} ${checkIn.day} – ${shortMonths[checkOut.month]} ${checkOut.day} · ${nights} ${nights === 1 ? 'night' : 'nights'}`;
+  const dateSummary = `${shortMonths[checkIn.month]} ${checkIn.day} – ${shortMonths[checkOut.month]} ${checkOut.day} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${roomsRequested} ${roomsRequested === 1 ? 'room' : 'rooms'}`;
 
   function shareHotel() {
     if (hotel) void Share.share({ message: `${hotel.name} — ${hotel.location}` });
@@ -125,10 +125,9 @@ export function HotelDetailsScreen() {
                   <RoomOptionCard
                     key={room._id}
                     id={room._id} name={room.name} description={room.description || ''}
-                    image={imageSource(room.image)} price={room.stayPrice?.total || room.pricePerNight}
+                    image={imageSource(room.image)} price={room.pricePerNight}
                     roomsLeft={room.roomsLeft}
                     refundable={room.isRefundable !== false}
-                    nights={nights}
                     selected={selectedRoom?._id === room._id}
                     onSelect={() => setSelectedRoomId(room._id)}
                   />
@@ -149,8 +148,8 @@ export function HotelDetailsScreen() {
       <View style={[styles.bookingFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.bookingFooterContent}>
           <View>
-            <Text style={styles.footerPrice}>{selectedRoom ? money(selectedRoom.stayPrice?.total || selectedRoom.pricePerNight * nights) : 'Select a room'}</Text>
-            <Text style={styles.footerTotal}>{selectedRoom ? `total for ${nights} ${nights === 1 ? 'night' : 'nights'}` : 'to see your total'}</Text>
+            <Text style={styles.footerPrice}>{selectedRoom ? money(selectedRoom.pricePerNight) : 'Select a room'}</Text>
+            <Text style={styles.footerTotal}>{selectedRoom ? 'per night' : 'to see the nightly price'}</Text>
           </View>
           <Button
             disabled={!selectedRoom || selectedRoom.roomsLeft < roomsRequested}

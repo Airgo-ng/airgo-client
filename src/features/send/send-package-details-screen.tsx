@@ -34,6 +34,8 @@ const PACKAGE_SIZES = [
 ];
 
 export function SendPackageDetailsScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const dropoff = useDeliveryStore((state) => state.dropoffLocation);
   const setDraft = useDeliveryStore((state) => state.setDraft);
@@ -463,6 +465,6 @@ const useStyles = makeStyles((tc) => ({
   },
   error: { color: tokens.color.danger, fontFamily: fontFamily.regular, fontSize: 13, textAlign: "center" },
   disabled: { opacity: 0.65 },
-});
+}));
 
 export default SendPackageDetailsScreen;

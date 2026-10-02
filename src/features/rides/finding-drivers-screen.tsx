@@ -35,7 +35,7 @@ export function FindingDriversScreen() {
   // 1. Send the ride request to the backend once; it notifies drivers within 5 km of the pickup.
   useEffect(() => {
     if (rideRequestId || creating.current) return;
-    if (!userId) { setError('Sign in to request a ride.'); return; }
+    if (!userId) return;
     creating.current = true;
     const ride = useRideStore.getState();
     ridesApi.create({ pickup: ride.pickup, dropoff: ride.dropoff, pickupLocation: ride.pickupLocation,
@@ -46,6 +46,8 @@ export function FindingDriversScreen() {
         setError(caught instanceof Error ? caught.message : 'Could not send your ride request.');
       });
   }, [rideRequestId, userId, setRideRequestId]);
+
+  const visibleError = !userId ? 'Sign in to request a ride.' : error;
 
   // 2. Poll for driver bids on the request.
   const { data: requests } = useQuery({
@@ -105,9 +107,9 @@ export function FindingDriversScreen() {
             inputRange: [0, 1], outputRange: ['4%', '100%'],
           }) }]} />
         </View>
-        {error ? (
+        {visibleError ? (
           <View style={styles.errorBox}>
-            <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
+            <Text accessibilityRole="alert" style={styles.errorText}>{visibleError}</Text>
             {!userId ? (
               <Pressable accessibilityRole="button" onPress={() => router.push('/(auth)/login')}>
                 <Text style={styles.cancelText}>Sign in</Text>

@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   messageTitle: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 28, textAlign: 'center' },
   messageBody: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 15, textAlign: 'center' },
   summary: { width: '100%', gap: 8, padding: 20, borderRadius: 18, backgroundColor: '#fff' },
-  summaryText: { color: tokens.color.neutral[800], fontFamily: fontFamily.regular, fontSize: 15 },
+  summaryText: { color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 15 },
   fare: { marginTop: 8, color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 28 },
   link: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },
 });

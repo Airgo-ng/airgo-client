@@ -42,10 +42,11 @@ export function CheckoutScreen() {
     queryFn: () => staysApi.quote({ roomId: selectedRoomId, checkIn: checkInValue,
       checkOut: checkOutValue, rooms: roomsRequested }), enabled: !!selectedRoomId });
   const nights = getNightCount(checkIn, checkOut);
+  const nightlyRate = quote?.nightlyRate || selectedRoom?.pricePerNight || 0;
+  const roomCost = quote?.roomCost || nightlyRate * nights * roomsRequested;
   const serviceFee = quote?.processingFee || 0;
   const total = quote?.total || 0;
-  const feePercent = quote?.roomCost ? Math.round((serviceFee / quote.roomCost) * 100) : 0;
-  const staySummary = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
+  const staySummary = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${roomsRequested} ${roomsRequested === 1 ? 'room' : 'rooms'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
   // Figma shows guest details pre-filled from the signed-in account; guests can still edit them.
   const user = useAuthStore((state) => state.user);
   const [fullName, setFullName] = useState(user?.name ?? '');
@@ -139,8 +140,10 @@ export function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Price details</Text>
             <View style={styles.priceCard}>
-              <PriceRow label={`${selectedRoom?.name || 'Room'} × ${nights} ${nights === 1 ? 'night' : 'nights'}${roomsRequested > 1 ? ` × ${roomsRequested} rooms` : ''}`} value={quote?.roomCost || 0} />
-              <PriceRow label={feePercent ? `Service fee (${feePercent}%)` : 'Service fee'} value={serviceFee} />
+              <PriceRow label={`${selectedRoom?.name || 'Room'} (1 night)`} value={nightlyRate} />
+              <DetailRow label="Stay" value={`${nights} ${nights === 1 ? 'night' : 'nights'} × ${roomsRequested} ${roomsRequested === 1 ? 'room' : 'rooms'}`} />
+              <PriceRow label="Room subtotal" value={roomCost} />
+              <PriceRow label="Service fee" value={serviceFee} />
               <View style={styles.priceDivider} />
               <PriceRow label="Total due" value={total} emphasized />
             </View>
@@ -186,6 +189,16 @@ function PriceRow({ emphasized = false, label, value }: PriceRowProps) {
     <View style={styles.priceRow}>
       <Text style={[styles.priceLabel, emphasized && styles.emphasized]}>{label}</Text>
       <Text style={[styles.priceValue, emphasized && styles.emphasized]}>₦{value.toLocaleString('en-NG')}</Text>
+    </View>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.priceRow}>
+      <Text style={styles.priceLabel}>{label}</Text>
+      <Text style={styles.priceValue}>{value}</Text>
     </View>
   );
 }

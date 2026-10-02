@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
-import { PaymentMethod, PaymentMethodRow } from '@/features/payment/components/payment-method-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { SecondaryButton } from '@/components/ui/SecondaryButton';
@@ -17,13 +16,6 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
-
-const paymentMethods: { label: PaymentMethod; icon: string }[] = [
-  { label: 'Bank transfer', icon: 'bank-outline' },
-  { label: 'Debit or credit card', icon: 'credit-card-outline' },
-  { label: 'USSD', icon: 'dialpad' },
-  { label: 'OPay', icon: 'cube-outline' },
-];
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
@@ -50,12 +42,10 @@ export function PaymentScreen() {
   const checkOut = parseCalendarDate(booking?.checkOut.slice(0, 10) || searchCheckOut);
   const nights = getNightCount(checkIn, checkOut);
   const total = booking ? bookingAmount(booking.totalPrice) : 0;
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Bank transfer');
   // Paystack reports a declined or cancelled attempt with one of these statuses (Figma 14 Payment failed).
   const failed = ['failed', 'abandoned', 'reversed'].includes(status.data?.status ?? '');
 
-  function tryAgain(method?: PaymentMethod) {
-    if (method) setPaymentMethod(method);
+  function startAgain() {
     setPaymentReference('', '');
     setError('');
   }
@@ -71,7 +61,9 @@ export function PaymentScreen() {
     try {
       if (paymentUrl) await Linking.openURL(paymentUrl);
       else {
-        const initialized = await staysApi.initializePayment(bookingId, paymentMethod);
+        // Do not restrict `channels`: Paystack Checkout can then show every
+        // account-enabled method and let the customer switch inside checkout.
+        const initialized = await staysApi.initializePayment(bookingId);
         setPaymentReference(initialized.reference, initialized.authorizationUrl);
         await Linking.openURL(initialized.authorizationUrl);
       }
@@ -108,8 +100,8 @@ export function PaymentScreen() {
               <Text style={styles.amountDueLabel}>Amount due</Text>
               <Text style={styles.amountDueValue}>{money(total)}</Text>
             </View>
-            <PrimaryButton label="Try another payment method" onPress={() => tryAgain()} />
-            <SecondaryButton label="Try bank transfer" onPress={() => tryAgain('Bank transfer')} />
+            {paymentUrl ? <PrimaryButton label="Choose another method in Paystack" onPress={() => void pay()} /> : null}
+            <SecondaryButton label="Start payment again" onPress={startAgain} />
             <Pressable accessibilityRole="link" style={styles.supportLink}
               onPress={() => void Linking.openURL(`mailto:support@airgo.ng?subject=${encodeURIComponent(`Payment issue ${bookingId}`)}`)}>
               <Icon source="message-outline" size={16} color={tc.fg.navy[700]} />
@@ -137,15 +129,16 @@ export function PaymentScreen() {
 
         <View style={styles.paymentSection}>
           <Text style={styles.chooseLabel}>Choose how to pay</Text>
-          <View accessibilityRole="radiogroup" style={styles.methods}>
-            {paymentMethods.map((method) => (
-              <PaymentMethodRow
-                key={method.label}
-                {...method}
-                selected={paymentMethod === method.label}
-                onSelect={() => setPaymentMethod(method.label)}
-              />
-            ))}
+          <View style={styles.paystackChoice}>
+            <View style={styles.paystackIcon}>
+              <Icon source="credit-card-multiple-outline" size={24} color={tc.fg.navy[700]} />
+            </View>
+            <View style={styles.paystackChoiceCopy}>
+              <Text style={styles.paystackChoiceTitle}>Select in Paystack Checkout</Text>
+              <Text style={styles.paystackChoiceText}>
+                Choose card, bank transfer, USSD, or any other available method. You can switch methods before paying.
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -158,7 +151,7 @@ export function PaymentScreen() {
           contentStyle={styles.payButtonContent}
           labelStyle={styles.payButtonLabel}
           onPress={() => void pay()}>
-          {busy ? 'Opening checkout...' : paymentUrl ? 'Open checkout' : `Pay ${money(total)}`}
+          {busy ? 'Opening checkout...' : paymentUrl ? 'Return to Paystack · change method' : `Continue to Paystack · ${money(total)}`}
         </Button>
         {reference ? <Text>Waiting for payment confirmation...</Text> : null}
         {status.error ? <Text>Could not check payment. {status.error.message}</Text> : null}
@@ -283,7 +276,36 @@ const useStyles = makeStyles((tc) => ({
     fontSize: 14,
     lineHeight: 20,
   },
-  methods: { gap: 9 },
+  paystackChoice: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: tc.bg.neutral[200],
+    borderRadius: tokens.radius.medium,
+    backgroundColor: tc.bg.neutral[50],
+  },
+  paystackIcon: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 21,
+    backgroundColor: tc.bg.navy[50],
+  },
+  paystackChoiceCopy: { flex: 1, gap: 3 },
+  paystackChoiceTitle: {
+    color: tc.fg.neutral[900],
+    fontFamily: fontFamily.medium,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  paystackChoiceText: {
+    color: tc.fg.neutral[600],
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   payButton: { marginTop: 18, borderRadius: tokens.radius.small },
   payButtonContent: { height: 52 },
   payButtonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },

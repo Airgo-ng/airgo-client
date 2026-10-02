@@ -41,6 +41,7 @@ export default function RootLayout() {
         <Stack.Screen name="(shared)/account" />
         <Stack.Screen name="(shared)/destination-search" />
         <Stack.Screen name="(send)/send" />
+        <Stack.Screen name="(send)/destination-search" />
         <Stack.Screen name="(send)/package-details" />
         <Stack.Screen name="(send)/rider-search" />
         <Stack.Screen name="(send)/delivery-receipt" />
