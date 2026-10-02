@@ -8,7 +8,8 @@ import { ActivityIndicator, Text } from 'react-native-paper';
 import { PopularCities } from '@/features/destination-search/components/popular-cities';
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import { SuggestionRow } from '@/features/destination-search/components/suggestion-row';
-import { locationsApi, MapboxLocationError } from '@/features/rides/locations-api';
+import { createRideLocationSessionToken, rideLocationsApi } from '@/features/rides/ride-locations-api';
+import { ApiError, ApiNetworkError, ApiTimeoutError } from '@/lib/api-client';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
@@ -23,6 +24,8 @@ export function DestinationSearchScreen() {
   const setDestination = useStaySearchStore((state) => state.setDestination);
   const [query, setQuery] = useState(savedDestination);
   const [debouncedQuery, setDebouncedQuery] = useState(savedDestination);
+  // One Google search session per visit to this screen keeps Places billing per-session.
+  const [sessionToken] = useState(createRideLocationSessionToken);
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -30,11 +33,8 @@ export function DestinationSearchScreen() {
   }, [query]);
 
   const search = useQuery({
-    queryKey: ['stay-location-suggestions', debouncedQuery],
-    queryFn: ({ signal }) => locationsApi.autocomplete(debouncedQuery, {
-      signal,
-      types: 'place,locality,district,region',
-    }),
+    queryKey: ['stay-location-suggestions', sessionToken, debouncedQuery],
+    queryFn: ({ signal }) => rideLocationsApi.autocomplete(debouncedQuery, { sessionToken, signal }),
     enabled: debouncedQuery.length >= 2,
     gcTime: 0,
   });
@@ -82,10 +82,10 @@ export function DestinationSearchScreen() {
       {suggestions.length > 0 ? (
         <Pressable
           accessibilityRole="link"
-          onPress={() => void Linking.openURL('https://www.mapbox.com/')}
+          onPress={() => void Linking.openURL('https://maps.google.com/')}
           style={styles.attribution}
         >
-          <Text style={styles.attributionText}>© Mapbox</Text>
+          <Text style={styles.attributionText}>Google Maps</Text>
         </Pressable>
       ) : null}
       {debouncedQuery.length >= 2 && !search.isFetching && !search.isError && suggestions.length === 0 ? (
@@ -97,7 +97,7 @@ export function DestinationSearchScreen() {
 }
 
 function readableError(error: unknown) {
-  return error instanceof MapboxLocationError
+  return error instanceof ApiError || error instanceof ApiNetworkError || error instanceof ApiTimeoutError
     ? error.message
     : 'Could not load destination suggestions. Please try again.';
 }

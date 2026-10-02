@@ -15,6 +15,8 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 
 export function SendHomeScreen() {
+  const tc = useColors();
+  const styles = useStyles();
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const destination = useDeliveryStore((state) => state.dropoffLocation);
   const currentLocation = useCurrentDeliveryLocation(!pickup);

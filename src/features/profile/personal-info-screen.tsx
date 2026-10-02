@@ -1,0 +1,97 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { Text } from "react-native";
+
+import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { Screen } from "@/components/ui/screen";
+import { TextField } from "@/components/ui/TextField";
+import { api, ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth-store";
+import { tokens } from "@/theme/tokens";
+
+import { makeStyles } from "@/theme/use-colors";
+
+const PHONE = /^\+?[0-9]{10,15}$/;
+
+/** The signed-in customer's name, email and phone, with name and phone editable. */
+export function PersonalInfoScreen() {
+  const styles = useStyles();
+  const user = useAuthStore((state) => state.user);
+  const [name, setName] = useState(user?.name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  if (!user) {
+    return (
+      <Screen title="Personal information" onBack={() => router.back()}>
+        <Text style={styles.hint}>Sign in to see your details.</Text>
+      </Screen>
+    );
+  }
+
+  const trimmedName = name.trim();
+  const trimmedPhone = phone.replace(/\s+/g, "");
+  const changed = trimmedName !== (user.name ?? "") || trimmedPhone !== (user.phone ?? "");
+
+  const save = async () => {
+    if (trimmedName.length < 2) return setMessage({ kind: "error", text: "Enter your full name." });
+    if (trimmedPhone && !PHONE.test(trimmedPhone)) {
+      return setMessage({ kind: "error", text: "Enter a valid phone number (10–15 digits)." });
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      await api.put(`auth/profile/${encodeURIComponent(user.id)}`, {
+        name: trimmedName,
+        ...(trimmedPhone ? { phoneNumber: trimmedPhone } : {}),
+      });
+      useAuthStore.setState((state) => ({
+        user: state.user ? { ...state.user, name: trimmedName, phone: trimmedPhone || state.user.phone } : state.user,
+      }));
+      setMessage({ kind: "ok", text: "Your details have been saved." });
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof ApiError ? error.message : "We could not save your details. Try again." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen title="Personal information" onBack={() => router.back()}>
+      <TextField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
+      <TextField
+        label="Email"
+        value={user.email}
+        editable={false}
+        style={styles.readOnly}
+      />
+      <Text style={styles.hint}>Your email is how you sign in. Contact support to change it.</Text>
+      <TextField
+        label="Phone number"
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        placeholder="e.g. 08012345678"
+      />
+      {message ? (
+        <Text accessibilityRole="alert" style={message.kind === "ok" ? styles.ok : styles.error}>{message.text}</Text>
+      ) : null}
+      <PrimaryButton label="Save changes" onPress={() => void save()} isLoading={saving} disabled={!changed} />
+    </Screen>
+  );
+}
+
+const useStyles = makeStyles((tc) => ({
+  readOnly: { color: tc.fg.neutral[500] },
+  hint: { color: tc.fg.neutral[500], fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19, marginTop: -tokens.spacing.sm },
+  ok: {
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
+    color: tc.fg.success[600], backgroundColor: tc.bg.success[50], fontFamily: "Inter_400Regular", fontSize: 13,
+  },
+  error: {
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
+    color: tc.fg.danger, backgroundColor: tc.bg.amber[50], fontFamily: "Inter_400Regular", fontSize: 13,
+  },
+}));

@@ -37,7 +37,7 @@ export function ResultPropertyCard({ amenities, image, location, name, nights, o
         <Text numberOfLines={1} style={styles.secondary}>{location}</Text>
         <Text numberOfLines={1} style={styles.amenities}>{amenities}</Text>
         <Text style={styles.price}>₦{price.toLocaleString('en-NG')}</Text>
-        <Text numberOfLines={1} style={styles.total}>total for {nights} nights, incl. taxes &amp; fees</Text>
+        <Text numberOfLines={1} style={styles.total}>total for {nights} {nights === 1 ? 'night' : 'nights'}, incl. taxes &amp; fees</Text>
       </View>
     </Pressable>
   );

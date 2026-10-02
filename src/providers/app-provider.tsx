@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { useAuthStore } from '@/store/auth-store';
-import { setAccessTokenProvider } from '@/lib/api-client';
+import { api, setAccessTokenProvider, setSessionExpiredHandler } from '@/lib/api-client';
 import { useBookingStore } from '@/store/booking-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { createNavigationTheme, darkTheme, lightTheme } from '@/theme/themes';
@@ -33,8 +33,21 @@ export function AppProvider({ children }: PropsWithChildren) {
         return null;
       }
     });
-    return () => setAccessTokenProvider(undefined);
+    setSessionExpiredHandler(() => useAuthStore.getState().clearSession());
+    return () => {
+      setAccessTokenProvider(undefined);
+      setSessionExpiredHandler(undefined);
+    };
   }, []);
+
+  // Check a saved login once at start-up, so a stale one sends the user to sign in
+  // instead of failing later at payment.
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  useEffect(() => {
+    const { token, user } = useAuthStore.getState();
+    if (!hasHydrated || !token || !user?.id) return;
+    api.get(`auth/profile/${encodeURIComponent(user.id)}`).catch(() => undefined);
+  }, [hasHydrated]);
   const systemScheme = useColorScheme();
   const preference = usePreferencesStore((state) => state.theme);
   const isDark = preference === 'system' ? systemScheme === 'dark' : preference === 'dark';

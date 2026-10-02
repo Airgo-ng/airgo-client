@@ -36,6 +36,10 @@ yarn-error.*
 !.env.example
 .env*.local
 
+# signing credentials (never commit these)
+credentials.json
+keystore-credentials.json
+
 # typescript
 *.tsbuildinfo
 

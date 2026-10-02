@@ -171,6 +171,8 @@ export default function RootLayout() {
         <Stack.Screen name="(shared)/cancel-booking" />
         <Stack.Screen name="(shared)/booking-cancelled" />
         <Stack.Screen name="(shared)/settings" />
+        <Stack.Screen name="(shared)/personal-info" />
+        <Stack.Screen name="(shared)/payment-methods" />
         <Stack.Screen name="(car-hire)/car-hire-details" />
         <Stack.Screen name="(car-hire)/car-hire-booking" />
         <Stack.Screen name="(car-hire)/car-hire-sending" />

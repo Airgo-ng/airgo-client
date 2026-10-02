@@ -71,7 +71,10 @@ export const staysApi = {
       rooms: input.rooms, adults: input.adults, children: input.children, guests: input.adults + input.children,
       clientName: input.fullName, clientEmail: input.email, clientPhone: input.phone,
       ...(input.phoneVerificationToken ? { phoneVerificationToken: input.phoneVerificationToken } : {}), totalPrice: '0',
-    }, { auth: false }),
+    // Sent signed in, so the booking belongs to the customer's account. Signed-out (guest) bookings
+    // could not be opened again once the app attached the customer's login to later requests,
+    // which showed ₦0 on the payment screen.
+    }),
   initializePayment: (bookingId: string, method: string) =>
     api.post<{ authorizationUrl: string; reference: string; amount: number }>('payments/initialize',
       { bookingId, method }),

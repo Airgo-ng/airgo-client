@@ -42,6 +42,25 @@ export const authApi = {
       { auth: false },
     ),
 
+  /** Signs in (or signs up) with a Google ID token. Same endpoint as the website. */
+  google: (credential: string) =>
+    api.post<AuthResponse, { credential: string; app: "client" }>("auth/google", { credential, app: "client" }, { auth: false }),
+
+  /** Emails a short reset code (and a link that opens this app) to the account holder. */
+  forgotPassword: (email: string) =>
+    api.post<{ message: string }, { email: string; app: "rides" }>(
+      "auth/forgot-password",
+      { email, app: "rides" },
+      { auth: false },
+    ),
+
+  resetPassword: (token: string, newPassword: string) =>
+    api.post<{ message: string }, { token: string; newPassword: string }>(
+      "auth/reset-password",
+      { token, newPassword },
+      { auth: false },
+    ),
+
   resolveBankAccount: (payload: ResolveBankAccountPayload) =>
     api.post<ResolveBankAccountResponse, ResolveBankAccountPayload>(
       "auth/resolve-bank-account",

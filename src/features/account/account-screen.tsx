@@ -41,12 +41,13 @@ export function AccountScreen() {
 
   const sections: { title: string; rows: AccountRow[] }[] = [
     { title: 'Payments and escrow', rows: [
-      { icon: 'credit-card-outline', label: 'Payment methods' },
+      { icon: 'credit-card-outline', label: 'Payment methods', onPress: () => router.push('/payment-methods') },
       { icon: 'shield-check-outline', label: 'Escrow protection', onPress: () => void Linking.openURL('https://airgo.ng/escrow') },
       { icon: 'cash-refund', label: 'Refunds', onPress: () => router.push('/activity') },
     ] },
     { title: 'Preferences', rows: [
-      { icon: 'account-outline', label: 'Personal information', onPress: settings },
+      { icon: 'account-outline', label: 'Personal information', onPress: () => router.push('/personal-info') },
+      { icon: 'theme-light-dark', label: 'Appearance', onPress: settings },
     ] },
     { title: 'Support', rows: [
       { icon: 'phone-outline', label: 'Help centre', onPress: () => void Linking.openURL('https://airgo.ng/support') },

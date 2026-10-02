@@ -15,7 +15,8 @@ type StaySearchState = {
 export const useStaySearchStore = create<StaySearchState>((set) => ({
   destination: '',
   checkIn: futureDate(1),
-  checkOut: futureDate(4),
+  // One night by default, so prices read as a nightly total until the guest picks dates.
+  checkOut: futureDate(2),
   rooms: 1,
   adults: 2,
   children: 0,

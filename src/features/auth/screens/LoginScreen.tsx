@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,27 +11,33 @@ import {
   Text,
   View,
 } from "react-native";
+import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PasswordField } from "@/components/ui/PasswordField";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { TextField } from "@/components/ui/TextField";
 import { authApi } from "@/features/auth/api";
+import { getGoogleIdToken, GoogleSignInCancelled } from "@/features/auth/google-sign-in";
 import { ApiError } from "@/lib/api-client";
 import { loginSchema, type LoginFormValues } from "@/lib/validation/auth-schemas";
 import { useAuthStore } from "@/store/auth-store";
 import { tokens } from "@/theme/tokens";
 
-import { makeStyles } from '@/theme/use-colors';
+import { makeStyles, useColors } from '@/theme/use-colors';
 
 export function LoginScreen() {
   const styles = useStyles();
-  const params = useLocalSearchParams<{ email?: string; registered?: string; verified?: string }>();
+  const tc = useColors();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const params = useLocalSearchParams<{ email?: string; registered?: string; verified?: string; reset?: string }>();
   const setSession = useAuthStore((state) => state.setSession);
   const {
     control,
     handleSubmit,
     setError,
+    clearErrors,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -39,12 +47,34 @@ export function LoginScreen() {
   const onSubmit = handleSubmit(async (values) => {
     try {
       const session = await authApi.login(values);
+      if (isPartnerAccount(session.role)) throw new Error(PARTNER_MESSAGE);
       setSession(session);
       router.replace("/");
     } catch (error) {
       setError("root", { message: readableAuthError(error) });
     }
   });
+
+  const signInWithGoogle = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    clearErrors("root");
+    try {
+      const credential = await getGoogleIdToken();
+      const session = await authApi.google(credential);
+      if (isPartnerAccount(session.role)) throw new Error(PARTNER_MESSAGE);
+      setSession(session);
+      router.replace("/");
+    } catch (error) {
+      if (!(error instanceof GoogleSignInCancelled)) {
+        setError("root", {
+          message: error instanceof Error ? error.message : "Google sign-in failed. Please try again.",
+        });
+      }
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
@@ -68,6 +98,11 @@ export function LoginScreen() {
           {params.verified === "1" ? (
             <Text accessibilityRole="alert" style={styles.success}>
               Email verified. You can now sign in.
+            </Text>
+          ) : null}
+          {params.reset === "1" ? (
+            <Text accessibilityRole="alert" style={styles.success}>
+              Password changed. Sign in with your new password.
             </Text>
           ) : null}
           {errors.root?.message ? (
@@ -101,7 +136,37 @@ export function LoginScreen() {
             />
           )} />
 
+          <Pressable
+            accessibilityRole="link"
+            style={styles.forgot}
+            onPress={() => router.push({ pathname: "/(auth)/forgot-password", params: { email: getValues("email") } })}
+          >
+            <Text style={styles.switchLink}>Forgot password?</Text>
+          </Pressable>
+
           <PrimaryButton label="Sign in" onPress={() => void onSubmit()} isLoading={isSubmitting} />
+
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Google"
+            disabled={googleBusy || isSubmitting}
+            onPress={() => void signInWithGoogle()}
+            style={({ pressed }) => [styles.googleButton, pressed && styles.googlePressed]}
+          >
+            {googleBusy ? (
+              <ActivityIndicator color={tc.fg.neutral[900]} />
+            ) : (
+              <>
+                <Icon source="google" size={20} color={tc.fg.neutral[900]} />
+                <Text style={styles.googleText}>Continue with Google</Text>
+              </>
+            )}
+          </Pressable>
           <View style={styles.switchRow}>
             <Text style={styles.switchCopy}>New to Airgo?</Text>
             <Pressable accessibilityRole="link" onPress={() => router.push("/(auth)/register")}>
@@ -114,8 +179,14 @@ export function LoginScreen() {
   );
 }
 
+// Partner and driver accounts use the partner apps. The server also refuses them; this covers older servers.
+const PARTNER_MESSAGE = "This is a partner account. Please sign in with the Airgo partner app, or use a different email for customer bookings.";
+const isPartnerAccount = (role?: string) => role === "partner" || role === "driver";
+
 function readableAuthError(error: unknown) {
-  return error instanceof ApiError ? error.message : "We could not sign you in. Check your connection and try again.";
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Error && error.message === PARTNER_MESSAGE) return error.message;
+  return "We could not sign you in. Check your connection and try again.";
 }
 
 const useStyles = makeStyles((tc) => ({
@@ -137,6 +208,17 @@ const useStyles = makeStyles((tc) => ({
     color: tc.fg.danger, backgroundColor: tc.bg.amber[50],
     fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19,
   },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: tc.bg.neutral[200] },
+  dividerText: { color: tc.fg.neutral[500], fontFamily: "Inter_400Regular", fontSize: 13 },
+  googleButton: {
+    minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10,
+    borderRadius: tokens.radius.small, borderWidth: 1, borderColor: tc.bg.neutral[300],
+    backgroundColor: tc.bg.neutral[0],
+  },
+  googlePressed: { backgroundColor: tc.bg.neutral[50] },
+  googleText: { color: tc.fg.neutral[900], fontFamily: "Inter_600SemiBold", fontSize: 15 },
+  forgot: { alignSelf: "flex-end", marginTop: -tokens.spacing.sm },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   switchCopy: { color: tc.fg.neutral[600], fontFamily: "Inter_400Regular", fontSize: 14 },
   switchLink: { color: tc.fg.navy[700], fontFamily: "Inter_600SemiBold", fontSize: 14 },

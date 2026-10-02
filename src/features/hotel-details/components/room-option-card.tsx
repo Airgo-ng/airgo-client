@@ -49,7 +49,7 @@ export function RoomOptionCard({
         </View>
         <View style={styles.priceCopy}>
           <Text style={styles.price}>₦{price.toLocaleString('en-NG')}</Text>
-          <Text style={styles.total}>total for {nights} nights</Text>
+          <Text style={styles.total}>total for {nights} {nights === 1 ? 'night' : 'nights'}</Text>
         </View>
       </View>
       <Image source={image} resizeMode="cover" style={styles.image} />

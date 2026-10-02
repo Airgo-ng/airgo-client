@@ -2,7 +2,7 @@
   "expo": {
     "name": "AirGo",
     "slug": "airgo",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": [
@@ -23,7 +23,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": true,
-      "package": "com.somaconcepts.airgo",
+      "package": "ng.airgo.app",
+      "versionCode": 137,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
@@ -35,6 +36,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.426051101549-nsa4ivjki5eo0muc1efn7tbp0p1qrpe1"
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -59,9 +66,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "c2292954-6913-45d7-979b-182f106ff57e"
+        "projectId": "0901822b-abfd-4d39-893a-2df1b5d7ef8e"
       }
     },
-    "owner": "disu"
+    "owner": "airgoo"
   }
 }

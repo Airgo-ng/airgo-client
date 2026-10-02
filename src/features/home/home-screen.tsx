@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AppHeader } from '@/features/home/components/app-header';
 import { env } from '@/config/env';
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
+import { AllStaysGrid } from '@/features/home/components/all-stays-grid';
 import { DestinationCard } from '@/features/home/components/destination-card';
 import { PropertyCard } from '@/features/home/components/property-card';
 import { ServiceSwitcher } from '@/features/home/components/service-switcher';
@@ -77,6 +78,7 @@ export function HomeScreen() {
                 onPress={() => { selectStay(property.id, property.roomId); router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }} />)}
             </ScrollView>
           </View>
+          <AllStaysGrid nights={nights} />
           <View style={styles.destinations}>
             <Text style={styles.sectionTitle}>Popular destinations</Text>
             {data?.popularDestinations.length === 0 ? <Text>No destinations are available yet.</Text> : null}
@@ -130,8 +132,8 @@ const useStyles = makeStyles((tc) => ({
   content: {
     width: '100%', maxWidth: 390, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 16, gap: 16,
   },
-  featured: { height: 339, paddingVertical: 16, gap: 16 },
-  destinations: { paddingVertical: 16, gap: 16 },
+  featured: { paddingTop: 16, paddingBottom: 4, gap: 16 },
+  destinations: { paddingTop: 8, paddingBottom: 16, gap: 16 },
   sectionTitle: {
     color: tc.fg.neutral[900], fontFamily: 'Inter_600SemiBold', fontSize: 19,
     lineHeight: 33, letterSpacing: -0.55,

@@ -38,8 +38,8 @@ export function PaymentScreen() {
   const setPaymentReference = useBookingStore((state) => state.setPaymentReference);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const { data: booking } = useQuery({ queryKey: ['booking', bookingId],
-    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
+  const { data: booking, error: bookingError, refetch: refetchBooking, isLoading: bookingLoading } = useQuery({
+    queryKey: ['booking', bookingId], queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
   const { data: room } = useQuery({ queryKey: ['room', booking?.itemId],
     queryFn: () => staysApi.room(booking!.itemId), enabled: !!booking?.itemId });
   const status = useQuery({ queryKey: ['payment-status', reference],
@@ -163,6 +163,14 @@ export function PaymentScreen() {
         {reference ? <Text>Waiting for payment confirmation...</Text> : null}
         {status.error ? <Text>Could not check payment. {status.error.message}</Text> : null}
         {error ? <Text>{error}</Text> : null}
+        {!bookingId ? <Text style={styles.loadError}>We couldn't find your booking. Go back and check out again.</Text> : null}
+        {bookingError ? (
+          <View style={styles.loadErrorBox}>
+            <Text style={styles.loadError}>We couldn't load your booking: {bookingError.message}</Text>
+            <Button mode="outlined" onPress={() => void refetchBooking()}>Try again</Button>
+          </View>
+        ) : null}
+        {bookingLoading ? <Text style={styles.loadingText}>Loading your booking…</Text> : null}
 
         <View style={styles.secureRow}>
           <Icon source="lock-outline" size={15} color={tc.fg.neutral[400]} />
@@ -181,6 +189,9 @@ function formatDateRange(start: CalendarDate, end: CalendarDate) {
 }
 
 const useStyles = makeStyles((tc) => ({
+  loadErrorBox: { gap: 8 },
+  loadError: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  loadingText: { color: tc.fg.neutral[500], fontFamily: fontFamily.regular, fontSize: 13 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
   header: {
     width: '100%',

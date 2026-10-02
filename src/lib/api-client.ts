@@ -64,6 +64,15 @@ export function setAccessTokenProvider(provider?: AccessTokenProvider) {
   accessTokenProvider = provider;
 }
 
+let sessionExpiredHandler: (() => void) | undefined;
+
+/** Called when the server rejects the saved login (expired, or signed with an old key). */
+export function setSessionExpiredHandler(handler?: () => void) {
+  sessionExpiredHandler = handler;
+}
+
+const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.';
+
 function buildUrl(path: string, query?: QueryParams) {
   const baseUrl = env.apiUrl.endsWith('/') ? env.apiUrl : `${env.apiUrl}/`;
   const url = new URL(path.replace(/^\/+/, ''), baseUrl);
@@ -172,6 +181,11 @@ export async function apiRequest<TResponse>(
 
     if (!response.ok) {
       const { code, message } = getErrorDetails(response.status, payload);
+      // The backend answers "Invalid Token" (400/401) when a saved login no longer verifies.
+      if (headers.has('Authorization') && (response.status === 400 || response.status === 401) && message === 'Invalid Token') {
+        sessionExpiredHandler?.();
+        throw new ApiError(401, SESSION_EXPIRED_MESSAGE, payload, code);
+      }
       throw new ApiError(response.status, message, payload, code);
     }
 
