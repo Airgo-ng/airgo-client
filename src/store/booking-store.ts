@@ -22,9 +22,9 @@ export const useBookingStore = create<BookingState>()(persist((set) => ({
   setBooking: async (bookingId, bookingToken) => {
     set({ bookingId, bookingToken, paymentReference: '', paymentUrl: '' });
     if (Platform.OS === 'web') {
-      try { window.sessionStorage.setItem('airgo-booking-token', bookingToken); } catch { /* Memory fallback. */ }
+      try { if (bookingToken) window.sessionStorage.setItem('airgo-booking-token', bookingToken); else window.sessionStorage.removeItem('airgo-booking-token'); } catch { /* Memory fallback. */ }
     } else {
-      try { await SecureStore.setItemAsync('airgo-booking-token', bookingToken); }
+      try { if (bookingToken) await SecureStore.setItemAsync('airgo-booking-token', bookingToken); else await SecureStore.deleteItemAsync('airgo-booking-token'); }
       catch { /* The token remains available in memory for this session. */ }
     }
   },

@@ -65,7 +65,7 @@ export const staysApi = {
   createBooking: (input: { roomId: string; roomName: string; hotelName: string; partnerId: string;
     checkIn: string; checkOut: string; rooms: number; adults: number; children: number;
     fullName: string; email: string; phone: string; phoneVerificationToken?: string }) =>
-    api.post<{ bookingId: string; bookingToken: string }>('bookings', {
+    api.post<{ bookingId: string; bookingToken?: string }>('bookings', {
       itemId: input.roomId, itemName: `${input.hotelName} - ${input.roomName}`, itemType: 'hotel',
       partnerId: input.partnerId, checkIn: input.checkIn, checkOut: input.checkOut,
       rooms: input.rooms, adults: input.adults, children: input.children, guests: input.adults + input.children,

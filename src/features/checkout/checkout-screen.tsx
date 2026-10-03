@@ -44,7 +44,6 @@ export function CheckoutScreen() {
   const nights = getNightCount(checkIn, checkOut);
   const serviceFee = quote?.processingFee || 0;
   const total = quote?.total || 0;
-  const feePercent = quote?.roomCost ? Math.round((serviceFee / quote.roomCost) * 100) : 0;
   const staySummary = `${formatDateRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${adults} ${adults === 1 ? 'adult' : 'adults'}`;
   // Figma shows guest details pre-filled from the signed-in account; guests can still edit them.
   const user = useAuthStore((state) => state.user);
@@ -65,8 +64,9 @@ export function CheckoutScreen() {
       const created = await staysApi.createBooking({ roomId: selectedRoom._id, roomName: selectedRoom.name,
         hotelName: selectedRoom.hotelName, partnerId: selectedRoom.partnerId, checkIn: checkInValue,
         checkOut: checkOutValue, rooms: roomsRequested, adults, children, ...guest });
-      if (!created.bookingToken) throw new Error('The booking did not return a guest access token.');
-      await setBooking(created.bookingId, created.bookingToken);
+      // Signed-in bookings are opened with the customer's login; only guest bookings get a booking token.
+      if (!created.bookingToken && !useAuthStore.getState().token) throw new Error('We could not open this booking. Please sign in and try again.');
+      await setBooking(created.bookingId, created.bookingToken ?? '');
       router.replace('/payment');
     } catch (caught) {
       setSubmitError(caught instanceof Error ? caught.message : 'Could not create this booking.');
@@ -140,7 +140,7 @@ export function CheckoutScreen() {
             <Text style={styles.sectionTitle}>Price details</Text>
             <View style={styles.priceCard}>
               <PriceRow label={`${selectedRoom?.name || 'Room'} × ${nights} ${nights === 1 ? 'night' : 'nights'}${roomsRequested > 1 ? ` × ${roomsRequested} rooms` : ''}`} value={quote?.roomCost || 0} />
-              <PriceRow label={feePercent ? `Service fee (${feePercent}%)` : 'Service fee'} value={serviceFee} />
+              <PriceRow label="Service fee" value={serviceFee} />
               <View style={styles.priceDivider} />
               <PriceRow label="Total due" value={total} emphasized />
             </View>

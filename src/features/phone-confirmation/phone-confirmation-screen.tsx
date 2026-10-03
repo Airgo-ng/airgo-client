@@ -10,6 +10,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { staysApi } from '@/features/stays/stays-api';
+import { useAuthStore } from '@/store/auth-store';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { fontFamily } from '@/theme/typography';
@@ -50,8 +51,9 @@ export function PhoneConfirmationScreen() {
           hotelName: room.hotelName, partnerId: room.partnerId, checkIn: search.checkIn,
           checkOut: search.checkOut, rooms: search.rooms, adults: search.adults, children: search.children,
           fullName, email, phone: number, phoneVerificationToken: verified.verificationToken });
-        if (!created.bookingToken) throw new Error('The booking did not return a guest access token.');
-        await setBooking(created.bookingId, created.bookingToken);
+        // Signed-in bookings are opened with the customer's login; only guest bookings get a booking token.
+        if (!created.bookingToken && !useAuthStore.getState().token) throw new Error('We could not open this booking. Please sign in and try again.');
+        await setBooking(created.bookingId, created.bookingToken ?? '');
         router.replace('/payment');
       }
     } catch (caught) {

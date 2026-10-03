@@ -9,7 +9,7 @@ import { fontFamily } from '@/theme/typography';
 import { useAuthStore } from '@/store/auth-store';
 
 /** Figma: each service's home has its own promise line under the greeting. */
-export function AppHeader({ subtitle = 'Every booking is escrow protected' }: { subtitle?: string }) {
+export function AppHeader({ subtitle = 'Where are you headed next?' }: { subtitle?: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);

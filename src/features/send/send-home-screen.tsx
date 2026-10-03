@@ -24,7 +24,7 @@ export function SendHomeScreen() {
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader />
+      <AppHeader subtitle="Verified riders for every delivery" />
       <ServiceSwitcher />
       <View style={styles.map} accessibilityLabel="Delivery route map">
         <View style={[styles.road, styles.roadOne]} />

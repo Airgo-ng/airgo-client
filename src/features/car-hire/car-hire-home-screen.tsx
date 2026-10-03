@@ -38,7 +38,7 @@ export function CarHireHomeScreen() {
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader />
+      <AppHeader subtitle="Car hire payments are held in escrow" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         bounces={false}

@@ -39,7 +39,7 @@ export function HomeScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader />
+      <AppHeader subtitle="Stay payments are held in escrow until check-in" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
