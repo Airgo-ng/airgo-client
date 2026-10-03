@@ -8,6 +8,7 @@ import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import {
   createRideLocationSessionToken,
+  locationAttribution,
   rideLocationsApi,
   type RidePlaceSuggestion,
 } from '@/features/rides/ride-locations-api';
@@ -134,11 +135,11 @@ export function RideDestinationSearchScreen() {
       {suggestions.length > 0 ? (
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel="Google Maps"
-          onPress={() => void Linking.openURL('https://maps.google.com/')}
+          accessibilityLabel={locationAttribution.label}
+          onPress={() => void Linking.openURL(locationAttribution.url)}
           style={styles.attribution}
         >
-          <Text style={styles.attributionText}>Google Maps</Text>
+          <Text style={styles.attributionText}>{locationAttribution.label}</Text>
         </Pressable>
       ) : null}
       {showPrompt ? <Text style={styles.empty}>Enter at least two letters to search.</Text> : null}

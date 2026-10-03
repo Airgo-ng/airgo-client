@@ -8,7 +8,7 @@ import { ActivityIndicator, Text } from 'react-native-paper';
 import { PopularCities } from '@/features/destination-search/components/popular-cities';
 import { SearchHeader } from '@/features/destination-search/components/search-header';
 import { SuggestionRow } from '@/features/destination-search/components/suggestion-row';
-import { createRideLocationSessionToken, rideLocationsApi } from '@/features/rides/ride-locations-api';
+import { createRideLocationSessionToken, locationAttribution, rideLocationsApi } from '@/features/rides/ride-locations-api';
 import { ApiError, ApiNetworkError, ApiTimeoutError } from '@/lib/api-client';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { staysApi } from '@/features/stays/stays-api';
@@ -82,10 +82,10 @@ export function DestinationSearchScreen() {
       {suggestions.length > 0 ? (
         <Pressable
           accessibilityRole="link"
-          onPress={() => void Linking.openURL('https://maps.google.com/')}
+          onPress={() => void Linking.openURL(locationAttribution.url)}
           style={styles.attribution}
         >
-          <Text style={styles.attributionText}>Google Maps</Text>
+          <Text style={styles.attributionText}>{locationAttribution.label}</Text>
         </Pressable>
       ) : null}
       {debouncedQuery.length >= 2 && !search.isFetching && !search.isError && suggestions.length === 0 ? (
