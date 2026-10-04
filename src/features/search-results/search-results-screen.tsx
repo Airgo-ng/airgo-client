@@ -13,6 +13,7 @@ import { ResultPropertyCard } from '@/features/search-results/components/result-
 import { ResultsHeader } from '@/features/search-results/components/results-header';
 import { TypeFilterSheet } from '@/features/search-results/components/type-filter-sheet';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { isRefundableForDates } from '@/features/stays/refund-policy';
 import { useBookingStore } from '@/store/booking-store';
 import { imageSource, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
@@ -74,7 +75,7 @@ export function SearchResultsScreen() {
                 id={property.id}
                 type={property.type} name={property.name} location={property.location}
                 amenities={property.amenities || ''} price={property.price}
-                image={imageSource(property.image)} refundable={property.refundable}
+                image={imageSource(property.image)} refundable={isRefundableForDates(property.refundable, checkInValue)}
                 nights={nights}
                 onPress={() => { selectStay(property.id, property.roomId);
                   router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }}

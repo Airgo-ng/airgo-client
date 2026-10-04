@@ -8,6 +8,7 @@ import { PropertyCard } from '@/features/home/components/property-card';
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { isRefundableForDates } from '@/features/stays/refund-policy';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 
@@ -51,7 +52,7 @@ export function AllStaysGrid({ nights }: { nights: number }) {
             image={imageSource(stay.image)}
             price={money(stay.pricePerNight * nights)}
             priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`}
-            refundable={stay.refundable}
+            refundable={isRefundableForDates(stay.refundable, checkIn)}
             onPress={() => {
               selectStay(stay.id, stay.roomId);
               router.push({ pathname: '/hotel-details', params: { hotelId: stay.id } });

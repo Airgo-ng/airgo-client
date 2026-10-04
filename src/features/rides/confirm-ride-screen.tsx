@@ -40,7 +40,7 @@ export function ConfirmRideScreen() {
         <Icon source="bank-outline" size={24} color={tc.fg.neutral[600]} />
         <View style={styles.paymentCopy}>
           <Text style={styles.paymentMethod}>{paymentMethod}</Text>
-          <Text style={styles.paymentDetail}>Paystack secured</Text>
+          <Text style={styles.paymentDetail}>Paid to your driver when you arrive</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push('/ride-payment')} hitSlop={10}>
           <Text style={styles.change}>Change</Text>
@@ -49,11 +49,11 @@ export function ConfirmRideScreen() {
       <View style={styles.escrowCard}>
         <Icon source="shield-check-outline" size={24} color={tc.fg.navy[700]} />
         <View style={styles.escrowCopy}>
-          <Text style={styles.escrowTitle}>Held in escrow, not paid yet</Text>
-          <Text style={styles.escrowText}>Airgo holds your {fareLabel} now and releases it to {driver.name.split(' ')[0]} only when you arrive. Cancel before pickup and you get it all back.</Text>
+          <Text style={styles.escrowTitle}>Nothing is charged yet</Text>
+          <Text style={styles.escrowText}>{fareLabel} is due when you arrive. Pay {driver.name.split(' ')[0]} directly by transfer or cash, as you agreed.</Text>
         </View>
       </View>
-      <RidePrimaryButton label={`Confirm and hold ${fareLabel}`} onPress={confirmRide} />
+      <RidePrimaryButton label={`Confirm ride · ${fareLabel}`} onPress={confirmRide} />
     </RideBottomSheet>
   );
 }

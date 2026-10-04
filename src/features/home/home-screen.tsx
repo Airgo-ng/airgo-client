@@ -14,6 +14,7 @@ import { PropertyCard } from '@/features/home/components/property-card';
 import { ServiceSwitcher } from '@/features/home/components/service-switcher';
 import { StaySearchCard } from '@/features/home/components/stay-search-card';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { isRefundableForDates } from '@/features/stays/refund-policy';
 import { useBookingStore } from '@/store/booking-store';
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
@@ -74,7 +75,7 @@ export function HomeScreen() {
               {data?.featuredStays.map((property) => <PropertyCard key={property.id}
                 name={property.name} location={property.location} image={imageSource(property.image)}
                 price={money(property.pricePerNight * nights)}
-                priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`} refundable={property.refundable}
+                priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`} refundable={isRefundableForDates(property.refundable, checkIn)}
                 onPress={() => { selectStay(property.id, property.roomId); router.push({ pathname: '/hotel-details', params: { hotelId: property.id } }); }} />)}
             </ScrollView>
           </View>

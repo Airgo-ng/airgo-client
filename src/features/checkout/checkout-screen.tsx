@@ -11,6 +11,7 @@ import { CheckoutTextField } from '@/features/checkout/components/checkout-text-
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useAuthStore } from '@/store/auth-store';
+import { REFUND_WINDOW_HOURS } from '@/features/stays/refund-policy';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
@@ -146,7 +147,7 @@ export function CheckoutScreen() {
             </View>
             <View style={styles.refundable}>
               <Icon source="check-circle-outline" size={18} color={tc.fg.success[600]} />
-              <Text style={styles.refundableText}>{quote?.refundable ? `70% refundable until ${new Date(quote.refundDeadline).toLocaleDateString('en-NG')}` : 'Non-refundable'}</Text>
+              <Text style={styles.refundableText}>{quote?.refundable ? `70% refundable until ${new Date(quote.refundDeadline).toLocaleDateString('en-NG')}` : selectedRoom?.isRefundable !== false ? `Non-refundable · check-in is within ${REFUND_WINDOW_HOURS} hours` : 'Non-refundable'}</Text>
             </View>
             {isLoading ? <Text>Calculating your total...</Text> : null}
             {error ? <Text>Could not quote this stay. {error.message}</Text> : null}

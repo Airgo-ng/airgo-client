@@ -13,6 +13,7 @@ import { RoomOptionCard } from '@/features/hotel-details/components/room-option-
 import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
+import { isRefundableForDates } from '@/features/stays/refund-policy';
 import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
@@ -127,7 +128,7 @@ export function HotelDetailsScreen() {
                     id={room._id} name={room.name} description={room.description || ''}
                     image={imageSource(room.image)} price={room.stayPrice?.total || room.pricePerNight}
                     roomsLeft={room.roomsLeft}
-                    refundable={room.isRefundable !== false}
+                    refundable={isRefundableForDates(room.isRefundable !== false, checkInValue)}
                     nights={nights}
                     selected={selectedRoom?._id === room._id}
                     onSelect={() => setSelectedRoomId(room._id)}
