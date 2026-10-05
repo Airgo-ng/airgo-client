@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -64,7 +64,8 @@ export function PhoneConfirmationScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
-      <View style={[styles.page, { paddingTop: insets.top + 70 }]}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false}>
+      <View style={[styles.page, { paddingTop: insets.top + 70, paddingBottom: Math.max(16, insets.bottom + 12) }]}>
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
@@ -120,6 +121,7 @@ export function PhoneConfirmationScreen() {
           {busy ? 'Please wait...' : sent ? 'Verify & continue' : 'Send verification code'}
         </Button>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

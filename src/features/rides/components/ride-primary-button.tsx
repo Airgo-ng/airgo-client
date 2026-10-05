@@ -16,14 +16,14 @@ export function RidePrimaryButton({ label, onPress }: RidePrimaryButtonProps) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.label}>{label}</Text>
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((tc) => ({
   button: {
-    width: '100%', height: 52, alignItems: 'center', justifyContent: 'center',
+    width: '100%', minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12,
     borderRadius: tokens.radius.small, backgroundColor: tc.bg.amber[400],
   },
   pressed: { opacity: 0.82 },

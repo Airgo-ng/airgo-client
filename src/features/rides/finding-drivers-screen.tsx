@@ -94,7 +94,7 @@ export function FindingDriversScreen() {
           <Text numberOfLines={1} style={styles.tripText}>{dropoff}</Text>
         </View>
       </View>
-      <View style={styles.panel}>
+      <View style={[styles.panel, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
         <View style={styles.headingRow}>
           <Text style={styles.heading}>Finding drivers</Text>
           {rideRequestId ? <Text style={styles.timer}>{formatTimer(secondsLeft)}</Text> : null}
@@ -146,7 +146,7 @@ const useStyles = makeStyles((tc) => ({
   errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   screen: { flex: 1, alignItems: 'center', backgroundColor: tc.bg.neutral[0] },
   tripCard: {
-    position: 'absolute', left: 16, zIndex: 2, minWidth: 118, maxWidth: 190, height: 62,
+    position: 'absolute', left: 16, zIndex: 2, minWidth: 118, maxWidth: 220, minHeight: 62, paddingVertical: 8,
     flexDirection: 'row', alignItems: 'center', paddingRight: 10, borderRadius: tokens.radius.small,
     backgroundColor: tc.bg.neutral[0], shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 6, elevation: 3,
@@ -155,7 +155,7 @@ const useStyles = makeStyles((tc) => ({
     width: 42, height: 42, alignItems: 'center', justifyContent: 'center', marginLeft: -5,
     borderRadius: 21, backgroundColor: tc.bg.neutral[0],
   },
-  tripCopy: { maxWidth: 130, gap: 3 },
+  tripCopy: { flexShrink: 1, maxWidth: 160, gap: 3 },
   tripText: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 14 },
   panel: { width: '100%', maxWidth: 390, flex: 1, minHeight: 252, paddingHorizontal: 16, paddingTop: 15 },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -167,7 +167,7 @@ const useStyles = makeStyles((tc) => ({
     borderRadius: tokens.radius.pill, backgroundColor: tc.bg.neutral[100],
   },
   progressFill: { height: 4, borderRadius: tokens.radius.pill, backgroundColor: tc.bg.navy[700] },
-  viewingRow: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  viewingRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   avatars: { width: 50, height: 22, flexDirection: 'row', alignItems: 'center' },
   avatar: { position: 'absolute', width: 20, height: 20, borderWidth: 1.5, borderColor: tc.bg.neutral[0], borderRadius: 10 },
   avatarOne: { left: 0, backgroundColor: '#C7CEDB' },

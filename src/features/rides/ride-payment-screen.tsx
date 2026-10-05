@@ -14,7 +14,7 @@ import { fontFamily } from '@/theme/typography';
 const methods: { label: RidePaymentMethod; detail: string; icon: string }[] = [
   { label: 'Bank transfer', detail: 'Held until you arrive', icon: 'bank-outline' },
   { label: 'Debit or credit card', detail: 'Visa ending 4417', icon: 'credit-card-outline' },
-  { label: 'USSD', detail: 'Any Nigerian bank', icon: 'dialpad' },
+  { label: 'USSD', detail: 'GTBank customers only (*737#)', icon: 'dialpad' },
 ];
 
 export function RidePaymentScreen() {

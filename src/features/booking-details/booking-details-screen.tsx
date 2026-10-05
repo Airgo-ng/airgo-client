@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from './components/booking-header';
@@ -21,6 +22,7 @@ import { fontFamily } from '@/theme/typography';
 export function BookingDetailsScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
   const storedBookingId = useBookingStore((state) => state.bookingId);
   const bookingId = bookingParam || storedBookingId;
@@ -49,7 +51,7 @@ export function BookingDetailsScreen() {
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <BookingHeader title="Booking" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.escrowCard}>
           <Icon source="shield-check-outline" size={23} color={tc.fg.navy[700]} />
           <View style={styles.escrowCopy}>

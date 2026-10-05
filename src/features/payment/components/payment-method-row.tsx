@@ -11,11 +11,13 @@ export type PaymentMethod = 'Bank transfer' | 'Debit or credit card' | 'USSD' | 
 type PaymentMethodRowProps = {
   icon: string;
   label: PaymentMethod;
+  /** Small line under the label, e.g. which banks a method works with. */
+  detail?: string;
   selected: boolean;
   onSelect: () => void;
 };
 
-export function PaymentMethodRow({ icon, label, onSelect, selected }: PaymentMethodRowProps) {
+export function PaymentMethodRow({ detail, icon, label, onSelect, selected }: PaymentMethodRowProps) {
   const tc = useColors();
   const styles = useStyles();
   return (
@@ -25,7 +27,10 @@ export function PaymentMethodRow({ icon, label, onSelect, selected }: PaymentMet
       onPress={onSelect}
       style={({ pressed }) => [styles.row, selected && styles.selectedRow, pressed && styles.pressed]}>
       <Icon source={icon} size={24} color={selected ? tc.fg.navy[700] : tc.fg.neutral[600]} />
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.copy}>
+        <Text maxFontSizeMultiplier={1.3} style={styles.label}>{label}</Text>
+        {detail ? <Text maxFontSizeMultiplier={1.3} style={styles.detail}>{detail}</Text> : null}
+      </View>
       <View style={[styles.radio, selected && styles.selectedRadio]}>
         {selected ? <View style={styles.radioDot} /> : null}
       </View>
@@ -36,7 +41,8 @@ export function PaymentMethodRow({ icon, label, onSelect, selected }: PaymentMet
 const useStyles = makeStyles((tc) => ({
   row: {
     width: '100%',
-    height: 45,
+    minHeight: 45,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -48,8 +54,9 @@ const useStyles = makeStyles((tc) => ({
   },
   selectedRow: { borderWidth: 1.5, borderColor: tc.bg.navy[700], backgroundColor: tc.bg.navy[50] },
   pressed: { opacity: 0.82 },
+  copy: { flex: 1 },
+  detail: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
   label: {
-    flex: 1,
     color: tc.fg.neutral[900],
     fontFamily: fontFamily.regular,
     fontSize: 16,

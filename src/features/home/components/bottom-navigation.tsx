@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Icon, Text } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
 
@@ -17,8 +18,9 @@ export function BottomNavigation() {
   const tc = useColors();
   const styles = useStyles();
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.navigation}>
+    <View style={[styles.navigation, { height: 64 + insets.bottom, paddingBottom: Math.max(12, insets.bottom) }]}>
       {items.map((item) => {
         const active = item.label === 'Activity' ? pathname === '/activity' :
           item.label === 'Account' ? pathname === '/account' || pathname === '/settings' : pathname === '/';
@@ -27,7 +29,7 @@ export function BottomNavigation() {
             onPress={() => router.replace(item.label === 'Activity' ? '/activity' : item.label === 'Account' ? '/account' : '/')}
             style={styles.item}>
             <Icon source={item.icon} size={24} color={active ? tc.fg.navy[700] : tc.fg.neutral[400]} />
-            <Text style={[styles.label, active && styles.activeLabel]}>{item.label}</Text>
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.label, active && styles.activeLabel]}>{item.label}</Text>
           </Pressable>
         );
       })}

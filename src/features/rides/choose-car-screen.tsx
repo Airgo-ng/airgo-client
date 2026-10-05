@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RideMap } from '@/features/rides/components/ride-map';
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
@@ -20,6 +20,7 @@ const rideOptions: { label: RideType; detail: string }[] = [
 export function ChooseCarScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const pickup = useRideStore((state) => state.pickup);
   const dropoff = useRideStore((state) => state.dropoff);
   const rideType = useRideStore((state) => state.rideType);
@@ -78,7 +79,7 @@ export function ChooseCarScreen() {
           <Text style={styles.escrowText}>Drivers send prices · pay when your trip ends</Text>
         </View>
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(11, insets.bottom + 8) }]}>
         <RidePrimaryButton label="Find drivers" onPress={() => {
           // Start a fresh request each time the customer asks for drivers.
           useRideStore.getState().resetTrip();
@@ -98,7 +99,7 @@ function Radio({ selected }: { selected: boolean }) {
 
 function paymentDescription(method: string) {
   if (method === 'Debit or credit card') return 'Visa ending 4417';
-  if (method === 'USSD') return 'Any Nigerian bank';
+  if (method === 'USSD') return 'GTBank only (*737#)';
   return 'Card or transfer';
 }
 

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
 import { bookingFare, ridesApi } from '@/features/rides/rides-api';
@@ -17,6 +17,7 @@ import { fontFamily } from '@/theme/typography';
 export function RideCompleteScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const driver = useRideStore((state) => state.selectedDriver);
   const storedFare = useRideStore((state) => state.agreedFare);
   const rating = useRideStore((state) => state.rating);
@@ -70,7 +71,7 @@ export function RideCompleteScreen() {
           </View>
         </View>
       </View>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(11, insets.bottom + 8) }]}>
         <RidePrimaryButton label="Done" onPress={done} />
       </View>
     </SafeAreaView>

@@ -158,9 +158,9 @@ export function CheckoutScreen() {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.footerContent}>
-          <View>
-            <Text style={styles.footerPrice}>{money(total)}</Text>
-            <Text style={styles.footerCaption}>total due today</Text>
+          <View style={styles.footerTotal}>
+            <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.footerPrice}>{money(total)}</Text>
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.footerCaption}>total due today</Text>
           </View>
           <Button
             disabled={!canSubmit}
@@ -170,6 +170,7 @@ export function CheckoutScreen() {
             style={styles.payButton}
             contentStyle={styles.payButtonContent}
             labelStyle={styles.payButtonLabel}
+            maxFontSizeMultiplier={1.2}
             onPress={() => void confirmAndPay()}>
             {submitting ? 'Creating booking...' : 'Confirm & pay'}
           </Button>
@@ -319,7 +320,8 @@ const useStyles = makeStyles((tc) => ({
     fontSize: 13,
     lineHeight: 18,
   },
-  payButton: { width: 156, borderRadius: tokens.radius.small },
+  footerTotal: { flexShrink: 1, marginRight: 12 },
+  payButton: { minWidth: 150, flexShrink: 0, borderRadius: tokens.radius.small },
   payButtonContent: { height: 52 },
-  payButtonLabel: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
+  payButtonLabel: { marginHorizontal: 18, fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 23 },
 }));

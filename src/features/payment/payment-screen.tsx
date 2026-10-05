@@ -18,10 +18,11 @@ import { tokens } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
-const paymentMethods: { label: PaymentMethod; icon: string }[] = [
-  { label: 'Bank transfer', icon: 'bank-outline' },
+// Paystack's USSD option only works for GTBank (*737#); transfer works from any bank.
+const paymentMethods: { label: PaymentMethod; icon: string; detail?: string }[] = [
+  { label: 'Bank transfer', icon: 'bank-outline', detail: 'From any Nigerian bank' },
   { label: 'Debit or credit card', icon: 'credit-card-outline' },
-  { label: 'USSD', icon: 'dialpad' },
+  { label: 'USSD', icon: 'dialpad', detail: 'GTBank customers only (*737#)' },
   { label: 'OPay', icon: 'cube-outline' },
 ];
 
@@ -89,7 +90,7 @@ export function PaymentScreen() {
         <Text style={styles.headerTitle}>Payment</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} bounces={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false} bounces={false}>
         {failed ? (
           <View style={styles.failed}>
             <View style={styles.failedIcon}>

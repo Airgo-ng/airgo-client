@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Icon } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
@@ -33,8 +33,12 @@ export function RideMap({ height = 330, variant = 'standard' }: { height?: numbe
   const tc = useColors();
   const styles = useStyles();
   const dots = variant === 'searching' ? searchingRouteDots : routeDots;
+  // Designs are drawn for an 844pt-tall phone; give shorter phones a proportionally shorter map
+  // so the panel underneath still fits.
+  const { height: screenHeight } = useWindowDimensions();
+  const mapHeight = Math.round(Math.min(height, (height * screenHeight) / 844));
   return (
-    <View style={[styles.map, { height }]} accessibilityLabel="Route map">
+    <View style={[styles.map, { height: mapHeight }]} accessibilityLabel="Route map">
       <View style={styles.blockOne} />
       <View style={styles.blockTwo} />
       <View style={styles.blockThree} />

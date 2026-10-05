@@ -10,7 +10,7 @@ import { makeStyles, useColors } from "@/theme/use-colors";
 const METHODS = [
   { icon: "credit-card-outline", title: "Debit or credit card", detail: "Visa, Mastercard and Verve" },
   { icon: "bank-outline", title: "Bank transfer", detail: "Pay from any Nigerian bank account" },
-  { icon: "cellphone", title: "USSD", detail: "Pay with your bank's short code" },
+  { icon: "cellphone", title: "USSD", detail: "GTBank customers only (*737#)" },
 ];
 
 /**

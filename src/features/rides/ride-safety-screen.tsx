@@ -17,7 +17,7 @@ export function RideSafetyScreen() {
   const rideBookingId = useRideStore((state) => state.rideBookingId);
   const tripRef = rideBookingId ? `Trip ${rideBookingId.slice(0, 12).toUpperCase()}` : '';
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={() => router.back()}>

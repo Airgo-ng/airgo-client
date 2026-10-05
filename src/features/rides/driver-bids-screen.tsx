@@ -66,7 +66,7 @@ export function DriverBidsScreen() {
         style={({ pressed }) => [styles.back, { top: insets.top + 9 }, pressed && styles.pressed]}>
         <Icon source="arrow-left" size={25} color={tc.fg.neutral[900]} />
       </Pressable>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false} bounces={false}>
         <View style={styles.headingRow}>
           <Text style={styles.heading}>{bids.length} {bids.length === 1 ? 'driver' : 'drivers'} bid</Text>

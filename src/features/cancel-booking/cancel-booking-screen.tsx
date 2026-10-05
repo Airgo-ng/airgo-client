@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Text } from 'react-native-paper';
 
 import { BookingHeader } from '@/features/booking-details/components/booking-header';
@@ -20,6 +21,7 @@ import { fontFamily } from '@/theme/typography';
 export function CancelBookingScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
   const storedBookingId = useBookingStore((state) => state.bookingId);
   const bookingId = bookingParam || storedBookingId;
@@ -52,7 +54,7 @@ export function CancelBookingScreen() {
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <BookingHeader title="Cancel booking" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Cancel your stay at {room?.hotelName || booking?.itemName || 'this property'}?</Text>
         <Text style={styles.subtitle}>{formatStayRange(checkIn, checkOut)}{room?.name ? ` · ${room.name}` : ''}</Text>
 

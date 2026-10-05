@@ -69,7 +69,7 @@ export function OnTripScreen() {
         style={({ pressed }) => [styles.back, { top: insets.top + 9 }, pressed && styles.pressed]}>
         <Icon source="arrow-left" size={25} color={tc.fg.neutral[900]} />
       </Pressable>
-      <View style={styles.panel}>
+      <View style={[styles.panel, { paddingBottom: Math.max(12, insets.bottom + 8) }]}>
         <Text style={styles.heading}>On the way to {dropoff}</Text>
         {startedAt ? (
           <Text style={styles.arrival}>Trip started at {startedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</Text>

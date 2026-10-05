@@ -1,15 +1,39 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal", "node": "22.23.1" },
-    "preview": { "distribution": "internal", "node": "22.23.1", "android": { "buildType": "apk" } },
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "node": "22.23.1"
+    },
+    "preview": {
+      "distribution": "internal",
+      "node": "22.23.1",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_LOCATION_PROVIDER": "google"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "credentialsSource": "local",
-      "env": { "EXPO_PUBLIC_API_URL": "https://airgo-backend.onrender.com/api/", "EXPO_PUBLIC_MAPBOX_COUNTRY_CODE": "NG" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://airgo-backend.onrender.com/api/",
+        "EXPO_PUBLIC_MAPBOX_COUNTRY_CODE": "NG",
+        "EXPO_PUBLIC_LOCATION_PROVIDER": "google"
+      },
       "node": "22.23.1",
-      "android": { "buildType": "app-bundle" }
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {}
+  }
 }
