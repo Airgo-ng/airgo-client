@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -16,7 +16,12 @@ export function SendDestinationSearchScreen() {
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const dropoff = useDeliveryStore((state) => state.dropoffLocation);
   const setDropoff = useDeliveryStore((state) => state.setDropoffLocation);
-  const [query, setQuery] = useState(dropoff?.label ?? '');
+  const setPickup = useDeliveryStore((state) => state.setPickupLocation);
+  // Opened with ?field=pickup (tapping the pickup on the Send home) the search sets the pickup instead.
+  const params = useLocalSearchParams<{ field?: string }>();
+  const openedForPickup = params.field === 'pickup';
+  const [field, setField] = useState<'pickup' | 'dropoff'>(openedForPickup ? 'pickup' : 'dropoff');
+  const [query, setQuery] = useState(openedForPickup ? '' : dropoff?.label ?? '');
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   const [selecting, setSelecting] = useState<string>();
   const [message, setMessage] = useState<string>();
@@ -45,13 +50,24 @@ export function SendDestinationSearchScreen() {
     setMessage(undefined);
     try {
       const details = await rideLocationsApi.placeDetails(destination.placeId, sessionToken);
-      setDropoff({
+      const place = {
         label: destination.title,
         address: details.address || [destination.title, destination.subtitle].filter(Boolean).join(', '),
         latitude: details.latitude,
         longitude: details.longitude,
         placeId: details.placeId,
-      });
+      };
+      if (field === 'pickup') {
+        setPickup(place);
+        if (openedForPickup) {
+          router.back();
+        } else {
+          setField('dropoff');
+          setQuery(dropoff?.label ?? '');
+        }
+        return;
+      }
+      setDropoff(place);
       router.back();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'We could not load that location.');
@@ -60,21 +76,35 @@ export function SendDestinationSearchScreen() {
     }
   }
 
+  async function pickCurrentLocation() {
+    const located = await currentLocation.refresh();
+    if (!located || field !== 'pickup') return;
+    if (openedForPickup) router.back();
+    else { setField('dropoff'); setQuery(dropoff?.label ?? ''); }
+  }
+
+  function editPickup() {
+    setField('pickup');
+    setQuery('');
+    setMessage(undefined);
+  }
+
   const suggestions = search.data?.suggestions ?? [];
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <StatusBar style="dark" />
-      <SearchHeader query={query} placeholder="Where to?" onBack={() => router.back()}
+      <SearchHeader query={query} placeholder={field === 'pickup' ? 'Search pickup location' : 'Where to?'} onBack={() => router.back()}
         onChangeQuery={(value) => { setQuery(value); setMessage(undefined); }}
         onSubmit={() => { if (suggestions[0]) void selectDestination(suggestions[0]); }} />
-      <View style={styles.pickupRow}>
+      <View style={[styles.pickupRow, field === 'pickup' && styles.pickupRowEditing]}>
         <View style={styles.pickupDot} />
-        <View style={styles.pickupCopy}>
-          <Text style={styles.pickupLabel}>PICKUP</Text>
-          <Text numberOfLines={1} style={styles.pickupValue}>{pickup?.label || 'Locating you…'}</Text>
-        </View>
-        <Pressable disabled={currentLocation.locating} onPress={() => void currentLocation.refresh()}>
-          {currentLocation.locating ? <ActivityIndicator size={18} /> : <Text style={styles.change}>Refresh</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel="Change pickup location" onPress={editPickup} style={styles.pickupCopy}>
+          <Text style={styles.pickupLabel}>{field === 'pickup' ? 'PICKUP · TYPE A NEW ADDRESS ABOVE' : 'PICKUP · TAP TO CHANGE'}</Text>
+          <Text numberOfLines={1} style={styles.pickupValue}>{pickup?.label || (currentLocation.locating ? 'Locating you…' : 'Set pickup location')}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Use my current location as pickup"
+          disabled={currentLocation.locating} hitSlop={10} onPress={() => void pickCurrentLocation()}>
+          {currentLocation.locating ? <ActivityIndicator size={18} /> : <Text style={styles.change}>Use current</Text>}
         </Pressable>
       </View>
       {message || currentLocation.error ? <Text style={styles.error}>{message || currentLocation.error}</Text> : null}
@@ -101,6 +131,7 @@ const styles = StyleSheet.create({
   pickupRow: { minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: tokens.color.neutral[200] },
   pickupDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: tokens.color.success[600] },
   pickupCopy: { flex: 1 },
+  pickupRowEditing: { backgroundColor: tokens.color.navy[50] },
   pickupLabel: { color: tokens.color.neutral[500], fontFamily: fontFamily.medium, fontSize: 10 },
   pickupValue: { color: tokens.color.neutral[900], fontFamily: fontFamily.regular, fontSize: 15 },
   change: { color: tokens.color.navy[700], fontFamily: fontFamily.medium },

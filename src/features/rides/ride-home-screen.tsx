@@ -20,7 +20,9 @@ export function RideHomeScreen() {
   const styles = useStyles();
   const pickup = useRideStore((state) => state.pickup);
   const dropoff = useRideStore((state) => state.dropoff);
-  const currentLocation = useCurrentRideLocation();
+  const pickupLocation = useRideStore((state) => state.pickupLocation);
+  // Detect the pickup only when none is set, so a pickup the customer chose is never overwritten.
+  const currentLocation = useCurrentRideLocation({ auto: !pickupLocation });
 
   function continueRide() {
     router.push(dropoff ? '/choose-car' : '/ride-destination-search');
@@ -33,23 +35,30 @@ export function RideHomeScreen() {
       <ServiceSwitcher />
       <RideMap height={324} />
       <View style={styles.searchArea}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/ride-destination-search')}
-          style={({ pressed }) => [styles.routeCard, pressed && styles.pressed]}>
+        <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDot} />
             <View style={styles.line} />
             <View style={styles.dropoffDot} />
           </View>
           <View style={styles.routeCopy}>
-            <Text style={styles.label}>PICKUP</Text>
-            <Text numberOfLines={1} style={styles.value}>
-              {currentLocation.locating ? 'Getting your current location…' : pickup}
-            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Change pickup location"
+              onPress={() => router.push('/ride-destination-search?field=pickup')}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Text style={styles.label}>PICKUP · TAP TO CHANGE</Text>
+              <Text numberOfLines={1} style={[styles.value, !pickup && styles.placeholder]}>
+                {currentLocation.locating ? 'Getting your current location…' : pickup || 'Set pickup location'}
+              </Text>
+            </Pressable>
             <View style={styles.divider} />
-            <Text style={styles.label}>DROP OFF</Text>
-            <Text style={[styles.value, !dropoff && styles.placeholder]}>{dropoff || 'Where to?'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Choose drop-off location"
+              onPress={() => router.push('/ride-destination-search')}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Text style={styles.label}>DROP OFF</Text>
+              <Text numberOfLines={1} style={[styles.value, !dropoff && styles.placeholder]}>{dropoff || 'Where to?'}</Text>
+            </Pressable>
           </View>
-        </Pressable>
+        </View>
         {currentLocation.error ? (
           <Text accessibilityRole="alert" style={styles.locationError}>{currentLocation.error}</Text>
         ) : null}

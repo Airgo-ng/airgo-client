@@ -50,28 +50,36 @@ export function SendHomeScreen() {
         />
       </View>
       <View style={styles.content}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/destination-search")}
-          style={styles.routeCard}
-        >
+        <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDotSmall} />
             <View style={styles.timelineLine} />
             <View style={styles.dropoffSquare} />
           </View>
           <View style={styles.routeCopy}>
-            <Text style={styles.label}>PICKUP</Text>
-            <Text style={pickup ? styles.value : styles.placeholder}>
-              {pickup?.label || (currentLocation.locating ? "Locating you…" : "Current location unavailable")}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change pickup location"
+              onPress={() => router.push("/send-destination-search?field=pickup")}
+            >
+              <Text style={styles.label}>PICKUP · TAP TO CHANGE</Text>
+              <Text numberOfLines={1} style={pickup ? styles.value : styles.placeholder}>
+                {pickup?.label || (currentLocation.locating ? "Locating you…" : "Set pickup location")}
+              </Text>
+            </Pressable>
             <View style={styles.divider} />
-            <Text style={styles.label}>DROP OFF</Text>
-            <Text style={destination ? styles.value : styles.placeholder}>
-              {destination?.label || "Where to?"}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose drop-off location"
+              onPress={() => router.push("/send-destination-search")}
+            >
+              <Text style={styles.label}>DROP OFF</Text>
+              <Text numberOfLines={1} style={destination ? styles.value : styles.placeholder}>
+                {destination?.label || "Where to?"}
+              </Text>
+            </Pressable>
           </View>
-        </Pressable>
+        </View>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("./package-details")}

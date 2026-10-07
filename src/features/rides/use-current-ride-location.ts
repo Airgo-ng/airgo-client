@@ -14,14 +14,14 @@ export function useCurrentRideLocation({ auto = true }: UseCurrentRideLocationOp
   const [locating, setLocating] = useState(false);
   const requestedAutomatically = useRef(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     setError(undefined);
     setLocating(true);
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
         setError('Allow location access to use your current position as the pickup.');
-        return;
+        return false;
       }
 
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -43,8 +43,10 @@ export function useCurrentRideLocation({ auto = true }: UseCurrentRideLocationOp
         const formatted = formatAddress(address);
         setPickupLocation({ label: formatted.label, address: formatted.address, ...coordinates });
       }
+      return true;
     } catch {
       setError('We could not get your current location. Check location services and try again.');
+      return false;
     } finally {
       setLocating(false);
     }
