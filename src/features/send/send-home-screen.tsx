@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useDeliveryStore } from "@/store/delivery-store";
 import { useCurrentDeliveryLocation } from "./use-current-delivery-location";
 import { Icon, Text } from "react-native-paper";
@@ -21,13 +21,17 @@ export function SendHomeScreen() {
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const destination = useDeliveryStore((state) => state.dropoffLocation);
   const currentLocation = useCurrentDeliveryLocation(!pickup);
+  // The design is drawn for an 844pt-tall phone: shorter phones get a shorter map so the
+  // "Send a package" button stays on screen, and the panel below scrolls if it still doesn't fit.
+  const { height: screenHeight } = useWindowDimensions();
+  const mapHeight = Math.max(150, Math.round(Math.min(286, (286 * screenHeight) / 844) - (screenHeight < 700 ? 40 : 0)));
 
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader subtitle="Verified riders for every delivery" />
       <ServiceSwitcher />
-      <View style={styles.map} accessibilityLabel="Delivery route map">
+      <View style={[styles.map, { height: mapHeight }]} accessibilityLabel="Delivery route map">
         <RouteMapLayer
           pickup={pickup}
           dropoff={destination}
@@ -49,7 +53,7 @@ export function SendHomeScreen() {
           )}
         />
       </View>
-      <View style={styles.content}>
+      <ScrollView style={styles.contentScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDotSmall} />
@@ -100,7 +104,7 @@ export function SendHomeScreen() {
             Verified riders · you or your recipient pays the rider
           </Text>
         </View>
-      </View>
+      </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
   );
@@ -178,7 +182,8 @@ const useStyles = makeStyles((tc) => ({
     backgroundColor: tc.bg.success[600],
   },
   dropoffMarker: { position: "absolute", left: 292, top: 61 },
-  content: { flex: 1, paddingHorizontal: 16, paddingTop: 28, gap: 12 },
+  contentScroll: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16, gap: 12 },
   routeCard: {
     minHeight: 121,
     flexDirection: "row",

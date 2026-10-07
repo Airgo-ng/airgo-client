@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +23,7 @@ export function RideHomeScreen() {
   const pickupLocation = useRideStore((state) => state.pickupLocation);
   // Detect the pickup only when none is set, so a pickup the customer chose is never overwritten.
   const currentLocation = useCurrentRideLocation({ auto: !pickupLocation });
+  const { height: screenHeight } = useWindowDimensions();
 
   function continueRide() {
     router.push(dropoff ? '/choose-car' : '/ride-destination-search');
@@ -33,8 +34,8 @@ export function RideHomeScreen() {
       <StatusBar style="light" />
       <AppHeader subtitle="Verified drivers · pay when your trip ends" />
       <ServiceSwitcher />
-      <RideMap height={324} />
-      <View style={styles.searchArea}>
+      <RideMap height={screenHeight < 700 ? 260 : 324} />
+      <ScrollView style={styles.searchScroll} contentContainerStyle={styles.searchArea} keyboardShouldPersistTaps="handled">
         <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDot} />
@@ -63,7 +64,7 @@ export function RideHomeScreen() {
           <Text accessibilityRole="alert" style={styles.locationError}>{currentLocation.error}</Text>
         ) : null}
         <RidePrimaryButton label="Find a ride" onPress={continueRide} />
-      </View>
+      </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
   );
@@ -71,7 +72,8 @@ export function RideHomeScreen() {
 
 const useStyles = makeStyles((tc) => ({
   screen: { flex: 1, backgroundColor: tc.bg.neutral[0] },
-  searchArea: { flex: 1, minHeight: 228, gap: 12, paddingHorizontal: 16, paddingTop: 30, paddingBottom: 12 },
+  searchScroll: { flex: 1 },
+  searchArea: { flexGrow: 1, gap: 12, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12 },
   routeCard: {
     minHeight: 121, flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 15,
     borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[50],

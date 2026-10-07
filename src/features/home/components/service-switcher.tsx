@@ -25,6 +25,7 @@ export function ServiceSwitcher() {
   const compact = useWindowDimensions().width < 380;
 
   return (
+    <View style={styles.wrap}>
     <View style={[styles.container, compact && styles.containerCompact]}>
       {services.map((service) => {
         const active = service.key === activeService;
@@ -62,11 +63,15 @@ export function ServiceSwitcher() {
         );
       })}
     </View>
+    </View>
   );
 }
 
 const useStyles = makeStyles((tc) => ({
+  // Same inset on every service home; on tablets the row stays phone-width and centred.
+  wrap: { width: "100%", alignItems: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   container: {
+    maxWidth: tokens.contentWidth,
     width: "100%",
     minHeight: 66,
     flexDirection: "row",

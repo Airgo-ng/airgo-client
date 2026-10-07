@@ -41,13 +41,13 @@ export function HomeScreen() {
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader subtitle="Stay payments are held in escrow until check-in" />
+      <ServiceSwitcher />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}>
         <View style={styles.content}>
-          <ServiceSwitcher />
           <StaySearchCard
             canSearch={canSearch}
             dateLabel={dateLabel}
@@ -131,7 +131,7 @@ const useStyles = makeStyles((tc) => ({
   scroll: { flex: 1 },
   scrollContent: { alignItems: 'center' },
   content: {
-    width: '100%', maxWidth: 390, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 16, gap: 16,
+    width: '100%', maxWidth: tokens.contentWidth, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 16, gap: 16,
   },
   featured: { paddingTop: 16, paddingBottom: 4, gap: 16 },
   destinations: { paddingTop: 8, paddingBottom: 16, gap: 16 },

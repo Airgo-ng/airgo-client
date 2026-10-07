@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,12 +12,16 @@ import { useAuthStore } from '@/store/auth-store';
 export function AppHeader({ subtitle = 'Where are you headed next?' }: { subtitle?: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  // Short or narrow phones get a tighter header so more of the screen is left for content.
+  const { width, height } = useWindowDimensions();
+  const compact = height < 700 || width < 360;
   const user = useAuthStore((state) => state.user);
   const firstName = user?.name.trim().split(/\s+/)[0] || 'Traveller';
   const initial = firstName.charAt(0).toUpperCase();
   return (
-    <View style={[styles.header, { paddingTop: Math.max(16, insets.top) }]}>
-      <View style={styles.topRow}>
+    <View style={[styles.header, compact && styles.headerCompact, { paddingTop: Math.max(compact ? 10 : 16, insets.top + (compact ? 4 : 0)) }]}>
+      <View style={styles.inner}>
+      <View style={[styles.topRow, compact && styles.topRowCompact]}>
         <Text maxFontSizeMultiplier={1.2} style={styles.logo}>Airgo.<Text style={styles.logoAccent}>ng</Text></Text>
         <View style={styles.profile}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{initial}</Text></View>
@@ -25,7 +29,8 @@ export function AppHeader({ subtitle = 'Where are you headed next?' }: { subtitl
         </View>
       </View>
       <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
-      <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.subtext}>{subtitle}</Text>
+      <Text numberOfLines={compact ? 1 : 2} maxFontSizeMultiplier={1.2} style={styles.subtext}>{subtitle}</Text>
+      </View>
     </View>
   );
 }
@@ -43,7 +48,11 @@ const useStyles = makeStyles((tc) => ({
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
+  // On tablets the header content lines up with the phone-width content below it.
+  inner: { width: '100%', maxWidth: tokens.contentWidth, alignSelf: 'center' },
+  headerCompact: { paddingBottom: 10 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  topRowCompact: { marginBottom: 4 },
   logo: {
     color: tc.fg.neutral[0], fontFamily: fontFamily.extrabold, fontSize: 20,
     lineHeight: 25, letterSpacing: -0.5,

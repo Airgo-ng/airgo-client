@@ -39,13 +39,13 @@ export function CarHireHomeScreen() {
     <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <StatusBar style="light" />
       <AppHeader subtitle="Car hire payments are held in escrow" />
+      <ServiceSwitcher />
       <ScrollView
         showsVerticalScrollIndicator={false}
         bounces={false}
         style={styles.scroll}
       >
         <View style={styles.content}>
-          <ServiceSwitcher />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -151,7 +151,7 @@ function CarCard({ car }: { car: Car }) {
 const useStyles = makeStyles((tc) => ({
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   scroll: { flex: 1 },
-  content: { paddingTop: 16, paddingBottom: 24, gap: 16 },
+  content: { paddingTop: 12, paddingBottom: 24, gap: 16 },
   categories: { gap: 10, paddingHorizontal: 16 },
   category: {
     height: 40,
