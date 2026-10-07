@@ -18,14 +18,14 @@ export function AppHeader({ subtitle = 'Where are you headed next?' }: { subtitl
   return (
     <View style={[styles.header, { paddingTop: Math.max(16, insets.top) }]}>
       <View style={styles.topRow}>
-        <Text style={styles.logo}>Airgo.<Text style={styles.logoAccent}>ng</Text></Text>
+        <Text maxFontSizeMultiplier={1.2} style={styles.logo}>Airgo.<Text style={styles.logoAccent}>ng</Text></Text>
         <View style={styles.profile}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{initial}</Text></View>
-          <Text style={styles.profileName}>{firstName}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.profileName}>{firstName}</Text>
         </View>
       </View>
-      <Text style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
-      <Text style={styles.subtext}>{subtitle}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.greeting}>{timeGreeting()}, {firstName}</Text>
+      <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.subtext}>{subtitle}</Text>
     </View>
   );
 }
@@ -51,14 +51,14 @@ const useStyles = makeStyles((tc) => ({
   logoAccent: { color: tc.fg.amber[400] },
   profile: {
     flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: tc.bg.navy[400],
-    height: 31, paddingVertical: 3, paddingLeft: 3, paddingRight: 9, borderRadius: tokens.radius.pill,
+    maxWidth: '45%', minHeight: 31, paddingVertical: 3, paddingLeft: 3, paddingRight: 9, borderRadius: tokens.radius.pill,
   },
   avatar: {
     width: 23, height: 23, alignItems: 'center', justifyContent: 'center',
     borderRadius: 12, backgroundColor: tc.bg.neutral[0],
   },
   avatarText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 11 },
-  profileName: { color: tc.fg.neutral[0], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
+  profileName: { flexShrink: 1, color: tc.fg.neutral[0], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   greeting: {
     color: tc.fg.neutral[0],
     fontFamily: fontFamily.medium,

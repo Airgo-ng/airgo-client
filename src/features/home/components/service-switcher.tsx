@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { useServiceStore, type HomeService } from "@/store/service-store";
@@ -21,9 +21,11 @@ export function ServiceSwitcher() {
   const styles = useStyles();
   const activeService = useServiceStore((state) => state.activeService);
   const setActiveService = useServiceStore((state) => state.setActiveService);
+  // Five tabs share one row, so narrow phones get tighter spacing and a slightly smaller label.
+  const compact = useWindowDimensions().width < 380;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.containerCompact]}>
       {services.map((service) => {
         const active = service.key === activeService;
         return (
@@ -36,7 +38,7 @@ export function ServiceSwitcher() {
             }}
             disabled={!service.enabled}
             onPress={() => setActiveService(service.key)}
-            style={[styles.item, active && styles.activeItem, !service.enabled && styles.disabled]}
+            style={[styles.item, compact && styles.itemCompact, active && styles.activeItem, !service.enabled && styles.disabled]}
           >
             <View style={styles.iconSlot}>
               <Icon
@@ -47,7 +49,13 @@ export function ServiceSwitcher() {
                 }
               />
             </View>
-            <Text numberOfLines={1} style={[styles.label, active && styles.activeLabel]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              maxFontSizeMultiplier={1.15}
+              style={[styles.label, compact && styles.labelCompact, active && styles.activeLabel]}
+            >
               {service.label}
             </Text>
           </Pressable>
@@ -60,7 +68,7 @@ export function ServiceSwitcher() {
 const useStyles = makeStyles((tc) => ({
   container: {
     width: "100%",
-    height: 66,
+    minHeight: 66,
     flexDirection: "row",
     alignItems: "stretch",
     gap: 8,
@@ -68,7 +76,7 @@ const useStyles = makeStyles((tc) => ({
   item: {
     flex: 1,
     minWidth: 0,
-    height: 66,
+    minHeight: 66,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
@@ -90,8 +98,11 @@ const useStyles = makeStyles((tc) => ({
     fontSize: 13,
     lineHeight: 18,
     letterSpacing: 0,
-    flexShrink: 0,
+    flexShrink: 1,
   },
+  containerCompact: { gap: 4 },
+  itemCompact: { paddingHorizontal: 2, gap: 4 },
+  labelCompact: { fontSize: 12, lineHeight: 16 },
   activeItem: { backgroundColor: tc.bg.navy[50] },
   activeLabel: { color: tc.fg.navy[700], fontFamily: fontFamily.medium },
 }));

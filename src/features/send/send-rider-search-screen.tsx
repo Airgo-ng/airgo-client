@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RouteMapLayer } from '@/components/maps/route-map';
 import { useDeliveryStore } from '@/store/delivery-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -82,9 +83,17 @@ export function SendRiderSearchScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <View style={styles.map} accessibilityLabel="Delivery route map">
-        <View style={styles.water} /><View style={styles.road} /><View style={styles.route} />
-        <View style={styles.origin}><View style={styles.originDot} /></View>
-        <View style={styles.destination}><Icon source="map-marker" size={46} color={tokens.color.navy[700]} /></View>
+        <RouteMapLayer
+          pickup={pickup}
+          dropoff={dropoff}
+          fallback={(
+            <>
+              <View style={styles.water} /><View style={styles.road} /><View style={styles.route} />
+              <View style={styles.origin}><View style={styles.originDot} /></View>
+              <View style={styles.destination}><Icon source="map-marker" size={46} color={tokens.color.navy[700]} /></View>
+            </>
+          )}
+        />
         <Pressable accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}><Icon source="arrow-left" size={22} color={tokens.color.neutral[900]} /></Pressable>
       </View>
       <View style={styles.panel}>

@@ -66,12 +66,12 @@ export function AccountScreen() {
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHeader}>
-          <Text style={styles.title}>Account</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.title}>Account</Text>
           <View style={styles.profileRow}>
             <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
             <View style={styles.profileCopy}>
               <Text numberOfLines={1} style={styles.name}>{name}</Text>
-              <Text style={styles.phone}>{phone || authUser?.email}</Text>
+              <Text numberOfLines={1} style={styles.phone}>{phone || authUser?.email}</Text>
             </View>
           </View>
         </View>
@@ -104,8 +104,8 @@ function AccountMenuRow({ detail, icon, label, last, onPress }: AccountRow & { l
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuRow,
       !last && styles.menuRowBorder, pressed && styles.pressed]}>
       <Icon source={icon} size={23} color={tc.fg.neutral[600]} />
-      <Text style={styles.menuLabel}>{label}</Text>
-      {detail ? <Text style={styles.menuDetail}>{detail}</Text> : null}
+      <Text numberOfLines={2} style={styles.menuLabel}>{label}</Text>
+      {detail ? <Text numberOfLines={1} style={styles.menuDetail}>{detail}</Text> : null}
       <Icon source="chevron-right" size={26} color={tc.fg.neutral[400]} />
     </Pressable>
   );
@@ -145,7 +145,7 @@ const useStyles = makeStyles((tc) => ({
   menuRow: { minHeight: 51, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
   menuRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.bg.neutral[200] },
   menuLabel: { flex: 1, color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
-  menuDetail: { color: tc.fg.neutral[400], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  menuDetail: { flexShrink: 1, maxWidth: '45%', color: tc.fg.neutral[400], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   pressed: { backgroundColor: tc.bg.neutral[100] },
   signOutButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   signOutText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },

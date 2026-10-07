@@ -1,6 +1,8 @@
 import { useWindowDimensions, View } from 'react-native';
 import { Icon } from 'react-native-paper';
 
+import { liveMapsEnabled, RouteMapLayer } from '@/components/maps/route-map';
+import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
@@ -37,6 +39,15 @@ export function RideMap({ height = 330, variant = 'standard' }: { height?: numbe
   // so the panel underneath still fits.
   const { height: screenHeight } = useWindowDimensions();
   const mapHeight = Math.round(Math.min(height, (height * screenHeight) / 844));
+  const pickup = useRideStore((state) => state.pickupLocation);
+  const dropoff = useRideStore((state) => state.dropoffLocation);
+  if (liveMapsEnabled) {
+    return (
+      <View style={[styles.map, styles.liveMap, { height: mapHeight }]}>
+        <RouteMapLayer pickup={pickup} dropoff={dropoff} />
+      </View>
+    );
+  }
   return (
     <View style={[styles.map, { height: mapHeight }]} accessibilityLabel="Route map">
       <View style={styles.blockOne} />
@@ -64,6 +75,7 @@ const useStyles = makeStyles((tc) => ({
     width: '100%', maxWidth: 390, height: 330, alignSelf: 'center', overflow: 'hidden',
     backgroundColor: '#E8EFE5',
   },
+  liveMap: { maxWidth: undefined },
   blockOne: { position: 'absolute', left: 40, top: 0, width: 120, height: 70, borderRadius: 4, backgroundColor: '#E3EBE0' },
   blockTwo: { position: 'absolute', right: 0, top: 55, width: 104, height: 75, backgroundColor: '#DDE8D8' },
   blockThree: { position: 'absolute', right: 0, bottom: 18, width: 90, height: 72, backgroundColor: '#E1EADD' },

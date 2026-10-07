@@ -39,7 +39,7 @@ const useStyles = makeStyles(() => ({
   safeArea: { flex: 1 },
   scrollContent: { flexGrow: 1, alignItems: 'center' },
   content: {
-    width: '100%', maxWidth: tokens.contentWidth, flexGrow: 1, padding: tokens.spacing.lg,
+    width: '100%', maxWidth: tokens.contentWidth, flexGrow: 1, padding: tokens.spacing.lg, gap: tokens.spacing.md,
   },
   title: { fontWeight: '700' },
 }));

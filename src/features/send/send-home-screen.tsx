@@ -6,6 +6,7 @@ import { useCurrentDeliveryLocation } from "./use-current-delivery-location";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { RouteMapLayer } from "@/components/maps/route-map";
 import { AppHeader } from "@/features/home/components/app-header";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import { ServiceSwitcher } from "@/features/home/components/service-switcher";
@@ -27,18 +28,26 @@ export function SendHomeScreen() {
       <AppHeader subtitle="Verified riders for every delivery" />
       <ServiceSwitcher />
       <View style={styles.map} accessibilityLabel="Delivery route map">
-        <View style={[styles.road, styles.roadOne]} />
-        <View style={[styles.road, styles.roadTwo]} />
-        <View style={[styles.road, styles.roadThree]} />
-        <View style={[styles.road, styles.roadFour]} />
-        <View style={styles.river} />
-        <View style={styles.route} />
-        <View style={styles.pickupMarker}>
-          <View style={styles.pickupDot} />
-        </View>
-        <View style={styles.dropoffMarker}>
-          <Icon source="map-marker" size={42} color={tc.fg.navy[700]} />
-        </View>
+        <RouteMapLayer
+          pickup={pickup}
+          dropoff={destination}
+          fallback={(
+            <>
+              <View style={[styles.road, styles.roadOne]} />
+              <View style={[styles.road, styles.roadTwo]} />
+              <View style={[styles.road, styles.roadThree]} />
+              <View style={[styles.road, styles.roadFour]} />
+              <View style={styles.river} />
+              <View style={styles.route} />
+              <View style={styles.pickupMarker}>
+                <View style={styles.pickupDot} />
+              </View>
+              <View style={styles.dropoffMarker}>
+                <Icon source="map-marker" size={42} color={tc.fg.navy[700]} />
+              </View>
+            </>
+          )}
+        />
       </View>
       <View style={styles.content}>
         <Pressable

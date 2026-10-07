@@ -24,7 +24,7 @@
       },
       "predictiveBackGestureEnabled": true,
       "package": "ng.airgo.app",
-      "versionCode": 141,
+      "versionCode": 143,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
@@ -66,9 +66,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "0901822b-abfd-4d39-893a-2df1b5d7ef8e"
+        "projectId": "1df870d1-91ba-4bb6-9b99-e793d343d1cb"
       }
     },
-    "owner": "airgoo"
+    "owner": "afrigo2"
   }
 }

@@ -186,6 +186,10 @@ export async function apiRequest<TResponse>(
         sessionExpiredHandler?.();
         throw new ApiError(401, SESSION_EXPIRED_MESSAGE, payload, code);
       }
+      // Airgo admin accounts are not allowed in the customer app: sign them out.
+      if (headers.has('Authorization') && response.status === 403 && code === 'ADMIN_ACCOUNT') {
+        sessionExpiredHandler?.();
+      }
       throw new ApiError(response.status, message, payload, code);
     }
 

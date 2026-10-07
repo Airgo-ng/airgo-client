@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { Screen } from "@/components/ui/screen";
@@ -60,13 +60,15 @@ export function PersonalInfoScreen() {
   return (
     <Screen title="Personal information" onBack={() => router.back()}>
       <TextField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
-      <TextField
-        label="Email"
-        value={user.email}
-        editable={false}
-        style={styles.readOnly}
-      />
-      <Text style={styles.hint}>Your email is how you sign in. Contact support to change it.</Text>
+      <View style={styles.group}>
+        <TextField
+          label="Email"
+          value={user.email}
+          editable={false}
+          style={styles.readOnly}
+        />
+        <Text style={styles.hint}>Your email is how you sign in. Contact support to change it.</Text>
+      </View>
       <TextField
         label="Phone number"
         value={phone}
@@ -85,7 +87,8 @@ export function PersonalInfoScreen() {
 
 const useStyles = makeStyles((tc) => ({
   readOnly: { color: tc.fg.neutral[500] },
-  hint: { color: tc.fg.neutral[500], fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19, marginTop: -tokens.spacing.sm },
+  group: { gap: tokens.spacing.xs },
+  hint: { color: tc.fg.neutral[500], fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19 },
   ok: {
     paddingHorizontal: 12, paddingVertical: 10, borderRadius: tokens.radius.small,
     color: tc.fg.success[600], backgroundColor: tc.bg.success[50], fontFamily: "Inter_400Regular", fontSize: 13,
