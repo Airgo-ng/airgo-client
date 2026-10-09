@@ -11,6 +11,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 
+import { usePushNotifications } from "@/features/notifications/push-notifications";
 import { AppProvider } from "@/providers/app-provider";
 
 void SplashScreen.preventAutoHideAsync();
@@ -27,6 +28,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded || fontError) void SplashScreen.hideAsync();
   }, [fontError, fontsLoaded]);
+  usePushNotifications();
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -38,6 +40,12 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="(shared)/activity" />
+        <Stack.Screen name="(shared)/active-ride" />
+        <Stack.Screen name="(shared)/chat" />
+        <Stack.Screen
+          name="(shared)/call"
+          options={{ animation: "fade", gestureEnabled: false }}
+        />
         <Stack.Screen name="(shared)/account" />
         <Stack.Screen name="(shared)/destination-search" />
         <Stack.Screen name="(send)/send" />

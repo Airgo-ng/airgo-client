@@ -15,6 +15,7 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
+import { isNegotiationMessage } from "@/features/active/active-trip-api";
 import { sendApi } from "./api";
 import { useDeliveryStore, type PackageSize } from "@/store/delivery-store";
 
@@ -211,6 +212,11 @@ export function SendPackageDetailsScreen() {
       </ScrollView>
       <View style={styles.footer}>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+        {isNegotiationMessage(error) ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push("/active-ride")}>
+            <Text style={styles.activeLink}>View your active request</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           disabled={submitting}
@@ -464,6 +470,7 @@ const useStyles = makeStyles((tc) => ({
     fontSize: 18,
   },
   error: { color: tokens.color.danger, fontFamily: fontFamily.regular, fontSize: 13, textAlign: "center" },
+  activeLink: { color: tokens.color.navy[700], fontFamily: fontFamily.semibold, fontSize: 14, textAlign: "center", textDecorationLine: "underline", paddingVertical: 4 },
   disabled: { opacity: 0.65 },
 }));
 

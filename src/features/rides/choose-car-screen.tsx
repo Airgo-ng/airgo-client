@@ -98,9 +98,8 @@ function Radio({ selected }: { selected: boolean }) {
 }
 
 function paymentDescription(method: string) {
-  if (method === 'Debit or credit card') return 'Visa ending 4417';
-  if (method === 'USSD') return 'GTBank only (*737#)';
-  return 'Card or transfer';
+  if (method === 'Bank transfer') return 'Transfer to the driver after the trip';
+  return 'Pay the driver in cash after the trip';
 }
 
 const useStyles = makeStyles((tc) => ({

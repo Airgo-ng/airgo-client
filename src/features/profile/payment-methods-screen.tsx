@@ -11,6 +11,7 @@ const METHODS = [
   { icon: "credit-card-outline", title: "Debit or credit card", detail: "Visa, Mastercard and Verve" },
   { icon: "bank-outline", title: "Bank transfer", detail: "Pay from any Nigerian bank account" },
   { icon: "cellphone", title: "USSD", detail: "GTBank customers only (*737#)" },
+  { icon: "cash", title: "Cash", detail: "Rides and deliveries: pay your driver or rider directly" },
 ];
 
 /**
@@ -23,7 +24,7 @@ export function PaymentMethodsScreen() {
   return (
     <Screen title="Payment methods" onBack={() => router.back()}>
       <Text style={styles.lead}>
-        You choose how to pay each time you book. Payments go through Paystack, and Airgo never stores your card details.
+        You choose how to pay each time you book. Stays and car hire are paid in the app through Paystack, and Airgo never stores your card details. Rides and deliveries are paid to your driver or rider directly, in cash or by transfer.
       </Text>
       <View style={styles.card}>
         {METHODS.map((method, index) => (
@@ -39,7 +40,7 @@ export function PaymentMethodsScreen() {
       <View style={styles.note}>
         <Icon source="shield-check-outline" size={20} color={tc.fg.navy[700]} />
         <Text style={styles.noteText}>
-          Your money is held in escrow by Airgo and only released to the host, owner or driver once your booking starts.
+          For stays and car hire, Airgo holds your payment in escrow and only releases it to the host or car owner once your booking starts.
         </Text>
       </View>
       <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://airgo.ng/escrow")}>

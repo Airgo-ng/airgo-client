@@ -17,6 +17,7 @@ import { fontFamily } from '@/theme/typography';
 export function RideCompleteScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const paymentMethod = useRideStore((state) => state.paymentMethod);
   const insets = useSafeAreaInsets();
   const driver = useRideStore((state) => state.selectedDriver);
   const storedFare = useRideStore((state) => state.agreedFare);
@@ -51,10 +52,10 @@ export function RideCompleteScreen() {
           <Text style={styles.payLabel}>Pay {driverFirstName} directly</Text>
           <Text style={styles.payAmount}>{money(fare)}</Text>
           <View style={styles.settleRow}>
-            <Icon source="bank-outline" size={22} color={tc.fg.neutral[600]} />
+            <Icon source={paymentMethod === 'Bank transfer' ? 'bank-outline' : 'cash'} size={22} color={tc.fg.neutral[600]} />
             <View>
-              <Text style={styles.settleTitle}>Settle with your driver</Text>
-              <Text style={styles.settleCopy}>Transfer or cash, as you agreed</Text>
+              <Text style={styles.settleTitle}>{paymentMethod === 'Bank transfer' ? 'Transfer to your driver' : 'Pay your driver in cash'}</Text>
+              <Text style={styles.settleCopy}>As you chose when booking</Text>
             </View>
           </View>
         </View>

@@ -74,7 +74,7 @@ export const bookingFare = (booking?: Pick<Booking, 'totalPrice'> | null) =>
 
 export const ridesApi = {
   create: (input: { pickup: string; dropoff: string; pickupLocation: RideLocation | null;
-    dropoffLocation: RideLocation | null; rideType: string }) =>
+    dropoffLocation: RideLocation | null; rideType: string; paymentMethod?: string }) =>
     api.post<{ rideRequestId: string; rideRequest: RideRequest }>('ride-requests', {
       fromAddress: input.pickupLocation?.address || input.pickup,
       toAddress: input.dropoffLocation?.address || input.dropoff,
@@ -84,6 +84,7 @@ export const ridesApi = {
       travelScope: 'Intra-City',
       pickupCoords: point(input.pickupLocation),
       dropoffCoords: point(input.dropoffLocation),
+      paymentMethod: input.paymentMethod === 'Bank transfer' ? 'Bank transfer' : 'Cash',
     }),
   /** The customer's open (pending) requests, with the live driver bids. */
   pending: (userId: string) => api.get<RideRequest[]>(`ride-requests/user/${encodeURIComponent(userId)}`),

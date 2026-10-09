@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { unregisterClientPushToken } from '@/features/notifications/push-notifications';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -56,6 +57,8 @@ export function AccountScreen() {
   ];
 
   async function signOut() {
+    // Remove this phone's push token while the session can still authorise the request.
+    await unregisterClientPushToken();
     clearAuthSession();
     await clearSession();
     router.replace('/(auth)/login');

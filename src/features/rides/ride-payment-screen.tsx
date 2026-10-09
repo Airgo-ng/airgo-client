@@ -11,10 +11,10 @@ import { tokens } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 
+// You pay the driver yourself when the trip ends; the driver sees which you chose.
 const methods: { label: RidePaymentMethod; detail: string; icon: string }[] = [
-  { label: 'Bank transfer', detail: 'Held until you arrive', icon: 'bank-outline' },
-  { label: 'Debit or credit card', detail: 'Visa ending 4417', icon: 'credit-card-outline' },
-  { label: 'USSD', detail: 'GTBank customers only (*737#)', icon: 'dialpad' },
+  { label: 'Cash', detail: 'Pay your driver in cash when the trip ends', icon: 'cash' },
+  { label: 'Bank transfer', detail: "Transfer to your driver's account when the trip ends", icon: 'bank-outline' },
 ];
 
 export function RidePaymentScreen() {

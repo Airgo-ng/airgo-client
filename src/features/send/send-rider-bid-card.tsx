@@ -1,4 +1,5 @@
 import {
+  Image,
   Pressable,
   StyleProp,
   View,
@@ -17,6 +18,7 @@ export type RiderBid = {
   car: string;
   fare: number;
   phone?: string;
+  photo?: string;
 };
 
 type Props = {
@@ -31,7 +33,13 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
   return (
     <View style={[styles.card, style]}>
       <View style={styles.topRow}>
-        <View style={styles.avatar} />
+        {bid.photo ? (
+          <Image source={{ uri: bid.photo }} style={styles.avatar} accessibilityLabel={`${bid.name}'s photo`} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarFallback]}>
+            <Text style={styles.avatarInitial}>{bid.name.charAt(0).toUpperCase()}</Text>
+          </View>
+        )}
         <View style={styles.info}>
           <Text style={styles.name}>
             {bid.name}
@@ -75,6 +83,8 @@ const useStyles = makeStyles((tc) => ({
     borderRadius: 36,
     backgroundColor: tc.bg.neutral[200],
   },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: tc.bg.navy[50] },
+  avatarInitial: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
   info: { flex: 1, marginLeft: 18 },
   name: {
     color: tc.fg.neutral[900],

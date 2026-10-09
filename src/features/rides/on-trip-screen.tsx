@@ -6,6 +6,7 @@ import { Image, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useIncomingCallWatcher } from '@/features/calls/calls-api';
 import { RideMap } from '@/features/rides/components/ride-map';
 import { bookingFare, ridesApi, splitVehicle } from '@/features/rides/rides-api';
 import { useRideStore } from '@/store/ride-store';
@@ -24,6 +25,7 @@ export function OnTripScreen() {
   const rideBookingId = useRideStore((state) => state.rideBookingId);
   const completeRide = useRideStore((state) => state.completeRide);
   const [ending, setEnding] = useState(false);
+  useIncomingCallWatcher(Boolean(rideBookingId));
   const [error, setError] = useState('');
 
   const { data: booking } = useQuery({

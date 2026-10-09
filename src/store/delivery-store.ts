@@ -24,6 +24,9 @@ type DeliveryState = DeliveryDraft & {
   pickupLocation: DeliveryLocation | null;
   dropoffLocation: DeliveryLocation | null;
   requestId: string | null;
+  /** Booking created once a rider is chosen or countered; drives the negotiation screen. */
+  bookingId: string | null;
+  setBookingId: (bookingId: string | null) => void;
   setPickupLocation: (location: DeliveryLocation) => void;
   setDropoffLocation: (location: DeliveryLocation) => void;
   setDraft: (draft: DeliveryDraft) => void;
@@ -41,9 +44,11 @@ export const useDeliveryStore = create<DeliveryState>((set) => ({
   recipientPhone: '',
   payer: 'pickup',
   requestId: null,
+  bookingId: null,
+  setBookingId: (bookingId) => set({ bookingId }),
   setPickupLocation: (pickupLocation) => set({ pickupLocation }),
   setDropoffLocation: (dropoffLocation) => set({ dropoffLocation }),
   setDraft: (draft) => set(draft),
   setRequestId: (requestId) => set({ requestId }),
-  resetRequest: () => set({ requestId: null }),
+  resetRequest: () => set({ requestId: null, bookingId: null }),
 }));

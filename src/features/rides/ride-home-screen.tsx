@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ActiveTripBanner } from '@/features/active/active-trip-banner';
 import { AppHeader } from '@/features/home/components/app-header';
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
 import { ServiceSwitcher } from '@/features/home/components/service-switcher';
@@ -36,6 +37,7 @@ export function RideHomeScreen() {
       <ServiceSwitcher />
       <RideMap height={screenHeight < 700 ? 260 : 324} />
       <ScrollView style={styles.searchScroll} contentContainerStyle={styles.searchArea} keyboardShouldPersistTaps="handled">
+        <ActiveTripBanner kind="ride" />
         <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDot} />

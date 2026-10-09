@@ -53,6 +53,8 @@ export function AllStaysGrid({ nights }: { nights: number }) {
             price={money(stay.pricePerNight * nights)}
             priceCaption={`total for ${nights} ${nights === 1 ? 'night' : 'nights'}`}
             refundable={isRefundableForDates(stay.refundable, checkIn)}
+            // Two equal columns on every screen width (a fixed 173pt card only fit one per row on narrow phones).
+            style={styles.card}
             onPress={() => {
               selectStay(stay.id, stay.roomId);
               router.push({ pathname: '/hotel-details', params: { hotelId: stay.id } });
@@ -91,6 +93,7 @@ const useStyles = makeStyles((tc) => ({
   section: { paddingTop: 8, gap: 16 },
   title: { color: tc.fg.neutral[900], fontFamily: 'Inter_600SemiBold', fontSize: 19, lineHeight: 33, letterSpacing: -0.55 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  card: { width: '48.5%' },
   empty: { color: tc.fg.neutral[600], fontFamily: 'Inter_400Regular', fontSize: 14 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   arrow: {

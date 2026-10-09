@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { isNegotiationMessage } from '@/features/active/active-trip-api';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -39,7 +40,7 @@ export function FindingDriversScreen() {
     creating.current = true;
     const ride = useRideStore.getState();
     ridesApi.create({ pickup: ride.pickup, dropoff: ride.dropoff, pickupLocation: ride.pickupLocation,
-      dropoffLocation: ride.dropoffLocation, rideType: ride.rideType })
+      dropoffLocation: ride.dropoffLocation, rideType: ride.rideType, paymentMethod: ride.paymentMethod })
       .then((response) => setRideRequestId(response.rideRequestId || response.rideRequest._id))
       .catch((caught) => {
         creating.current = false;
@@ -111,6 +112,11 @@ export function FindingDriversScreen() {
             {!userId ? (
               <Pressable accessibilityRole="button" onPress={() => router.push('/(auth)/login')}>
                 <Text style={styles.cancelText}>Sign in</Text>
+              </Pressable>
+            ) : null}
+            {isNegotiationMessage(error) ? (
+              <Pressable accessibilityRole="link" onPress={() => router.replace('/active-ride')}>
+                <Text style={styles.cancelText}>View your active request</Text>
               </Pressable>
             ) : null}
           </View>

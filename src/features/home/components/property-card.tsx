@@ -1,4 +1,4 @@
-import { type ImageSourcePropType, Image, Pressable, View } from 'react-native';
+import { type ImageSourcePropType, type StyleProp, type ViewStyle, Image, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
 import { tokens } from '@/theme/tokens';
@@ -15,13 +15,15 @@ type PropertyCardProps = {
   /** Caption under the price, e.g. "total for 3 nights". */
   priceCaption?: string;
   onPress?: () => void;
+  /** Overrides the card size, e.g. a fluid width inside a two-column grid. */
+  style?: StyleProp<ViewStyle>;
 };
 
-export function PropertyCard({ image, name, location, price, refundable, priceCaption = "per night", onPress }: PropertyCardProps) {
+export function PropertyCard({ image, name, location, price, refundable, priceCaption = "per night", onPress, style }: PropertyCardProps) {
   const tc = useColors();
   const styles = useStyles();
   return (
-    <Pressable onPress={onPress} style={styles.card} accessibilityRole="button">
+    <Pressable onPress={onPress} style={[styles.card, style]} accessibilityRole="button">
       <View>
         <Image source={image} style={styles.image} resizeMode="cover" />
         <View style={styles.badge}>

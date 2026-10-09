@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 export type RideType = 'Standard' | 'Comfort';
-export type RidePaymentMethod = 'Bank transfer' | 'Debit or credit card' | 'USSD';
+/** Rides are paid to the driver directly when the trip ends; Airgo takes its share from the driver's wallet. */
+export type RidePaymentMethod = 'Cash' | 'Bank transfer';
 export type RideLocation = {
   label: string;
   address: string;
@@ -64,7 +65,7 @@ export const useRideStore = create<RideState>((set) => ({
   pickupLocation: null,
   dropoffLocation: null,
   rideType: "Standard",
-  paymentMethod: "Bank transfer",
+  paymentMethod: "Cash",
   selectedDriver: defaultDriver,
   agreedFare: defaultDriver.price,
   offer: 0,

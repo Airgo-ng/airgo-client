@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { startCall, useIncomingCallWatcher } from '@/features/calls/calls-api';
 import { RideMap } from '@/features/rides/components/ride-map';
 import { bookingFare, ridesApi, splitVehicle } from '@/features/rides/rides-api';
 import { useRideStore } from '@/store/ride-store';
@@ -25,6 +26,7 @@ export function DriverOnWayScreen() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const firstName = driver.name.split(' ')[0];
+  useIncomingCallWatcher(Boolean(rideBookingId));
 
   // The driver updates the booking from their app (arrived, started, cancelled); follow it here.
   const { data: booking } = useQuery({
@@ -77,8 +79,9 @@ export function DriverOnWayScreen() {
         </View>
         <View style={styles.divider} />
         <View style={styles.contactActions}>
-          <OutlinedAction label="Call" disabled={!driver.phone} onPress={() => void Linking.openURL(`tel:${driver.phone}`)} />
-          <OutlinedAction label="Message" disabled={!driver.phone} onPress={() => void Linking.openURL(`sms:${driver.phone}`)} />
+          <OutlinedAction label="Call" disabled={!rideBookingId} onPress={() => startCall(rideBookingId, driver.name)} />
+          <OutlinedAction label="Message" disabled={!rideBookingId}
+            onPress={() => router.push({ pathname: '/chat', params: { bookingId: rideBookingId, title: driver.name } })} />
         </View>
         <View style={styles.escrowBanner}>
           <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />

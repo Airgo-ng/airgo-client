@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,12 +11,13 @@ import { useDeliveryStore } from '@/store/delivery-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 import { sendApi, type DriverOffer } from './api';
+import { SendOfferScreen } from './send-offer-screen';
 import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
 
 type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
 function toBid(offer: DriverOffer): RiderBid {
-  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone };
+  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: offer.driverPhoto };
 }
 
 export function SendRiderSearchScreen() {
@@ -24,6 +25,8 @@ export function SendRiderSearchScreen() {
   const pickup = useDeliveryStore((state) => state.pickupLocation);
   const dropoff = useDeliveryStore((state) => state.dropoffLocation);
   const resetRequest = useDeliveryStore((state) => state.resetRequest);
+  const bookingId = useDeliveryStore((state) => state.bookingId);
+  const setBookingId = useDeliveryStore((state) => state.setBookingId);
   const [selectedBid, setSelectedBid] = useState<RiderBid>();
   const [offer, setOffer] = useState(500);
   const [working, setWorking] = useState(false);
@@ -34,10 +37,15 @@ export function SendRiderSearchScreen() {
   const request = useQuery({
     queryKey: ['delivery-request', requestId],
     queryFn: () => sendApi.get(requestId!),
-    enabled: Boolean(requestId) && !result && !cancelled,
+    enabled: Boolean(requestId) && !bookingId && !cancelled,
     refetchInterval: 3_000,
   });
   const bids = (request.data?.driverOffers ?? []).map(toBid);
+
+  // Opened without a delivery in memory (app restarted, notification tap): find the open one.
+  useEffect(() => {
+    if (!requestId && !bookingId && !cancelled) router.replace('/active-ride');
+  }, [requestId, bookingId, cancelled]);
 
   function openCounter(bid: RiderBid) {
     setSelectedBid(bid);
@@ -50,8 +58,9 @@ export function SendRiderSearchScreen() {
     setWorking(true);
     setError(undefined);
     try {
-      await sendApi.selectDriver(requestId, bid.id, counterFare);
+      const response = await sendApi.selectDriver(requestId, bid.id, counterFare);
       setSelectedBid(undefined);
+      setBookingId(response.booking._id);
       setResult({ mode: counterFare ? 'countered' : 'accepted', driver: bid, fare: counterFare || bid.fare });
     } catch (selectionError) {
       setError(selectionError instanceof Error ? selectionError.message : 'We could not select that rider.');
@@ -75,9 +84,22 @@ export function SendRiderSearchScreen() {
     }
   }
 
-  if (!requestId) return <MessageScreen title="No active delivery" body="Create a delivery request before searching for riders." />;
   if (cancelled) return <MessageScreen title="Delivery canceled" body="Your request was canceled successfully." />;
-  if (result) return <AcceptedScreen result={result} pickup={pickup?.label} dropoff={dropoff?.label} working={working} error={error} onCancel={() => void cancelDelivery()} />;
+  if (!requestId && !bookingId) return <MessageScreen title="Checking your deliveries…" body="Looking for a delivery that is still open." />;
+  if (bookingId) {
+    return (
+      <SendOfferScreen
+        bookingId={bookingId}
+        pickup={pickup?.label}
+        dropoff={dropoff?.label}
+        riderPhone={result?.driver.phone}
+        working={working}
+        error={error}
+        onCancel={() => void cancelDelivery()}
+        onFinished={() => { resetRequest(); router.replace('/send'); }}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -130,20 +152,6 @@ export function SendRiderSearchScreen() {
       ) : null}
     </SafeAreaView>
   );
-}
-
-function AcceptedScreen({ result, pickup, dropoff, working, error, onCancel }: { result: Result; pickup?: string; dropoff?: string; working: boolean; error?: string; onCancel: () => void }) {
-  const isCounter = result.mode === 'countered';
-  return <SafeAreaView style={styles.messageScreen}>
-    <View style={styles.success}><Icon source={isCounter ? 'clock-outline' : 'check'} size={34} color={tokens.color.success[600]} /></View>
-    <Text style={styles.messageTitle}>{isCounter ? 'Offer sent' : 'Rider confirmed'}</Text>
-    <Text style={styles.messageBody}>{isCounter ? `${result.driver.name} has your ₦${result.fare.toLocaleString('en-NG')} offer.` : `${result.driver.name} is assigned to your delivery.`}</Text>
-    <View style={styles.summary}><Text style={styles.summaryText}>{pickup || 'Pickup'}</Text><Icon source="arrow-down" size={18} /><Text style={styles.summaryText}>{dropoff || 'Drop-off'}</Text><Text style={styles.fare}>₦{result.fare.toLocaleString('en-NG')}</Text></View>
-    {result.driver.phone ? <Pressable onPress={() => void Linking.openURL(`tel:${result.driver.phone}`)} style={styles.primary}><Text style={styles.primaryText}>Call rider</Text></Pressable> : null}
-    {error ? <Text style={styles.error}>{error}</Text> : null}
-    <Pressable disabled={working} onPress={onCancel} style={styles.cancel}><Text style={styles.cancelText}>{working ? 'Cancelling…' : 'Cancel delivery'}</Text></Pressable>
-    <Pressable onPress={() => router.replace('./send')}><Text style={styles.link}>Back to home</Text></Pressable>
-  </SafeAreaView>;
 }
 
 function MessageScreen({ title, body }: { title: string; body: string }) {
