@@ -23,7 +23,10 @@ type Props = {
 };
 
 const money = (value: number) => `₦${value.toLocaleString('en-NG')}`;
-const UNDER_WAY = ['Accepted', 'Trip Start Pending', 'Trip Started', 'Trip End Pending', 'Trip Ended', 'Completed'];
+const UNDER_WAY = ['Accepted', 'Trip Start Pending', 'Trip Started', 'Trip End Pending', 'Trip Ended', 'Completed',
+  'Completed & Awaiting Disbursement', 'Completed & Disbursed', 'Paid Out'];
+const IN_TRANSIT = ['Trip Started', 'Trip End Pending'];
+const DELIVERED = ['Trip Ended', 'Completed', 'Completed & Awaiting Disbursement', 'Completed & Disbursed', 'Paid Out'];
 
 /**
  * A delivery after the customer picked or countered a rider: follows the booking live, so the
@@ -65,6 +68,14 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
   const waitingForRider = booking.offerStatus === 'Pending Partner';
   const riderCountered = booking.offerStatus === 'Pending Client';
   const confirmed = !declined && !waitingForRider && !riderCountered && UNDER_WAY.includes(String(booking.status));
+  const delivered = confirmed && DELIVERED.includes(String(booking.status));
+  const inTransit = confirmed && !delivered && IN_TRANSIT.includes(String(booking.status));
+  const atPickup = confirmed && !delivered && !inTransit && Boolean(booking.driverArrivedAt);
+  // After a restart the addresses aren't in memory, so read them from the booking ("Package Delivery: A ➔ B").
+  const [routeFrom, routeTo] = String(booking.itemName || '').replace(/^Package Delivery:\s*/, '').split(' ➔ ');
+  const from = pickup || routeFrom || 'Pickup';
+  const to = dropoff || routeTo || 'Drop-off';
+  const step = delivered ? 3 : inTransit ? 2 : 1;
 
   let icon = 'clock-outline';
   let title = `Waiting for ${rider}`;
@@ -73,6 +84,18 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
     icon = 'cash-multiple';
     title = `${rider} sent a new price`;
     body = `${rider} will deliver for ${money(fare)}. Accept it, send your own price or decline.`;
+  } else if (delivered) {
+    icon = 'package-variant-closed-check';
+    title = 'Package delivered';
+    body = `${rider} delivered your package to ${to}. If you haven't yet, pay ${rider} ${money(fare)} in cash or by transfer.`;
+  } else if (inTransit) {
+    icon = 'moped';
+    title = 'Package on the way';
+    body = `${rider} has your package and is heading to ${to}.`;
+  } else if (atPickup) {
+    icon = 'map-marker-check';
+    title = `${rider} is at the pickup`;
+    body = `Hand your package to ${rider} at ${from}. You pay ${money(fare)} in cash or by transfer.`;
   } else if (confirmed) {
     icon = 'check';
     title = 'Rider confirmed';
@@ -91,9 +114,9 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
       <View style={styles.summary}>
-        <Text style={styles.summaryText}>{pickup || 'Pickup'}</Text>
+        <Text style={styles.summaryText}>{from}</Text>
         <Icon source="arrow-down" size={18} />
-        <Text style={styles.summaryText}>{dropoff || 'Drop-off'}</Text>
+        <Text style={styles.summaryText}>{to}</Text>
         <Text style={styles.fare}>{money(fare)}</Text>
       </View>
 
@@ -128,6 +151,21 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       ) : null}
 
       {confirmed ? (
+        <View style={styles.progress} accessibilityLabel={`Delivery step ${step} of 3`}>
+          {['Rider assigned', 'Picked up', 'Delivered'].map((label, index) => (
+            <View key={label} style={styles.progressStep}>
+              <View style={[styles.progressBar, index < step && styles.progressDone]} />
+              <Text style={[styles.progressText, index < step && styles.progressTextDone]}>{label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {delivered ? (
+        <Pressable onPress={onFinished} style={styles.primaryWide}><Text style={styles.primaryText}>Done</Text></Pressable>
+      ) : null}
+
+      {confirmed && !delivered ? (
         <View style={styles.actions}>
           <Pressable onPress={() => router.push({ pathname: '/chat', params: { bookingId } })} style={styles.primary}>
             <Text style={styles.primaryText}>Message {rider}</Text>
@@ -141,7 +179,7 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       {answerError || error ? <Text style={styles.error}>{answerError || error}</Text> : null}
       {declined ? (
         <Pressable onPress={onFinished} style={styles.primaryWide}><Text style={styles.primaryText}>Request again</Text></Pressable>
-      ) : (
+      ) : inTransit || delivered ? null : (
         <Pressable disabled={working} onPress={onCancel} style={styles.cancel}>
           <Text style={styles.cancelText}>{working ? 'Cancelling…' : 'Cancel delivery'}</Text>
         </Pressable>
@@ -177,4 +215,10 @@ const styles = StyleSheet.create({
   cancel: { padding: 10 },
   cancelText: { color: tokens.color.danger, fontFamily: fontFamily.medium },
   link: { color: tokens.color.navy[700], fontFamily: fontFamily.medium, padding: 6 },
+  progress: { width: '100%', flexDirection: 'row', gap: 8 },
+  progressStep: { flex: 1, gap: 6 },
+  progressBar: { height: 6, borderRadius: 3, backgroundColor: tokens.color.neutral[200] },
+  progressDone: { backgroundColor: tokens.color.success[600] },
+  progressText: { color: tokens.color.neutral[500], fontFamily: fontFamily.regular, fontSize: 12, textAlign: 'center' },
+  progressTextDone: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium },
 });

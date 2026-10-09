@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,11 +13,12 @@ import { fontFamily } from '@/theme/typography';
 import { sendApi, type DriverOffer } from './api';
 import { SendOfferScreen } from './send-offer-screen';
 import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
+import { mediaUrl } from '@/lib/media-url';
 
 type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
 function toBid(offer: DriverOffer): RiderBid {
-  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: offer.driverPhoto };
+  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: mediaUrl(offer.driverPhoto) };
 }
 
 export function SendRiderSearchScreen() {

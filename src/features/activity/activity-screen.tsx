@@ -16,7 +16,9 @@ import {
   money,
   staysApi,
 } from "@/features/stays/stays-api";
+import { ActiveTripBanner } from "@/features/active/active-trip-banner";
 import { useAuthStore } from "@/store/auth-store";
+import { useDeliveryStore } from "@/store/delivery-store";
 import { useBookingStore } from "@/store/booking-store";
 import { tokens } from "@/theme/tokens";
 import type { ThemeColors } from "@/theme/palette";
@@ -31,6 +33,28 @@ type StatusTone = "brand" | "success" | "warning" | "neutral";
 
 /** Ride-hailing trips are stored as car bookings created from a ride request. */
 const isRide = (booking: Booking) => booking.itemId === "taxi_ride" || booking.itemName.startsWith("Taxi Ride");
+/** Send (dispatch) deliveries are stored the same way, as package deliveries. */
+const isDelivery = (booking: Booking) => booking.itemId === "package_delivery" || booking.itemName.startsWith("Package Delivery");
+const isTrip = (booking: Booking) => isRide(booking) || isDelivery(booking);
+
+type TripBooking = Booking & { rideRequestId?: string; offerStatus?: string };
+const OPEN_TRIP_STATUSES = ["Accepted", "Trip Start Pending", "Trip Started", "Trip End Pending"];
+const isOpenTrip = (booking: TripBooking) =>
+  isTrip(booking) && !String(booking.status).toLowerCase().includes("cancel") &&
+  (OPEN_TRIP_STATUSES.includes(booking.status) || ["Pending Partner", "Pending Client"].includes(String(booking.offerStatus)));
+
+/** Opens the live screen for a ride or delivery that is still going, or its receipt once it is over. */
+function openTrip(booking: TripBooking) {
+  if (isOpenTrip(booking) && isDelivery(booking)) {
+    useDeliveryStore.getState().setRequestId(booking.rideRequestId || null);
+    useDeliveryStore.getState().setBookingId(booking._id);
+    router.push("/rider-search");
+  } else if (isOpenTrip(booking)) {
+    router.push("/active-ride");
+  } else {
+    router.push({ pathname: "/trip-details", params: { bookingId: booking._id } });
+  }
+}
 
 export function ActivityScreen() {
   const tc = useColors();
@@ -55,7 +79,8 @@ export function ActivityScreen() {
     filter === "All" ||
     (filter === "Stays" && booking.itemType === "hotel") ||
     (filter === "Rides" && isRide(booking)) ||
-    (filter === "Car hire" && booking.itemType === "car" && !isRide(booking)));
+    (filter === "Send" && isDelivery(booking)) ||
+    (filter === "Car hire" && booking.itemType === "car" && !isTrip(booking)));
   const isLoading = history.isLoading || current.isLoading;
   const failed = !isLoading && !bookings.length && (history.error || current.error);
 
@@ -82,6 +107,7 @@ export function ActivityScreen() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ActiveTripBanner />
         {isLoading ? <Text style={styles.muted}>Loading activity...</Text> : null}
         {failed ? <Text style={styles.muted}>Unable to load your activity. Pull down or try again later.</Text> : null}
         {visible.map((booking) => <BookingActivityCard key={booking._id} booking={booking} />)}
@@ -94,7 +120,8 @@ export function ActivityScreen() {
 
 function BookingActivityCard({ booking }: { booking: Booking }) {
   const isStay = booking.itemType === "hotel";
-  const ride = isRide(booking);
+  const delivery = isDelivery(booking);
+  const ride = isTrip(booking);
   const { data: room } = useQuery({
     queryKey: ["room", booking.itemId],
     queryFn: () => staysApi.room(booking.itemId),
@@ -104,24 +131,22 @@ function BookingActivityCard({ booking }: { booking: Booking }) {
   const checkOut = parseCalendarDate(booking.checkOut.slice(0, 10));
   const nights = getNightCount(checkIn, checkOut);
   const [itemTitle, itemSubtitle] = booking.itemName.split(" - ");
-  const rideRoute = booking.itemName.replace(/^Taxi Ride:\s*/, "");
+  const rideRoute = booking.itemName.replace(/^(Taxi Ride|Package Delivery):\s*/, "");
   const when = new Date(booking.checkIn);
 
   return (
     <ActivityCard
       image={isStay ? imageSource(room?.image ?? room?.images?.[0]) : undefined}
-      icon={isStay ? "bed" : "car"}
+      icon={isStay ? "bed" : delivery ? "package-variant" : "car"}
       status={statusFor(booking)}
-      title={ride ? "Ride" : room?.hotelName || itemTitle || (isStay ? "Stay" : "Car hire")}
+      title={delivery ? "Delivery" : ride ? "Ride" : room?.hotelName || itemTitle || (isStay ? "Stay" : "Car hire")}
       subtitle={ride ? rideRoute : room?.name || itemSubtitle}
       meta={ride
         ? `${when.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${when.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}`
         : `${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
       reference={booking._id.slice(0, 12).toUpperCase()}
       amount={bookingAmount(booking.totalPrice)}
-      onPress={() => router.push(ride
-        ? { pathname: "/trip-details", params: { bookingId: booking._id } }
-        : { pathname: "/booking-details", params: { bookingId: booking._id } })}
+      onPress={() => (ride ? openTrip(booking) : router.push({ pathname: "/booking-details", params: { bookingId: booking._id } }))}
     />
   );
 }
@@ -192,6 +217,11 @@ function EmptyActivity() {
 function statusFor(booking: Booking): { label: string; tone: StatusTone } {
   const status = String(booking.status ?? "").toLowerCase();
   if (status.includes("cancel")) return { label: "CANCELLED", tone: "neutral" };
+  if (isDelivery(booking)) {
+    if (status === "trip started" || status === "trip end pending") return { label: "IN TRANSIT", tone: "brand" };
+    if (status.includes("complete") || status.includes("trip ended") || status.includes("paid") || status.includes("disburse")) return { label: "DELIVERED", tone: "success" };
+    return { label: "RIDER ASSIGNED", tone: "brand" };
+  }
   if (isRide(booking)) {
     // Rides are paid after the trip, so "completed" alone still means payment is due.
     if (status === "trip started") return { label: "ON TRIP", tone: "brand" };

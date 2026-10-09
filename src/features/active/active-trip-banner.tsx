@@ -8,13 +8,25 @@ import { useAuthStore } from '@/store/auth-store';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
+function bookingProgress(booking: { status?: string; driverName?: string; driverArrivedAt?: string }, type: 'ride' | 'delivery') {
+  const who = booking.driverName || (type === 'delivery' ? 'Your rider' : 'Your driver');
+  if (booking.status === 'Trip Started' || booking.status === 'Trip End Pending') {
+    return type === 'delivery' ? `${who} has your package` : 'On your trip';
+  }
+  if (booking.driverArrivedAt) return `${who} has arrived`;
+  return `${who} is on the way`;
+}
+
 const STATUS_TEXT: Record<string, string> = {
   'Pending Partner': 'waiting for their answer to your price',
   'Pending Client': 'they sent you a new price',
 };
 
-/** "You have an open delivery — View" so a customer can always get back to an offer or trip in progress. */
-export function ActiveTripBanner({ kind }: { kind: 'ride' | 'delivery' }) {
+/**
+ * "You have an open delivery — View" so a customer can always get back to an offer or trip in progress.
+ * Without `kind` it shows whichever ride or delivery is open (home and Activity screens).
+ */
+export function ActiveTripBanner({ kind }: { kind?: 'ride' | 'delivery' }) {
   const signedIn = useAuthStore((state) => Boolean(state.token));
   const { data } = useQuery({
     queryKey: ['active-trip'],
@@ -22,18 +34,20 @@ export function ActiveTripBanner({ kind }: { kind: 'ride' | 'delivery' }) {
     enabled: signedIn,
     refetchInterval: 20_000,
   });
-  const booking = data?.booking?.requestType === kind ? data.booking : null;
-  const request = data?.request?.requestType === kind ? data.request : null;
+  const matches = (type?: string) => !kind || type === kind;
+  const booking = data?.booking && matches(data.booking.requestType) ? data.booking : null;
+  const request = !booking && data?.request && matches(data.request.requestType) ? data.request : null;
   if (!booking && !request) return null;
 
-  const noun = kind === 'delivery' ? 'delivery' : 'ride';
+  const type = (booking ?? request)?.requestType === 'delivery' ? 'delivery' : 'ride';
+  const noun = type;
   const detail = booking
-    ? STATUS_TEXT[String(booking.offerStatus)] || `${booking.driverName || (kind === 'delivery' ? 'your rider' : 'your driver')} is on it`
+    ? STATUS_TEXT[String(booking.offerStatus)] || bookingProgress(booking, type)
     : `${request?.driverOffers?.length ?? 0} bid${request?.driverOffers?.length === 1 ? '' : 's'} so far`;
 
   return (
     <Pressable accessibilityRole="link" onPress={() => router.push('/active-ride')} style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
-      <Icon source={kind === 'delivery' ? 'package-variant' : 'car'} size={22} color={tokens.color.navy[700]} />
+      <Icon source={type === 'delivery' ? 'package-variant' : 'car'} size={22} color={tokens.color.navy[700]} />
       <View style={styles.copy}>
         <Text style={styles.title}>You have an open {noun}</Text>
         <Text numberOfLines={1} style={styles.detail}>{detail}</Text>

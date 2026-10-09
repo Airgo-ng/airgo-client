@@ -5,6 +5,7 @@ import { Button, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 
+import { ActiveTripBanner } from '@/features/active/active-trip-banner';
 import { AppHeader } from '@/features/home/components/app-header';
 import { env } from '@/config/env';
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
@@ -48,6 +49,7 @@ export function HomeScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}>
         <View style={styles.content}>
+          <ActiveTripBanner />
           <StaySearchCard
             canSearch={canSearch}
             dateLabel={dateLabel}
