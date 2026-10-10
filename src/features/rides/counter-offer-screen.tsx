@@ -8,6 +8,7 @@ import { DriverSummary } from '@/features/rides/components/driver-summary';
 import { RideBottomSheet } from '@/features/rides/components/ride-bottom-sheet';
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
 import { bookingFare, ridesApi } from '@/features/rides/rides-api';
+import { formatCountdown, replyDeadline, useSecondsLeft } from '@/lib/use-countdown';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
 
@@ -27,14 +28,21 @@ export function CounterOfferScreen() {
     queryKey: ['ride-booking', rideBookingId],
     queryFn: () => ridesApi.booking(rideBookingId),
     enabled: !!rideBookingId,
+    refetchInterval: 5000,
   });
   const counter = Number(booking?.counterPrice) || bookingFare(booking);
   const firstName = driver.name.split(' ')[0];
+  // The driver's price waits 10 minutes for an answer, then cancels itself.
+  const waiting = booking?.offerStatus === 'Pending Client';
+  const secondsLeft = useSecondsLeft(waiting ? replyDeadline(booking?.negotiationUpdatedAt || booking?.updatedAt) : null);
+  const expired = booking?.status === 'Cancelled' || secondsLeft === 0;
+  const finalPrice = (booking?.driverCounterCount ?? 0) >= 2;
 
   async function answer(accept: boolean) {
     setBusy(accept ? 'accept' : 'decline'); setError('');
     try {
-      await ridesApi.answerCounter(rideBookingId, accept);
+      // An expired price is already cancelled on the server; just move on.
+      if (!(expired && !accept)) await ridesApi.answerCounter(rideBookingId, accept);
       if (accept) {
         setAgreedFare(counter);
         router.replace('/driver-on-way');
@@ -52,11 +60,14 @@ export function CounterOfferScreen() {
   return (
     <RideBottomSheet minHeight={330}>
       <DriverSummary driver={driver} />
-      <Text style={styles.context}>You offered {money(offer)} · {firstName} counters with</Text>
+      <Text style={styles.context}>You offered {money(offer)} · {firstName} {finalPrice ? 'sent a final price of' : 'counters with'}</Text>
       <Text style={styles.counter}>{counter ? money(counter) : '…'}</Text>
-      <Text style={styles.description}>Accept to confirm the ride. You pay when your trip ends.</Text>
+      <Text style={styles.description}>
+        {expired ? 'This price expired because it was not answered in time. Find other drivers to try again.'
+          : `Accept to confirm the ride. You pay when your trip ends.${secondsLeft !== null ? ` Answer within ${formatCountdown(secondsLeft)}.` : ''}`}
+      </Text>
       {error ? <Text accessibilityRole="alert" style={styles.description}>{error}</Text> : null}
-      <RidePrimaryButton label={busy === 'accept' ? 'Accepting…' : `Accept ${money(counter)}`} onPress={() => void answer(true)} />
+      {expired ? null : <RidePrimaryButton label={busy === 'accept' ? 'Accepting…' : `Accept ${money(counter)}`} onPress={() => void answer(true)} />}
       <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => void answer(false)}
         style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
         <Text style={styles.secondaryText}>{busy === 'decline' ? 'Declining…' : 'Decline, find other drivers'}</Text>

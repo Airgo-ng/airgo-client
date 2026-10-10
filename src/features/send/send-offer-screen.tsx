@@ -6,6 +6,7 @@ import { Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { startCall, useIncomingCallWatcher } from '@/features/calls/calls-api';
+import { formatCountdown, replyDeadline, useSecondsLeft } from '@/lib/use-countdown';
 import { api } from '@/lib/api-client';
 import { bookingFare, ridesApi, type RideBooking } from '@/features/rides/rides-api';
 import { tokens } from '@/theme/tokens';
@@ -43,6 +44,9 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
     refetchInterval: 3000,
   });
   useIncomingCallWatcher(Boolean(bookingId));
+  // A rider's price waits 10 minutes for the customer's answer, then cancels itself.
+  const awaitingCustomer = booking?.offerStatus === 'Pending Client';
+  const secondsLeft = useSecondsLeft(awaitingCustomer ? replyDeadline(booking?.negotiationUpdatedAt || booking?.updatedAt) : null);
 
   async function answer(body: Record<string, unknown>) {
     setAnswering(true);
@@ -80,10 +84,13 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
   let icon = 'clock-outline';
   let title = `Waiting for ${rider}`;
   let body = `${rider} has your ${money(fare)} offer and can accept, decline or send another price.`;
+  const canCounter = (booking.clientCounterCount ?? 0) < 2;
+  const ridersFinal = (booking.driverCounterCount ?? 0) >= 2;
   if (riderCountered) {
     icon = 'cash-multiple';
-    title = `${rider} sent a new price`;
-    body = `${rider} will deliver for ${money(fare)}. Accept it, send your own price or decline.`;
+    title = ridersFinal ? `${rider}'s final price` : `${rider} sent a new price`;
+    body = `${rider} will deliver for ${money(fare)}. ${canCounter ? 'Accept it, send your own price or decline.' : 'You have used both of your counter-offers, so accept or decline.'}`
+      + (secondsLeft !== null ? ` Answer within ${formatCountdown(secondsLeft)} or this price is cancelled.` : '');
   } else if (delivered) {
     icon = 'package-variant-closed-check';
     title = 'Package delivered';
@@ -126,9 +133,11 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
             {answering ? <ActivityIndicator /> : <Text style={styles.primaryText}>Accept {money(fare)}</Text>}
           </Pressable>
           <View style={styles.row}>
-            <Pressable disabled={answering} onPress={() => setCounter(Math.max(500, fare - 100))} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Counter</Text>
-            </Pressable>
+            {canCounter ? (
+              <Pressable disabled={answering} onPress={() => setCounter(Math.max(500, fare - 100))} style={styles.secondary}>
+                <Text style={styles.secondaryText}>{(booking.clientCounterCount ?? 0) === 1 ? 'Final counter' : 'Counter'}</Text>
+              </Pressable>
+            ) : null}
             <Pressable disabled={answering} onPress={() => void answer({ offerStatus: 'Rejected' })} style={styles.secondary}>
               <Text style={[styles.secondaryText, styles.dangerText]}>Decline</Text>
             </Pressable>

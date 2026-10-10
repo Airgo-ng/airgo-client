@@ -40,6 +40,12 @@ export type RideBooking = Booking & {
   counterPrice?: string;
   driverArrivedAt?: string;
   tripStartedAt?: string;
+  /** Counter-offers used so far; each side gets two. */
+  clientCounterCount?: number;
+  driverCounterCount?: number;
+  /** When the price last changed; a driver's price waits 10 minutes for the customer's answer. */
+  negotiationUpdatedAt?: string;
+  updatedAt?: string;
 };
 
 type Point = { type: 'Point'; coordinates: [number, number] };
