@@ -1,6 +1,7 @@
 import { type ImageSourcePropType } from 'react-native';
 
 import { api } from '@/lib/api-client';
+import { mediaUrl } from '@/lib/media-url';
 
 export type Stay = {
   id: string; name: string; type: string; location: string; city?: string; state?: string;
@@ -39,7 +40,7 @@ export type CancellationQuote = {
 };
 
 export const imageSource = (url?: string): ImageSourcePropType =>
-  url ? { uri: url } : require('@/assets/images/serene-suites.jpg');
+  url ? { uri: mediaUrl(url) } : require('@/assets/images/serene-suites.jpg');
 
 export const money = (value: number) => `₦${value.toLocaleString('en-NG')}`;
 export const bookingAmount = (value: string) => Number(value.replace(/[^0-9.-]/g, '')) || 0;

@@ -1,4 +1,5 @@
 import { api } from "@/lib/api-client";
+import { mediaUrl } from "@/lib/media-url";
 
 export type Car = {
   _id: string;
@@ -74,8 +75,9 @@ type PaymentResponse = {
   reference: string;
 };
 
+// Photos the server kept itself come back as /uploads/…, which only load with the server's address.
 export function carImage(car: Car) {
-  return car.previewImage || car.images?.[0] || car.image;
+  return mediaUrl(car.previewImage || car.images?.[0] || car.image);
 }
 
 export function carPrice(car: Car) {
