@@ -317,8 +317,9 @@ const useStyles = makeStyles((tc) => ({
     borderTopColor: tc.bg.neutral[200],
     backgroundColor: tc.bg.neutral[0],
   },
+  // The owner prices each hire, so the footer is just the button, full width.
   bookButton: {
-    width: 124,
+    width: "100%",
     height: 52,
     borderRadius: 18,
     backgroundColor: tc.bg.amber[400],

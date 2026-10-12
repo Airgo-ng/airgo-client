@@ -18,7 +18,7 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
-import { carHireApi, estimateHire, money } from "@/features/car-hire/api";
+import { carHireApi } from "@/features/car-hire/api";
 import { CalendarMonth } from "@/features/date-picker/components/calendar-month";
 import {
   type CalendarDate,
@@ -276,8 +276,7 @@ export default function CarHireBookingScreen() {
           <View style={styles.ownerNote}>
             <Icon source="shield-check-outline" size={18} color={tc.fg.navy[700]} />
             <Text style={styles.ownerNoteText}>
-              The owner will review these details and send you a price. Your estimate is{" "}
-              {money(estimateHire(car, { durationUnit: duration, durationValue: days, interstate }))}. Nothing is charged until you accept.
+              The owner will review these details and send you a price. You can accept it or offer your own, and nothing is charged until you agree.
             </Text>
           </View>
         ) : null}

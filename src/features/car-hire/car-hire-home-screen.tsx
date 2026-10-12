@@ -7,7 +7,7 @@ import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/features/home/components/app-header";
-import { carHireApi, carImage, carPrice, type Car } from "@/features/car-hire/api";
+import { carHireApi, carImage, type Car } from "@/features/car-hire/api";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
 import { ServiceSwitcher } from "@/features/home/components/service-switcher";
 import { tokens } from "@/theme/tokens";
@@ -126,7 +126,6 @@ function CarCard({ car }: { car: Car }) {
         <Text style={styles.details}>
           {[car.features, car.capacity && `${car.capacity} seats`, "Driver included"].filter(Boolean).join(" · ")}
         </Text>
-        <Text style={styles.priceText}>₦{carPrice(car).toLocaleString()} / day</Text>
         <View style={styles.actions}>
           <Pressable
             style={styles.detailsButton}
@@ -228,7 +227,6 @@ const useStyles = makeStyles((tc) => ({
     fontFamily: fontFamily.regular,
     fontSize: 14,
   },
-  priceText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 15 },
   empty: { minHeight: 90, alignItems: "center", justifyContent: "center", padding: 20 },
   emptyText: { color: tc.fg.neutral[500], fontFamily: fontFamily.regular, textAlign: "center" },
   actions: { flexDirection: "row", gap: 10, marginTop: 6 },
