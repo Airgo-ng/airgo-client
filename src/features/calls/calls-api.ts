@@ -35,7 +35,7 @@ export const callsApi = {
 /** Opens the in-app call screen and rings the other person on this booking. */
 export function startCall(bookingId: string, name?: string) {
   if (!bookingId) return;
-  router.push({ pathname: '/call', params: { bookingId, name: name ?? '' } });
+  router.push({ pathname: '/(shared)/call' as any, params: { bookingId, name: name ?? '' } });
 }
 
 let openCallId = '';
@@ -47,7 +47,7 @@ export function setOpenCall(callId: string) {
 export function showIncomingCall(callId: string) {
   if (!callId || callId === openCallId) return;
   openCallId = callId;
-  router.push({ pathname: '/call', params: { callId } });
+  router.push({ pathname: '/(shared)/call' as any, params: { callId } });
 }
 
 /** While a trip screen is open, checks every few seconds for someone calling (backup for missed pushes). */
