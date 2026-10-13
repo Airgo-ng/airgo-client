@@ -422,14 +422,14 @@ const useStyles = makeStyles((tc) => ({
   ownerNoteText: { flex: 1, color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
-    height: 80,
+    height: 60,
     backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
     borderBottomColor: tc.bg.neutral[200],
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    gap: 15,
+    paddingHorizontal: 16,
+    gap: 12,
   },
   backButton: {
     width: 42,
@@ -440,9 +440,9 @@ const useStyles = makeStyles((tc) => ({
   headerTitle: {
     color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 20,
+    fontSize: 18,
   },
-  content: { padding: 32, gap: 16, paddingBottom: 28 },
+  content: { padding: 16, gap: 14, paddingBottom: 24 },
   pageTitle: {
     color: tc.fg.neutral[900],
     fontFamily: fontFamily.bold,
@@ -642,13 +642,13 @@ const useStyles = makeStyles((tc) => ({
     color: tc.fg.neutral[900],
   },
   footer: {
-    padding: 32,
+    padding: 16,
     borderTopWidth: 1,
     borderTopColor: tc.bg.neutral[200],
     backgroundColor: tc.bg.neutral[0],
   },
   submit: {
-    height: 52,
+    height: 50,
     borderRadius: 18,
     backgroundColor: tc.bg.amber[400],
     alignItems: "center",
@@ -658,6 +658,6 @@ const useStyles = makeStyles((tc) => ({
   submitText: {
     color: tokens.color.neutral[900] /* text on amber stays dark in both themes */,
     fontFamily: fontFamily.medium,
-    fontSize: 18,
+    fontSize: 16,
   },
 }));

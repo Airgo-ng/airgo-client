@@ -183,7 +183,7 @@ const useStyles = makeStyles((tc) => ({
   },
   carImage: {
     width: "100%",
-    height: 208,
+    height: 180,
     backgroundColor: tc.bg.neutral[200],
   },
   escrowBadge: {

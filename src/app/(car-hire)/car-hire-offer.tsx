@@ -190,11 +190,11 @@ const useStyles = makeStyles((tc) => ({
   errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {
-    height: 80,
-    paddingHorizontal: 32,
+    height: 60,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: 20,
+    gap: 16,
     backgroundColor: tc.bg.neutral[0],
     borderBottomWidth: 1,
     borderBottomColor: tc.bg.neutral[200],
@@ -202,9 +202,9 @@ const useStyles = makeStyles((tc) => ({
   headerTitle: {
     color: tc.fg.neutral[900],
     fontFamily: fontFamily.medium,
-    fontSize: 20,
+    fontSize: 18,
   },
-  content: { padding: 32, paddingBottom: 28 },
+  content: { padding: 16, paddingBottom: 20 },
   carImage: { width: "100%", height: 140, borderRadius: 12 },
   ownerCard: {
     marginTop: 10,
