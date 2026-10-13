@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { useRef, useState } from "react";
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -9,13 +10,18 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
-import { carHireApi, carImage } from "@/features/car-hire/api";
+import { carHireApi, carImage, carImages } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
 
 
 export default function CarHireDetailsScreen() {
   const tc = useColors();
   const styles = useStyles();
+  const { width: windowWidth } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(windowWidth);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const carouselRef = useRef<ScrollView>(null);
+
   const params = useLocalSearchParams<{ carId?: string }>();
   const cachedCar = useCarHireStore((state) => state.selectedCar);
   const selectCar = useCarHireStore((state) => state.selectCar);
@@ -27,6 +33,8 @@ export default function CarHireDetailsScreen() {
     initialData: cachedCar?._id === carId ? cachedCar : undefined,
   });
   const car = query.data;
+  const images = car ? carImages(car) : [];
+
   const book = () => {
     if (!car) return;
     selectCar(car);
@@ -44,6 +52,8 @@ export default function CarHireDetailsScreen() {
     );
   }
   const features = (car.features || "Air conditioning").split(/[,·]/).map((item) => item.trim()).filter(Boolean);
+  const slideWidth = containerWidth || windowWidth;
+
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <StatusBar style="light" />
@@ -51,12 +61,95 @@ export default function CarHireDetailsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.hero}>
-          <Image
-            source={{ uri: carImage(car) }}
-            style={styles.heroImage}
-            resizeMode="cover"
-          />
+        <View
+          style={styles.hero}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0) setContainerWidth(w);
+          }}
+        >
+          {/* Swipeable Carousel */}
+          <ScrollView
+            ref={carouselRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onMomentumScrollEnd={(e) => {
+              const offset = e.nativeEvent.contentOffset.x;
+              const index = Math.round(offset / slideWidth);
+              setActiveImageIndex(index);
+            }}
+            style={styles.carousel}
+          >
+            {images.map((uri, index) => (
+              <Image
+                key={`${uri}-${index}`}
+                source={{ uri }}
+                style={[styles.heroImage, { width: slideWidth }]}
+                resizeMode="cover"
+              />
+            ))}
+          </ScrollView>
+
+          {/* Previous / Next Chevron Buttons */}
+          {images.length > 1 && activeImageIndex > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous image"
+              onPress={() => {
+                const nextIdx = Math.max(0, activeImageIndex - 1);
+                carouselRef.current?.scrollTo({ x: nextIdx * slideWidth, animated: true });
+                setActiveImageIndex(nextIdx);
+              }}
+              style={[styles.arrowButton, styles.prevButton]}
+            >
+              <Icon source="chevron-left" size={22} color={tc.fg.neutral[900]} />
+            </Pressable>
+          ) : null}
+
+          {images.length > 1 && activeImageIndex < images.length - 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next image"
+              onPress={() => {
+                const nextIdx = Math.min(images.length - 1, activeImageIndex + 1);
+                carouselRef.current?.scrollTo({ x: nextIdx * slideWidth, animated: true });
+                setActiveImageIndex(nextIdx);
+              }}
+              style={[styles.arrowButton, styles.nextButton]}
+            >
+              <Icon source="chevron-right" size={22} color={tc.fg.neutral[900]} />
+            </Pressable>
+          ) : null}
+
+          {/* Pagination Dots Indicator */}
+          {images.length > 1 ? (
+            <View style={styles.paginationDots}>
+              {images.map((_, idx) => (
+                <Pressable
+                  key={idx}
+                  onPress={() => {
+                    carouselRef.current?.scrollTo({ x: idx * slideWidth, animated: true });
+                    setActiveImageIndex(idx);
+                  }}
+                  style={[
+                    styles.dot,
+                    idx === activeImageIndex ? styles.activeDot : styles.inactiveDot,
+                  ]}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {/* Photo Counter Badge */}
+          {images.length > 1 ? (
+            <View style={styles.photoBadge}>
+              <Icon source="camera-outline" size={13} color="#ffffff" />
+              <Text style={styles.photoBadgeText}>{`${activeImageIndex + 1} / ${images.length}`}</Text>
+            </View>
+          ) : null}
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
@@ -81,6 +174,7 @@ export default function CarHireDetailsScreen() {
             />
           </Pressable>
         </View>
+
         <View style={styles.body}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>{car.name}</Text>
@@ -186,7 +280,59 @@ const useStyles = makeStyles((tc) => ({
   loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
   scrollContent: { paddingBottom: 24 },
   hero: { height: 280, position: "relative" },
-  heroImage: { width: "100%", height: "100%" },
+  carousel: { width: "100%", height: 280 },
+  heroImage: { height: 280 },
+  paginationDots: {
+    position: "absolute",
+    bottom: 12,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+  },
+  dot: {
+    height: 6,
+    borderRadius: 3,
+  },
+  activeDot: {
+    width: 22,
+    backgroundColor: "#ffffff",
+  },
+  inactiveDot: {
+    width: 6,
+    backgroundColor: "rgba(255,255,255,0.45)",
+  },
+  photoBadge: {
+    position: "absolute",
+    bottom: 10,
+    right: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+  },
+  photoBadgeText: {
+    color: "#ffffff",
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+  },
+  arrowButton: {
+    position: "absolute",
+    top: 130,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  prevButton: { left: 14 },
+  nextButton: { right: 14 },
   floatingButton: {
     position: "absolute",
     top: 60,

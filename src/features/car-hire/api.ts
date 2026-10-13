@@ -80,6 +80,16 @@ export function carImage(car: Car) {
   return mediaUrl(car.previewImage || car.images?.[0] || car.image);
 }
 
+export function carImages(car: Car): string[] {
+  const rawList = [car.previewImage, car.image, ...(car.images || [])];
+  const list = rawList
+    .filter((img): img is string => typeof img === "string" && img.trim().length > 0)
+    .map(mediaUrl)
+    .filter((url): url is string => typeof url === "string" && url.trim().length > 0);
+  const unique = Array.from(new Set(list));
+  return unique.length > 0 ? unique : [carImage(car)].filter(Boolean);
+}
+
 export const money = (value: number) => `₦${Math.round(value).toLocaleString("en-NG")}`;
 export const bookingAmount = (value?: string) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
 
