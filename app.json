@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": true,
       "package": "ng.airgo.app",
-      "versionCode": 156,
+      "versionCode": 157,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
