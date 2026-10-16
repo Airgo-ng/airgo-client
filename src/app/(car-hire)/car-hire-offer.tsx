@@ -51,7 +51,7 @@ export default function CarHireOfferScreen() {
   }, [latest, dataUpdatedAt, openedAt, setBooking]);
   const closed = booking?.offerStatus === "Rejected" || booking?.status === "Cancelled";
   const countersLeft = Math.max(0, 2 - (booking?.clientCounterCount ?? 0));
-  const replyBy = booking?.negotiationUpdatedAt ? new Date(new Date(booking.negotiationUpdatedAt).getTime() + 12 * 3600_000) : null;
+  const replyBy = booking?.negotiationUpdatedAt ? new Date(new Date(booking.negotiationUpdatedAt).getTime() + 3600_000) : null;
 
   const ownerPrice = bookingAmount(booking?.counterPrice || booking?.totalPrice);
   const yourPrice = bookingAmount(booking?.offeredPrice);

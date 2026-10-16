@@ -56,7 +56,7 @@ export type CarHireBooking = {
   offerStatus?: "Pending Partner" | "Pending Client" | "Accepted" | "Rejected" | "None" | string;
   /** How many counter-offers the customer has sent (two at most). */
   clientCounterCount?: number;
-  /** When the last price was sent; an owner's price waits 12 hours for the customer. */
+  /** When the last price was sent; an owner's price waits 1 hour for the customer. */
   negotiationUpdatedAt?: string;
   counterPrice?: string;
   offeredPrice?: string;
