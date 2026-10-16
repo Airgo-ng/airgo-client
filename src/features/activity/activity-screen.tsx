@@ -17,6 +17,7 @@ import {
   staysApi,
 } from "@/features/stays/stays-api";
 import { ActiveTripBanner } from "@/features/active/active-trip-banner";
+import { openCarHire } from "@/features/car-hire/resume";
 import { useAuthStore } from "@/store/auth-store";
 import { useDeliveryStore } from "@/store/delivery-store";
 import { useBookingStore } from "@/store/booking-store";
@@ -36,6 +37,8 @@ const isRide = (booking: Booking) => booking.itemId === "taxi_ride" || booking.i
 /** Send (dispatch) deliveries are stored the same way, as package deliveries. */
 const isDelivery = (booking: Booking) => booking.itemId === "package_delivery" || booking.itemName.startsWith("Package Delivery");
 const isTrip = (booking: Booking) => isRide(booking) || isDelivery(booking);
+/** A car hired with its driver from a car owner (priced by offers, then paid into escrow). */
+const isCarHire = (booking: Booking) => booking.itemType === "car" && !isTrip(booking);
 
 type TripBooking = Booking & { rideRequestId?: string; offerStatus?: string };
 const OPEN_TRIP_STATUSES = ["Accepted", "Trip Start Pending", "Trip Started", "Trip End Pending"];
@@ -146,7 +149,9 @@ function BookingActivityCard({ booking }: { booking: Booking }) {
         : `${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
       reference={booking._id.slice(0, 12).toUpperCase()}
       amount={bookingAmount(booking.totalPrice)}
-      onPress={() => (ride ? openTrip(booking) : router.push({ pathname: "/booking-details", params: { bookingId: booking._id } }))}
+      onPress={() => (ride ? openTrip(booking)
+        : isCarHire(booking) ? void openCarHire(booking._id)
+        : router.push({ pathname: "/booking-details", params: { bookingId: booking._id } }))}
     />
   );
 }
@@ -228,6 +233,13 @@ function statusFor(booking: Booking): { label: string; tone: StatusTone } {
     if (status === "completed" || status === "trip ended") return { label: "PAYMENT DUE", tone: "warning" };
     if (status.includes("paid") || status.includes("disburse") || status.includes("awaiting")) return { label: "COMPLETED", tone: "success" };
     return { label: "DRIVER ASSIGNED", tone: "brand" };
+  }
+  if (isCarHire(booking)) {
+    const offer = String((booking as TripBooking).offerStatus ?? "");
+    if (offer === "Pending Partner") return { label: "WAITING FOR PRICE", tone: "warning" };
+    if (offer === "Pending Client") return { label: "PRICE TO ANSWER", tone: "warning" };
+    if (offer === "Rejected") return { label: "DECLINED", tone: "neutral" };
+    if (offer === "Accepted" && (status === "accepted" || status === "pending escrow")) return { label: "AWAITING PAYMENT", tone: "warning" };
   }
   if (status.includes("refund")) return { label: "REFUNDED", tone: "neutral" };
   if (status.includes("complete") || Date.parse(booking.checkOut) < Date.now()) return { label: "COMPLETED", tone: "success" };

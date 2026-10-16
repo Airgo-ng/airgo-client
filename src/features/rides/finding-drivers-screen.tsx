@@ -86,7 +86,9 @@ export function FindingDriversScreen() {
       <StatusBar style={tc.dark ? "light" : "dark"} />
       <RideMap height={592} variant="searching" />
       <View style={[styles.tripCard, { top: insets.top + 12 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel search" onPress={cancelSearch}
+        {/* Leaving keeps the request open: the home screen shows "You have an open ride — View" to come
+            back. Only the Cancel button below withdraws it. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Leave this screen (your request stays open)" onPress={() => router.replace('/')}
           style={({ pressed }) => [styles.mapBack, pressed && styles.pressed]}>
           <Icon source="arrow-left" size={20} color={tc.fg.neutral[900]} />
         </Pressable>

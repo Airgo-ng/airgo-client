@@ -23,13 +23,18 @@ export default function CarHireSendingScreen() {
   const [progress] = useState(() => new Animated.Value(0.1));
   const [cancelling, setCancelling] = useState(false);
 
-  // The owner answers from their app; check every few seconds.
-  const { data: booking } = useQuery({
-    queryKey: ["car-hire-booking", stored?._id],
+  // The owner answers from their app; check every few seconds. Only answers fetched after this screen
+  // opened count: an earlier copy (e.g. the owner's previous price) must not bounce the customer back
+  // to an offer they have already answered.
+  const [openedAt] = useState(() => Date.now());
+  const { data: fetched, dataUpdatedAt } = useQuery({
+    queryKey: ["car-hire-booking", stored?._id, "waiting"],
     queryFn: () => carHireApi.getBooking(stored!._id),
     enabled: !!stored?._id,
     refetchInterval: 4000,
+    gcTime: 0,
   });
+  const booking = fetched && dataUpdatedAt >= openedAt ? fetched : stored;
   const owner = booking?.partnerName || "the owner";
   const declined = booking?.offerStatus === "Rejected" || booking?.status === "Cancelled";
 
@@ -43,11 +48,11 @@ export default function CarHireSendingScreen() {
   }, [progress]);
 
   useEffect(() => {
-    if (!booking) return;
-    setBooking(booking);
-    if (booking.offerStatus === "Pending Client") router.replace("/car-hire-offer");
-    else if (booking.offerStatus === "Accepted") router.replace("/car-hire-payment");
-  }, [booking, setBooking]);
+    if (!fetched || dataUpdatedAt < openedAt) return;
+    setBooking(fetched);
+    if (fetched.offerStatus === "Pending Client") router.replace("/car-hire-offer");
+    else if (fetched.offerStatus === "Accepted") router.replace("/car-hire-payment");
+  }, [fetched, dataUpdatedAt, openedAt, setBooking]);
 
   async function cancelRequest() {
     if (!stored?._id) return router.replace("/");

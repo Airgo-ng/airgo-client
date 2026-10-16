@@ -6,6 +6,7 @@ import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { activeTripApi, type ActiveTrip } from '@/features/active/active-trip-api';
+import { openCarHire } from '@/features/car-hire/resume';
 import { bookingFare } from '@/features/rides/rides-api';
 import { useDeliveryStore } from '@/store/delivery-store';
 import { useRideStore } from '@/store/ride-store';
@@ -58,9 +59,10 @@ export function ActiveRideScreen() {
     if (!active.data) return;
     const next = resumeTrip(active.data);
     if (next) router.replace(next);
+    else if (active.data.carHire) void openCarHire(active.data.carHire, { replace: true });
   }, [active.data]);
 
-  const nothingOpen = active.data && !active.data.request && !active.data.booking;
+  const nothingOpen = active.data && !active.data.request && !active.data.booking && !active.data.carHire;
   return (
     <SafeAreaView style={styles.screen}>
       {active.isLoading || (active.data && !nothingOpen) ? <ActivityIndicator size="large" color={tokens.color.navy[700]} /> : null}

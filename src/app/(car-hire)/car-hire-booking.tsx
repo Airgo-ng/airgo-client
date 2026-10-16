@@ -325,7 +325,7 @@ export default function CarHireBookingScreen() {
                   onSelect={chooseDate}
                   showWeekdays
                 />
-                <Text style={styles.pickerHint}>Past dates can't be chosen.</Text>
+                <Text style={styles.pickerHint}>Past dates can&apos;t be chosen.</Text>
               </View>
             ) : (
               <ScrollView style={styles.timeScroll} contentContainerStyle={styles.timeGrid}>

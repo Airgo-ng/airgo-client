@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { showIncomingCall } from '@/features/calls/calls-api';
+import { openCarHire } from '@/features/car-hire/resume';
 import { api } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth-store';
 
@@ -93,6 +94,12 @@ function openFromNotification(data: Record<string, unknown> | undefined) {
   }
   if (type.startsWith('driver_counter') || type === 'new_driver_bid' || type === 'driver_accepted') {
     router.push(requestType === 'delivery' ? '/rider-search' : '/active-ride');
+    return;
+  }
+  // Car hire: the owner priced the request, accepted, declined, or the request closed. Load the latest
+  // booking (the app may have been closed) and open the step it is at now.
+  if (['hire_counter_offer', 'hire_accepted', 'hire_rejected', 'hire_expired'].includes(type) && data?.bookingId) {
+    void openCarHire(String(data.bookingId));
     return;
   }
   router.push('/activity');

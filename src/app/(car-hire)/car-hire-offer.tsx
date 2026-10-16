@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -32,6 +33,25 @@ export default function CarHireOfferScreen() {
   const [counterVisible, setCounterVisible] = useState(false);
   const [busy, setBusy] = useState<"" | "accept" | "counter" | "decline">("");
   const [error, setError] = useState("");
+
+  // Keep the owner's latest price on screen (they may update it, cancel, or the request may expire).
+  const [openedAt] = useState(() => Date.now());
+  const { data: latest, dataUpdatedAt } = useQuery({
+    queryKey: ["car-hire-booking", booking?._id, "offer"],
+    queryFn: () => carHireApi.getBooking(booking!._id),
+    enabled: !!booking?._id && !busy,
+    refetchInterval: 5000,
+    gcTime: 0,
+  });
+  useEffect(() => {
+    if (!latest || dataUpdatedAt < openedAt) return;
+    setBooking(latest);
+    if (latest.offerStatus === "Pending Partner") router.replace("/car-hire-sending");
+    else if (latest.offerStatus === "Accepted") router.replace("/car-hire-payment");
+  }, [latest, dataUpdatedAt, openedAt, setBooking]);
+  const closed = booking?.offerStatus === "Rejected" || booking?.status === "Cancelled";
+  const countersLeft = Math.max(0, 2 - (booking?.clientCounterCount ?? 0));
+  const replyBy = booking?.negotiationUpdatedAt ? new Date(new Date(booking.negotiationUpdatedAt).getTime() + 12 * 3600_000) : null;
 
   const ownerPrice = bookingAmount(booking?.counterPrice || booking?.totalPrice);
   const yourPrice = bookingAmount(booking?.offeredPrice);
@@ -123,19 +143,40 @@ export default function CarHireOfferScreen() {
             Accepting holds this amount in escrow. {ownerFirst} is paid 1 hour after the hire starts.
           </Text>
         </View>
+        {!closed && replyBy ? (
+          <Text style={styles.helperNote}>
+            Answer by {replyBy.toLocaleString("en-NG", { weekday: "short", hour: "numeric", minute: "2-digit" })} or this request closes.
+            {countersLeft === 0 ? " You've used both counter-offers, so you can accept or decline." : ` You can counter ${countersLeft === 1 ? "once more" : "twice"}.`}
+          </Text>
+        ) : null}
+        {closed ? <Text accessibilityRole="alert" style={styles.errorText}>This request has closed. Nothing has been charged.</Text> : null}
         {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
       </ScrollView>
+      {closed ? (
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" onPress={() => router.replace("/")} style={styles.accept}>
+            <Text style={styles.acceptText}>See other cars</Text>
+          </Pressable>
+        </View>
+      ) : (
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" disabled={!!busy || !ownerPrice} onPress={() => void accept()} style={styles.accept}>
           <Text style={styles.acceptText}>{busy === "accept" ? "Accepting…" : `Accept ${money(ownerPrice)}`}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => setCounterVisible(true)} style={styles.secondary}>
-          <Text style={styles.secondaryText}>{busy === "counter" ? "Sending…" : "Counter"}</Text>
-        </Pressable>
+        {countersLeft > 0 ? (
+          <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => {
+            // Start from the latest prices (the owner may have changed theirs since the screen opened).
+            setOffer(String(Math.round((yourPrice || ownerPrice) / 1000) * 1000 || ""));
+            setCounterVisible(true);
+          }} style={styles.secondary}>
+            <Text style={styles.secondaryText}>{busy === "counter" ? "Sending…" : "Counter"}</Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => void decline()} style={styles.secondary}>
           <Text style={styles.secondaryText}>{busy === "decline" ? "Declining…" : "Decline"}</Text>
         </Pressable>
       </View>
+      )}
       <Modal visible={counterVisible} transparent animationType="slide" onRequestClose={() => setCounterVisible(false)}>
         <View style={styles.modalLayer}>
           <Pressable style={styles.modalBackdrop} onPress={() => setCounterVisible(false)} />
@@ -187,6 +228,7 @@ const useStyles = makeStyles((tc) => ({
   initialAvatar: { alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
   initial: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 16 },
   ownerCopy: { flex: 1 },
+  helperNote: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 12 },
   errorText: { color: tc.fg.danger, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 },
   screen: { flex: 1, backgroundColor: tc.bg.neutral[50] },
   header: {

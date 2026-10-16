@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ActiveTripBanner } from "@/features/active/active-trip-banner";
 import { AppHeader } from "@/features/home/components/app-header";
 import { carHireApi, carImage, type Car } from "@/features/car-hire/api";
 import { BottomNavigation } from "@/features/home/components/bottom-navigation";
@@ -46,6 +47,8 @@ export function CarHireHomeScreen() {
         style={styles.scroll}
       >
         <View style={styles.content}>
+          {/* A request the customer left (waiting for a price, a price to answer, or payment). */}
+          <ActiveTripBanner kind="car-hire" style={styles.banner} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -152,6 +155,7 @@ const useStyles = makeStyles((tc) => ({
   scroll: { flex: 1 },
   content: { paddingTop: 12, paddingBottom: 24, gap: 16 },
   categories: { gap: 10, paddingHorizontal: 16 },
+  banner: { marginHorizontal: 16 },
   category: {
     height: 40,
     paddingHorizontal: 18,
