@@ -31,6 +31,10 @@ type MapboxFeature = {
     name_preferred?: string;
     full_address?: string;
     place_formatted?: string;
+    context?: {
+      address?: { address_number?: string; street_name?: string };
+      street?: { name?: string };
+    };
   };
 };
 
@@ -48,9 +52,19 @@ export class MapboxLocationError extends Error {
   }
 }
 
+// Mapbox sometimes names an address by its house number alone ("90"), which tells a driver nothing.
+const BARE_NUMBER = /^\s*\d+[a-z]?\s*$/i;
+
+function featureTitle(properties: MapboxFeature['properties']) {
+  const title = (properties.name_preferred || properties.name || '').trim();
+  if (!title || !BARE_NUMBER.test(title)) return title || undefined;
+  const street = properties.context?.address?.street_name || properties.context?.street?.name;
+  return street ? `${title} ${street}` : undefined;
+}
+
 function toSuggestion(feature: MapboxFeature): PlaceSuggestion | null {
   const [longitude, latitude] = feature.geometry.coordinates;
-  const title = feature.properties.name_preferred || feature.properties.name;
+  const title = featureTitle(feature.properties);
 
   if (!title || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
 
