@@ -84,7 +84,7 @@ export function FindingDriversScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
-      <RideMap height={592} variant="searching" />
+      <RideMap height={592} variant="searching" nearby="markers" />
       <View style={[styles.tripCard, { top: insets.top + 12 }]}>
         {/* Leaving keeps the request open: the home screen shows "You have an open ride — View" to come
             back. Only the Cancel button below withdraws it. */}

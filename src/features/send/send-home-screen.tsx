@@ -36,6 +36,8 @@ export function SendHomeScreen() {
         <RouteMapLayer
           pickup={pickup}
           dropoff={destination}
+          nearby="delivery"
+          nearbyLabel
           fallback={(
             <>
               <View style={[styles.road, styles.roadOne]} />

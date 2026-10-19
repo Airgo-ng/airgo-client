@@ -31,7 +31,14 @@ const searchingRouteDots = [
   [232, 242], [242, 229], [251, 215], [259, 201], [266, 187], [273, 173], [279, 159],
 ] as const;
 
-export function RideMap({ height = 330, variant = 'standard' }: { height?: number; variant?: 'standard' | 'searching' }) {
+type RideMapProps = {
+  height?: number;
+  variant?: 'standard' | 'searching';
+  /** Show available drivers around the pickup; `'label'` also adds the "3 drivers nearby" label. */
+  nearby?: 'markers' | 'label';
+};
+
+export function RideMap({ height = 330, variant = 'standard', nearby }: RideMapProps) {
   const tc = useColors();
   const styles = useStyles();
   const dots = variant === 'searching' ? searchingRouteDots : routeDots;
@@ -44,7 +51,7 @@ export function RideMap({ height = 330, variant = 'standard' }: { height?: numbe
   if (liveMapsEnabled) {
     return (
       <View style={[styles.map, styles.liveMap, { height: mapHeight }]}>
-        <RouteMapLayer pickup={pickup} dropoff={dropoff} />
+        <RouteMapLayer pickup={pickup} dropoff={dropoff} nearby={nearby ? 'ride' : undefined} nearbyLabel={nearby === 'label'} />
       </View>
     );
   }

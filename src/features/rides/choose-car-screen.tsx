@@ -44,7 +44,7 @@ export function ChooseCarScreen() {
           <Text numberOfLines={1} style={styles.location}>{dropoff}</Text>
         </View>
       </View>
-      <RideMap height={322} />
+      <RideMap height={322} nearby="label" />
       <ScrollView style={styles.optionsScroll} contentContainerStyle={styles.options}
         bounces={false} showsVerticalScrollIndicator={false}>
         <Text style={styles.heading}>Choose a car</Text>

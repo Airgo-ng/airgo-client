@@ -109,6 +109,7 @@ export function SendRiderSearchScreen() {
         <RouteMapLayer
           pickup={pickup}
           dropoff={dropoff}
+          nearby="delivery"
           fallback={(
             <>
               <View style={styles.water} /><View style={styles.road} /><View style={styles.route} />

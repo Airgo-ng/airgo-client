@@ -35,7 +35,7 @@ export function RideHomeScreen() {
       <StatusBar style="light" />
       <AppHeader subtitle="Verified drivers · pay when your trip ends" />
       <ServiceSwitcher />
-      <RideMap height={screenHeight < 700 ? 260 : 324} />
+      <RideMap height={screenHeight < 700 ? 260 : 324} nearby="label" />
       <ScrollView style={styles.searchScroll} contentContainerStyle={styles.searchArea} keyboardShouldPersistTaps="handled">
         <ActiveTripBanner kind="ride" />
         <View style={styles.routeCard}>
