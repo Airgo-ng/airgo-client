@@ -15,15 +15,53 @@ import { fontFamily } from '@/theme/typography';
 
 const TRIP_UNDER_WAY = ['Trip Started', 'Trip End Pending'];
 
+type Placed = {
+  fromAddress?: string;
+  toAddress?: string;
+  deliveryAddress?: string;
+  pickupCoords?: { coordinates?: number[] };
+  dropoffCoords?: { coordinates?: number[] };
+};
+
+function place(label: string | undefined, coords?: { coordinates?: number[] }) {
+  const [longitude, latitude] = coords?.coordinates ?? [];
+  if (!label || !Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) return null;
+  return { label, address: label, latitude: latitude as number, longitude: longitude as number };
+}
+
+/** Pickup and drop-off of an open request or booking, so the screens it opens show the right trip. */
+function placesOf(item: Placed) {
+  const route = item.deliveryAddress?.match(/From:\s*(.*?)\s*\|\s*To:\s*(.*?)\s*(\||$)/i);
+  const from = item.fromAddress || route?.[1];
+  const to = item.toAddress || route?.[2];
+  return { from, to, pickup: place(from, item.pickupCoords), dropoff: place(to, item.dropoffCoords) };
+}
+
+function restoreRidePlaces(item: Placed) {
+  const ride = useRideStore.getState();
+  const { from, to, pickup, dropoff } = placesOf(item);
+  if (pickup) ride.setPickupLocation(pickup); else if (from) ride.setPickup(from);
+  if (dropoff) ride.setDropoffLocation(dropoff); else if (to) ride.setDropoff(to);
+}
+
+function restoreDeliveryPlaces(item: Placed) {
+  const delivery = useDeliveryStore.getState();
+  const { pickup, dropoff } = placesOf(item);
+  if (pickup) delivery.setPickupLocation(pickup);
+  if (dropoff) delivery.setDropoffLocation(dropoff);
+}
+
 /** Restores the app's state for the open ride/delivery and returns the screen to show. */
 function resumeTrip({ request, booking }: ActiveTrip): Href | null {
   if (booking) {
     if (booking.requestType === 'delivery') {
+      restoreDeliveryPlaces(booking as Placed);
       const delivery = useDeliveryStore.getState();
       delivery.setRequestId(booking.rideRequestId || request?._id || null);
       delivery.setBookingId(booking._id);
       return '/rider-search';
     }
+    restoreRidePlaces(booking as Placed);
     const ride = useRideStore.getState();
     ride.setRideRequestId(booking.rideRequestId || '');
     ride.setRideBookingId(booking._id);
@@ -41,12 +79,15 @@ function resumeTrip({ request, booking }: ActiveTrip): Href | null {
   }
   if (request) {
     if (request.requestType === 'delivery') {
+      restoreDeliveryPlaces(request as Placed);
       useDeliveryStore.getState().setRequestId(request._id);
       useDeliveryStore.getState().setBookingId(null);
       return '/rider-search';
     }
+    restoreRidePlaces(request as Placed);
     useRideStore.getState().setRideRequestId(request._id);
-    return '/driver-bids';
+    // No bids yet: back to the search screen (timer and Cancel); otherwise straight to the bids.
+    return request.driverOffers?.length ? '/driver-bids' : '/finding-drivers';
   }
   return null;
 }

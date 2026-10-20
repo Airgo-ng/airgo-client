@@ -27,6 +27,7 @@ type MapboxFeature = {
   };
   properties: {
     mapbox_id?: string;
+    feature_type?: string;
     name?: string;
     name_preferred?: string;
     full_address?: string;
@@ -121,6 +122,27 @@ export const locationsApi = {
 
     const payload = await response.json() as MapboxGeocodingResponse;
     return { suggestions: payload.features.map(toSuggestion).filter((item) => item !== null) };
+  },
+
+  /**
+   * Every match Mapbox has for a point (address, street, neighbourhood, town…), most specific first, each
+   * with its type and its own position, so the caller can skip a "nearest street" that is actually far away.
+   */
+  async reversePlaces(location: Coordinates, signal?: AbortSignal) {
+    if (!env.mapboxAccessToken) return [];
+    const url = new URL(MAPBOX_REVERSE_GEOCODING_URL);
+    url.searchParams.set('longitude', String(location.longitude));
+    url.searchParams.set('latitude', String(location.latitude));
+    url.searchParams.set('access_token', env.mapboxAccessToken);
+    url.searchParams.set('country', env.mapboxCountryCode);
+    url.searchParams.set('language', 'en');
+    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal });
+    if (!response.ok) throw new MapboxLocationError(await readErrorMessage(response));
+    const payload = await response.json() as MapboxGeocodingResponse;
+    return payload.features.flatMap((feature) => {
+      const place = toSuggestion(feature);
+      return place ? [{ ...place, type: feature.properties.feature_type ?? '' }] : [];
+    });
   },
 
   async reverseGeocode(location: Coordinates, signal?: AbortSignal) {

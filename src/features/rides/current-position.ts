@@ -63,32 +63,64 @@ const clean = (value?: string | null) => value?.replace(PLUS_CODE, '').replace(/
 
 /** Turns the phone's own geocoder answer into a pickup name and address. */
 export function describeDeviceAddress(address?: Location.LocationGeocodedAddress | null) {
-  if (!address) return { label: 'Current location', address: 'Current location' };
+  if (!address) return { label: 'Current location', address: 'Current location', precise: false };
   const street = clean(address.street);
   const name = clean(address.name);
   const number = clean(address.streetNumber) ?? (name && BARE_NUMBER.test(name) ? name : undefined);
-  const place = name && !BARE_NUMBER.test(name) && name !== street ? name : undefined;
+  const areas = [address.district, address.city, address.subregion, address.region].map(clean);
+  // A name that is just the area or town (no address found) is not a precise place.
+  const place = name && !BARE_NUMBER.test(name) && name !== street && !areas.includes(name) ? name : undefined;
   const road = street ? [number && !street.startsWith(number) ? number : undefined, street].filter(Boolean).join(' ') : undefined;
-  const area = [address.district, address.city, address.subregion, address.region].map(clean).find(Boolean);
+  const area = areas.find(Boolean);
   const main = place || road || area || 'Current location';
   const label = area && area !== main && !main.includes(area) ? `${main}, ${area}` : main;
   const formatted = clean(address.formattedAddress)?.replace(/,\s*Nigeria$/i, '');
   const parts = [main, road !== main ? road : undefined, clean(address.district), clean(address.city), clean(address.region)]
     .filter((value, index, values): value is string => Boolean(value) && values.indexOf(value) === index);
-  return { label, address: formatted || parts.join(', ') || label };
+  return { label, address: formatted || parts.join(', ') || label, precise: Boolean(place || road) };
 }
 
-/** The customer's position with a readable name, for "use my current location". */
+function metresBetween(a: Coordinates, b: Coordinates) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.latitude - a.latitude) * rad) / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2;
+  return 6_371_000 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+const AREA_TYPES = ['neighborhood', 'locality', 'place', 'district'];
+
+/**
+ * The customer's position with a readable name, for "use my current location".
+ *
+ * Asks the phone's own geocoder (Google's map data on Android, usually the most accurate in Nigeria) and
+ * Mapbox at the same time, and never names the pickup after a road that is not actually where the
+ * customer is: Mapbox's "nearest street" can be a highway a kilometre away when local streets are unnamed.
+ */
 export async function locateCurrentPlace(): Promise<CurrentPlace> {
   const coordinates = await currentCoordinates();
-  try {
-    const place = await locationsApi.reverseGeocode(coordinates);
-    return { label: place.title, address: place.address, placeId: place.placeId, ...coordinates };
-  } catch {
-    // Mapbox unreachable or no match: ask the phone instead, and keep the position even if that fails too.
-    const [address] = await Location.reverseGeocodeAsync(coordinates).catch(() => []);
-    return { ...describeDeviceAddress(address), ...coordinates };
+  const [device, mapbox] = await Promise.all([
+    withTimeout(Location.reverseGeocodeAsync(coordinates), 8_000).then((found) => found?.[0] ?? null).catch(() => null),
+    withTimeout(locationsApi.reversePlaces(coordinates), 8_000).then((found) => found ?? []).catch(() => []),
+  ]);
+
+  const fromDevice = device ? describeDeviceAddress(device) : null;
+  // 1. The phone named the street or the place itself.
+  if (fromDevice?.precise) return { label: fromDevice.label, address: fromDevice.address, ...coordinates };
+
+  // 2. A Mapbox address or street that is really close by.
+  const near = (limit: number) => (place: (typeof mapbox)[number]) => metresBetween(coordinates, place.coordinates) <= limit;
+  const close = mapbox.find((place) => place.type === 'address' && near(120)(place))
+    ?? mapbox.find((place) => place.type === 'street' && near(250)(place));
+  if (close) return { label: close.title, address: close.address, placeId: close.placeId, ...coordinates };
+
+  // 3. Otherwise the neighbourhood or town.
+  if (fromDevice && fromDevice.label !== 'Current location') return { label: fromDevice.label, address: fromDevice.address, ...coordinates };
+  const area = mapbox.find((place) => AREA_TYPES.includes(place.type));
+  if (area) {
+    const label = area.subtitle ? `${area.title}, ${area.subtitle.split(',')[0]}` : area.title;
+    return { label, address: area.address, placeId: area.placeId, ...coordinates };
   }
+  return { label: 'Current location', address: 'Current location', ...coordinates };
 }
 
 export function currentLocationMessage(error: unknown) {

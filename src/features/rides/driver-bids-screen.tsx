@@ -24,7 +24,9 @@ export function DriverBidsScreen() {
   const setSelectedDriver = useRideStore((state) => state.setSelectedDriver);
   const setAgreedFare = useRideStore((state) => state.setAgreedFare);
   const setRideBookingId = useRideStore((state) => state.setRideBookingId);
+  const setRideRequestId = useRideStore((state) => state.setRideRequestId);
   const [busyDriverId, setBusyDriverId] = useState('');
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
 
   // Bids keep arriving while this screen is open, so keep polling the open request.
@@ -37,6 +39,27 @@ export function DriverBidsScreen() {
   const request = requests?.find((item) => item._id === rideRequestId);
   const bids = [...(request?.driverOffers ?? [])].sort((a, b) => a.fare - b.fare);
   const closed = !isLoading && requests !== undefined && !request;
+
+  const waiting = Boolean(request) && bids.length === 0;
+
+  function searchAgain() {
+    // A closed request can't take bids: start a fresh one from the search screen.
+    setRideRequestId('');
+    router.replace('/finding-drivers');
+  }
+
+  async function cancelRequest() {
+    if (cancelling) return;
+    setCancelling(true); setError('');
+    try {
+      await ridesApi.cancel(rideRequestId);
+      setRideRequestId('');
+      router.replace('/');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not cancel this request.');
+      setCancelling(false);
+    }
+  }
 
   function counterBid(bid: DriverOffer) {
     setSelectedDriver(driverFromOffer(bid));
@@ -72,11 +95,28 @@ export function DriverBidsScreen() {
           <Text style={styles.heading}>{bids.length} {bids.length === 1 ? 'driver' : 'drivers'} bid</Text>
         </View>
         <Text style={styles.subtitle}>
-          {closed ? 'This request has closed. Search again to get new bids.' : 'Accept a price or send your own'}
+          {closed ? 'This request has closed. Search again to get new bids.'
+            : waiting ? 'No bids yet. Nearby drivers can still send you a price.'
+              : 'Accept a price or send your own'}
         </Text>
+        {request ? (
+          <View style={styles.tripRow}>
+            <Icon source="map-marker-radius-outline" size={18} color={tc.fg.neutral[600]} />
+            <Text numberOfLines={2} style={styles.tripText}>
+              {[request.fromAddress, request.toAddress].filter(Boolean).join('  →  ')}
+              {request.offeredPrice ? `  ·  your price ₦${Number(request.offeredPrice).toLocaleString('en-NG')}` : ''}
+            </Text>
+          </View>
+        ) : null}
+        {waiting ? (
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/finding-drivers')}
+            style={({ pressed }) => [styles.acceptButton, styles.searchAgain, pressed && styles.pressed]}>
+            <Text style={[styles.actionText, styles.onAction]}>Keep searching</Text>
+          </Pressable>
+        ) : null}
         {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
         {closed ? (
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/finding-drivers')}
+          <Pressable accessibilityRole="button" onPress={searchAgain}
             style={({ pressed }) => [styles.acceptButton, styles.searchAgain, pressed && styles.pressed]}>
             <Text style={[styles.actionText, styles.onAction]}>Search again</Text>
           </Pressable>
@@ -109,6 +149,12 @@ export function DriverBidsScreen() {
             );
           })}
         </View>
+        {request ? (
+          <Pressable accessibilityRole="button" disabled={cancelling} onPress={() => void cancelRequest()}
+            style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
+            <Text style={styles.cancelText}>{cancelling ? 'Cancelling…' : 'Cancel request'}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -152,4 +198,11 @@ const useStyles = makeStyles((tc) => ({
   onAction: { color: tokens.color.neutral[900] },
   actionText: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
   pressed: { opacity: 0.72 },
+  tripRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, padding: 11,
+    borderRadius: tokens.radius.small, backgroundColor: tc.bg.neutral[50],
+  },
+  tripText: { flex: 1, color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  cancel: { alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 18, marginTop: 6 },
+  cancelText: { color: tc.fg.navy[700], fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 21 },
 }));
