@@ -78,11 +78,7 @@
     },
     "extra": {
       "router": {},
-      "googleMapsEnabled": false,
-      "eas": {
-        "projectId": "6e9131b4-3f67-4051-90c8-203e177db99a"
-      }
-    },
-    "owner": "viu2"
+      "googleMapsEnabled": false
+    }
   }
 }
