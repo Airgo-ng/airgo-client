@@ -4,27 +4,31 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tokens } from '@/theme/tokens';
 
-import { makeStyles } from '@/theme/use-colors';
+import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
 import { useAuthStore } from '@/store/auth-store';
+import { ProfileAvatar } from '@/features/profile/profile-avatar';
+import { useProfilePhoto } from '@/features/profile/profile-photo';
 
 /** Figma: each service's home has its own promise line under the greeting. */
 export function AppHeader({ subtitle = 'Where are you headed next?' }: { subtitle?: string }) {
   const styles = useStyles();
+  const tc = useColors();
   const insets = useSafeAreaInsets();
   // Short or narrow phones get a tighter header so more of the screen is left for content.
   const { width, height } = useWindowDimensions();
   const compact = height < 700 || width < 360;
   const user = useAuthStore((state) => state.user);
   const firstName = user?.name.trim().split(/\s+/)[0] || 'Traveller';
-  const initial = firstName.charAt(0).toUpperCase();
+  const photo = useProfilePhoto();
   return (
     <View style={[styles.header, compact && styles.headerCompact, { paddingTop: Math.max(compact ? 10 : 16, insets.top + (compact ? 4 : 0)) }]}>
       <View style={styles.inner}>
       <View style={[styles.topRow, compact && styles.topRowCompact]}>
         <Text maxFontSizeMultiplier={1.2} style={styles.logo}>Airgo.<Text style={styles.logoAccent}>ng</Text></Text>
         <View style={styles.profile}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{initial}</Text></View>
+          <ProfileAvatar name={firstName} photo={photo} size={23} background={tc.bg.neutral[0]}
+            color={tc.fg.navy[700]} />
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.profileName}>{firstName}</Text>
         </View>
       </View>

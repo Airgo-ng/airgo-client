@@ -2,6 +2,7 @@ import {
   Image,
   Pressable,
   StyleProp,
+  StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
@@ -9,7 +10,7 @@ import { Text } from "react-native-paper";
 
 import { tokens } from "@/theme/tokens";
 
-import { makeStyles } from '@/theme/use-colors';
+import { lightColors } from '@/theme/palette';
 import { fontFamily } from "@/theme/typography";
 
 export type RiderBid = {
@@ -29,7 +30,6 @@ type Props = {
 };
 
 export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
-  const styles = useStyles();
   return (
     <View style={[styles.card, style]}>
       <View style={styles.topRow}>
@@ -68,7 +68,10 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
   );
 }
 
-const useStyles = makeStyles((tc) => ({
+// The rider search screen is always light, so the card always uses the light colours. (Following the
+// phone's dark mode here made the name, price and Counter text white on a white screen.)
+const tc = lightColors;
+const styles = StyleSheet.create({
   card: {
     marginTop: 22,
     padding: 10,
@@ -126,6 +129,6 @@ const useStyles = makeStyles((tc) => ({
     fontFamily: fontFamily.medium,
     fontSize: 15,
   },
-}));
+});
 
 export default SendRiderBidCard;

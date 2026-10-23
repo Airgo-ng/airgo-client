@@ -11,6 +11,8 @@ export type AuthUser = {
   isApproved?: boolean;
   partnerType?: PartnerType;
   businessName?: string;
+  /** Profile photo URL ('' when none); undefined until loaded for sessions saved before photos. */
+  photo?: string;
 };
 
 export type LoginPayload = {
@@ -74,6 +76,7 @@ export type AuthResponse = {
   isApproved?: boolean;
   partnerType?: PartnerType;
   businessName?: string;
+  profileImageUrl?: string;
 };
 
 export type ResolveBankAccountPayload = {

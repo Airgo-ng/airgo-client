@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { Screen } from "@/components/ui/screen";
@@ -8,15 +8,20 @@ import { TextField } from "@/components/ui/TextField";
 import { api, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { tokens } from "@/theme/tokens";
+import { ProfileAvatar } from "@/features/profile/profile-avatar";
+import { pickProfilePhoto, uploadProfilePhoto, useProfilePhoto } from "@/features/profile/profile-photo";
 
-import { makeStyles } from "@/theme/use-colors";
+import { makeStyles, useColors } from "@/theme/use-colors";
 
 const PHONE = /^\+?[0-9]{10,15}$/;
 
 /** The signed-in customer's name, email and phone, with name and phone editable. */
 export function PersonalInfoScreen() {
   const styles = useStyles();
+  const tc = useColors();
   const user = useAuthStore((state) => state.user);
+  const photo = useProfilePhoto();
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [saving, setSaving] = useState(false);
@@ -57,8 +62,32 @@ export function PersonalInfoScreen() {
     }
   };
 
+  const changePhoto = async () => {
+    if (uploadingPhoto) return;
+    setMessage(null);
+    try {
+      const dataUrl = await pickProfilePhoto();
+      if (!dataUrl) return;
+      setUploadingPhoto(true);
+      await uploadProfilePhoto(user.id, dataUrl);
+      setMessage({ kind: "ok", text: "Your profile photo has been updated." });
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "We could not update your photo. Try again." });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   return (
     <Screen title="Personal information" onBack={() => router.back()}>
+      <View style={styles.photoRow}>
+        <ProfileAvatar name={user.name || "A"} photo={photo} size={72} background={tc.bg.navy[50]} color={tc.fg.navy[700]} />
+        <Pressable accessibilityRole="button" disabled={uploadingPhoto} onPress={() => void changePhoto()}
+          style={({ pressed }) => [styles.photoButton, pressed && styles.pressed]}>
+          {uploadingPhoto ? <ActivityIndicator size="small" color={tc.fg.navy[700]} />
+            : <Text style={styles.photoButtonText}>{photo ? "Change photo" : "Add a photo"}</Text>}
+        </Pressable>
+      </View>
       <TextField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
       <View style={styles.group}>
         <TextField
@@ -87,6 +116,13 @@ export function PersonalInfoScreen() {
 
 const useStyles = makeStyles((tc) => ({
   readOnly: { color: tc.fg.neutral[500] },
+  photoRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  photoButton: {
+    minHeight: 40, paddingHorizontal: 16, alignItems: "center", justifyContent: "center",
+    borderRadius: tokens.radius.pill, borderWidth: 1, borderColor: tc.bg.neutral[200],
+  },
+  photoButtonText: { color: tc.fg.navy[700], fontFamily: "Inter_500Medium", fontSize: 14, lineHeight: 20 },
+  pressed: { opacity: 0.7 },
   group: { gap: tokens.spacing.xs },
   hint: { color: tc.fg.neutral[500], fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19 },
   ok: {

@@ -89,6 +89,7 @@ export const useAuthStore = create<AuthState>()(
             isApproved: response.isApproved,
             partnerType: response.partnerType,
             businessName: response.businessName,
+            photo: response.profileImageUrl,
           },
         }),
       clearSession: () => set({ token: null, user: null }),

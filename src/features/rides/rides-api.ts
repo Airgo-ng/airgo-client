@@ -1,7 +1,7 @@
 import { api } from '@/lib/api-client';
 import type { Booking } from '@/features/stays/stays-api';
 import type { RideDriver, RideLocation } from '@/store/ride-store';
-import { mediaUrl } from '@/lib/media-url';
+import { faceUrl } from '@/lib/media-url';
 
 /**
  * Customer side of the backend ride-hailing flow (modules/client/routes/rideRequest.js):
@@ -72,7 +72,7 @@ export function driverFromOffer(offer: DriverOffer): RideDriver {
   const { car, plate } = splitVehicle(offer.vehicleDetails);
   return {
     id: offer.driverId, name: offer.driverName || 'Driver', rating: '', car, arrival: '',
-    price: offer.fare, phone: offer.driverPhone, plate, photo: mediaUrl(offer.driverPhoto),
+    price: offer.fare, phone: offer.driverPhone, plate, photo: faceUrl(offer.driverPhoto),
   };
 }
 

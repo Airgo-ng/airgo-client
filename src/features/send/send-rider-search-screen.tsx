@@ -13,12 +13,12 @@ import { fontFamily } from '@/theme/typography';
 import { sendApi, type DriverOffer } from './api';
 import { SendOfferScreen } from './send-offer-screen';
 import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
-import { mediaUrl } from '@/lib/media-url';
+import { faceUrl } from '@/lib/media-url';
 
 type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
 function toBid(offer: DriverOffer): RiderBid {
-  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: mediaUrl(offer.driverPhoto) };
+  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: faceUrl(offer.driverPhoto) };
 }
 
 export function SendRiderSearchScreen() {
@@ -140,7 +140,7 @@ export function SendRiderSearchScreen() {
       {selectedBid ? (
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
-            <View style={styles.headingRow}><Text style={styles.title}>Send your price</Text><Pressable onPress={() => setSelectedBid(undefined)}><Icon source="close" size={26} /></Pressable></View>
+            <View style={styles.headingRow}><Text style={styles.title}>Send your price</Text><Pressable onPress={() => setSelectedBid(undefined)}><Icon source="close" size={26} color={tokens.color.neutral[900]} /></Pressable></View>
             <Text style={styles.center}>{selectedBid.name} asked for ₦{selectedBid.fare.toLocaleString('en-NG')}</Text>
             <View style={styles.stepper}>
               <Pressable onPress={() => setOffer((value) => Math.max(500, value - 50))} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center', color: tokens.color.neutral[600], fontFamily: fontFamily.regular, fontSize: 16 },
   stepper: { height: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderRadius: 16, backgroundColor: tokens.color.neutral[50] },
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.color.neutral[200] },
-  stepText: { fontSize: 28 },
+  stepText: { color: tokens.color.neutral[900], fontSize: 28 },
   offer: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 30 },
   primary: { minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, borderRadius: 14, backgroundColor: tokens.color.amber[400] },
   primaryText: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 16 },

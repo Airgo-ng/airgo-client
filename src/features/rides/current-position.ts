@@ -8,9 +8,16 @@ export type CurrentPlace = Coordinates & { label: string; address: string; place
 /** Something the customer can act on, shown under the pickup field. */
 export class CurrentLocationError extends Error {}
 
-const FIX_TIMEOUT_MS = 15_000;
-// A last-known position this recent is as good as a new fix for a pickup point.
+// A last-known position this recent is as good as a new fix for a pickup point (if it was precise).
 const RECENT_FIX_MS = 2 * 60_000;
+// Within this many metres the pickup is where the customer is standing (GPS outdoors is 5–20 m).
+const PRECISE_M = 60;
+// A fix less precise than this (approximate location, or a cell-tower guess) would put the driver on
+// the wrong street or even in the wrong area, so the customer is asked to fix it or type the pickup.
+const TOO_ROUGH_M = 1_000;
+
+type Fix = Location.LocationObject;
+const accuracyOf = (fix: Fix) => fix.coords.accuracy ?? Number.POSITIVE_INFINITY;
 
 function withTimeout<T>(promise: Promise<T>, ms: number) {
   return new Promise<T | null>((resolve, reject) => {
@@ -23,9 +30,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number) {
 }
 
 /**
- * The phone's position. Asks for permission, asks Android to switch location on when it is off, and
- * never waits forever: some Android phones never answer a fresh-fix request indoors, so after a while
- * the last position the phone knew is used instead.
+ * The phone's position, as precisely as it can get it. Asks for permission (and, on Android, for precise
+ * location), asks Android to switch location on when it is off, uses GPS rather than a network guess,
+ * and never waits forever: some phones never answer a GPS request indoors, so after a while the best
+ * position available is used — but never one too rough to be a pickup point.
  */
 async function currentCoordinates(): Promise<Coordinates> {
   const permission = await Location.requestForegroundPermissionsAsync();
@@ -34,6 +42,7 @@ async function currentCoordinates(): Promise<Coordinates> {
       ? 'Allow location access to use your current position as the pickup.'
       : 'Location access is off for Airgo. Turn it on in your phone settings to use your current position.');
   }
+  const approximateOnly = permission.android?.accuracy === 'coarse';
 
   if (!(await Location.hasServicesEnabledAsync().catch(() => true))) {
     if (Platform.OS === 'android') await Location.enableNetworkProviderAsync().catch(() => undefined);
@@ -42,14 +51,29 @@ async function currentCoordinates(): Promise<Coordinates> {
     }
   }
 
-  const recent = await Location.getLastKnownPositionAsync({ maxAge: RECENT_FIX_MS }).catch(() => null);
-  const fresh = await withTimeout(
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-    recent ? 6_000 : FIX_TIMEOUT_MS,
+  const known = await Location.getLastKnownPositionAsync({ maxAge: RECENT_FIX_MS }).catch(() => null);
+  const recent = known && accuracyOf(known) <= PRECISE_M ? known : null;
+  // GPS first. With a precise recent fix there is no need to wait long for a new one.
+  const gps = await withTimeout(
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+    recent ? 5_000 : 12_000,
   ).catch(() => null);
-  const position = fresh ?? recent ?? await Location.getLastKnownPositionAsync().catch(() => null);
+  // No GPS answer (often indoors): Wi-Fi and network positioning, which is still usually close.
+  const network = gps || recent ? null : await withTimeout(
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    6_000,
+  ).catch(() => null);
+  const candidates = [gps, recent, network, known].filter((fix): fix is Fix => Boolean(fix));
+  const position = candidates.sort((a, b) => accuracyOf(a) - accuracyOf(b))[0]
+    ?? await Location.getLastKnownPositionAsync().catch(() => null);
   if (!position) {
     throw new CurrentLocationError('We could not find your location. Move closer to a window or outdoors and try again.');
+  }
+  if (accuracyOf(position) > TOO_ROUGH_M && Number.isFinite(accuracyOf(position))) {
+    const km = Math.max(1, Math.round(accuracyOf(position) / 1000));
+    throw new CurrentLocationError(approximateOnly
+      ? 'Airgo only has your approximate location. Turn on “Use precise location” for Airgo in your phone settings, or type your pickup.'
+      : `We could only find your location roughly (within about ${km} km). Move closer to a window or outdoors and try again, or type your pickup.`);
   }
   return { latitude: position.coords.latitude, longitude: position.coords.longitude };
 }

@@ -122,7 +122,7 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       <Text style={styles.body}>{body}</Text>
       <View style={styles.summary}>
         <Text style={styles.summaryText}>{from}</Text>
-        <Icon source="arrow-down" size={18} />
+        <Icon source="arrow-down" size={18} color={tokens.color.neutral[600]} />
         <Text style={styles.summaryText}>{to}</Text>
         <Text style={styles.fare}>{money(fare)}</Text>
       </View>
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   dangerText: { color: tokens.color.danger },
   stepper: { alignSelf: 'stretch', height: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderRadius: 16, backgroundColor: '#fff' },
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.color.neutral[200] },
-  stepText: { fontSize: 26 },
+  stepText: { color: tokens.color.neutral[900], fontSize: 26 },
   offer: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 26 },
   error: { color: tokens.color.danger, fontFamily: fontFamily.regular, textAlign: 'center' },
   cancel: { padding: 10 },

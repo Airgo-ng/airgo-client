@@ -7,6 +7,8 @@ import { Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomNavigation } from '@/features/home/components/bottom-navigation';
+import { ProfileAvatar } from '@/features/profile/profile-avatar';
+import { useProfilePhoto } from '@/features/profile/profile-photo';
 import { staysApi } from '@/features/stays/stays-api';
 import { useAuthStore } from '@/store/auth-store';
 import { useBookingStore } from '@/store/booking-store';
@@ -39,6 +41,7 @@ export function AccountScreen() {
   const name = authUser?.name || booking?.clientName || storedName || 'Airgo traveller';
   const phone = formatPhone(authUser?.phone || booking?.clientPhone || storedPhone || '');
   const settings = () => router.push('/settings');
+  const photo = useProfilePhoto();
 
   const sections: { title: string; rows: AccountRow[] }[] = [
     { title: 'Payments and escrow', rows: [
@@ -71,7 +74,14 @@ export function AccountScreen() {
         <View style={styles.profileHeader}>
           <Text maxFontSizeMultiplier={1.3} style={styles.title}>Account</Text>
           <View style={styles.profileRow}>
-            <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Change profile photo"
+              onPress={() => router.push('/personal-info')} disabled={!authUser}>
+              <ProfileAvatar name={name} photo={photo} size={52} background={tc.bg.navy[50]}
+                color={tc.fg.navy[700]} />
+              {authUser ? (
+                <View style={styles.avatarBadge}><Icon source="camera" size={12} color={tc.fg.neutral[0]} /></View>
+              ) : null}
+            </Pressable>
             <View style={styles.profileCopy}>
               <Text numberOfLines={1} style={styles.name}>{name}</Text>
               <Text numberOfLines={1} style={styles.phone}>{phone || authUser?.email}</Text>
@@ -137,6 +147,10 @@ const useStyles = makeStyles((tc) => ({
   avatar: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26,
     backgroundColor: tc.bg.navy[50] },
   avatarText: { color: tc.fg.navy[700], fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 28 },
+  avatarBadge: {
+    position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 11, borderWidth: 2, borderColor: tc.bg.neutral[0], backgroundColor: tc.bg.navy[700],
+  },
   profileCopy: { flex: 1, gap: 2 },
   name: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
   phone: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },

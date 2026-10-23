@@ -27,6 +27,12 @@ export function RideHomeScreen() {
   const { height: screenHeight } = useWindowDimensions();
 
   function continueRide() {
+    // Without a real pickup point drivers cannot find the customer (and the map would guess), so ask
+    // for the pickup first.
+    if (!pickupLocation) {
+      router.push('/ride-destination-search?field=pickup');
+      return;
+    }
     router.push(dropoff ? '/choose-car' : '/ride-destination-search');
   }
 
@@ -49,8 +55,8 @@ export function RideHomeScreen() {
               onPress={() => router.push('/ride-destination-search?field=pickup')}
               style={({ pressed }) => pressed && styles.pressed}>
               <Text style={styles.label}>PICKUP · TAP TO CHANGE</Text>
-              <Text numberOfLines={1} style={[styles.value, !pickup && styles.placeholder]}>
-                {currentLocation.locating ? 'Getting your current location…' : pickup || 'Set pickup location'}
+              <Text numberOfLines={1} style={[styles.value, !pickupLocation && styles.placeholder]}>
+                {currentLocation.locating ? 'Getting your current location…' : (pickupLocation && pickup) || 'Set pickup location'}
               </Text>
             </Pressable>
             <View style={styles.divider} />

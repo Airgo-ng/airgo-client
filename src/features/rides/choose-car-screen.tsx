@@ -23,6 +23,7 @@ export function ChooseCarScreen() {
   const insets = useSafeAreaInsets();
   const pickup = useRideStore((state) => state.pickup);
   const dropoff = useRideStore((state) => state.dropoff);
+  const pickupLocation = useRideStore((state) => state.pickupLocation);
   const rideType = useRideStore((state) => state.rideType);
   const paymentMethod = useRideStore((state) => state.paymentMethod);
   const setRideType = useRideStore((state) => state.setRideType);
@@ -81,6 +82,11 @@ export function ChooseCarScreen() {
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(11, insets.bottom + 8) }]}>
         <RidePrimaryButton label="Find drivers" onPress={() => {
+          // Drivers need a real pickup point: without one, ask for it first (it comes back here).
+          if (!pickupLocation) {
+            router.push('/ride-destination-search?field=pickup');
+            return;
+          }
           // Start a fresh request each time the customer asks for drivers.
           useRideStore.getState().resetTrip();
           router.push(dropoff ? '/finding-drivers' : '/ride-destination-search');
