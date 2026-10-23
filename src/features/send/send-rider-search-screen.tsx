@@ -14,12 +14,19 @@ import { sendApi, type DriverOffer } from './api';
 import { SendOfferScreen } from './send-offer-screen';
 import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
 import { faceUrl } from '@/lib/media-url';
-import { ratingLabel } from '@/features/rides/rides-api';
+import { ratingLabel, splitVehicle } from '@/features/rides/rides-api';
+
+/** "Bajaj Boxer · Red · KDA 123 AB" from the bid's "Bajaj Boxer · Red (KDA 123 AB)". */
+const vehicleLine = (details?: string) => {
+  if (!details) return '';
+  const { car, plate } = splitVehicle(details);
+  return [car, plate].filter(Boolean).join(' · ');
+};
 
 type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
 function toBid(offer: DriverOffer): RiderBid {
-  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: faceUrl(offer.driverPhoto), rating: ratingLabel(offer) };
+  return { id: offer.driverId, name: offer.driverName, car: vehicleLine(offer.vehicleDetails) || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: faceUrl(offer.driverPhoto), rating: ratingLabel(offer) };
 }
 
 export function SendRiderSearchScreen() {

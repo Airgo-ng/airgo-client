@@ -9,7 +9,7 @@ import { startCall, useIncomingCallWatcher } from '@/features/calls/calls-api';
 import { formatCountdown, replyDeadline, useSecondsLeft } from '@/lib/use-countdown';
 import { api } from '@/lib/api-client';
 import { TripRating } from '@/features/rides/components/trip-rating';
-import { bookingFare, ridesApi, type RideBooking } from '@/features/rides/rides-api';
+import { bookingFare, ridesApi, splitVehicle, type RideBooking } from '@/features/rides/rides-api';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
@@ -81,6 +81,9 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
   const from = pickup || routeFrom || 'Pickup';
   const to = dropoff || routeTo || 'Drop-off';
   const step = delivered ? 3 : inTransit ? 2 : 1;
+  // The rider's bike (colour and plate) so the customer can check it is the right rider.
+  const bike = splitVehicle(booking.vehicleNumber);
+  const bikeLine = bike.plate ? [bike.car, bike.plate].filter(Boolean).join(' · ') : '';
 
   let icon = 'clock-outline';
   let title = `Waiting for ${rider}`;
@@ -121,6 +124,7 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
+      {confirmed && !delivered && bikeLine ? <Text style={styles.vehicle}>Look for: {bikeLine}</Text> : null}
       <View style={styles.summary}>
         <Text style={styles.summaryText}>{from}</Text>
         <Icon source="arrow-down" size={18} color={tokens.color.neutral[600]} />
@@ -225,6 +229,7 @@ const styles = StyleSheet.create({
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.color.neutral[200] },
   stepText: { color: tokens.color.neutral[900], fontSize: 26 },
   rating: { backgroundColor: '#fff' },
+  vehicle: { color: tokens.color.neutral[900], fontFamily: fontFamily.medium, fontSize: 15, textAlign: 'center' },
   offer: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 26 },
   error: { color: tokens.color.danger, fontFamily: fontFamily.regular, textAlign: 'center' },
   cancel: { padding: 10 },

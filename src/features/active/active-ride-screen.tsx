@@ -7,7 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { activeTripApi, type ActiveTrip } from '@/features/active/active-trip-api';
 import { openCarHire } from '@/features/car-hire/resume';
-import { bookingFare, driverFromOffer } from '@/features/rides/rides-api';
+import { bookingFare, driverFromOffer, splitVehicle } from '@/features/rides/rides-api';
+
+/** Car and plate from the booking's "Toyota Corolla · Silver (ABC 123 DE)". */
+const vehicleOf = (details?: string) => {
+  if (!details) return { car: '' };
+  const { car, plate } = splitVehicle(details);
+  return plate ? { car, plate } : { car: '' };
+};
 import { useDeliveryStore } from '@/store/delivery-store';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
@@ -69,7 +76,7 @@ function resumeTrip({ request, booking }: ActiveTrip): Href | null {
     const offer = request?.driverOffers?.find((item) => item.driverId === booking.driverId);
     ride.setSelectedDriver(offer ? driverFromOffer(offer)
       : ride.selectedDriver.id === booking.driverId ? { ...ride.selectedDriver, name: booking.driverName || ride.selectedDriver.name }
-        : { id: booking.driverId || '', name: booking.driverName || 'Your driver', rating: '', car: '', arrival: '', price: bookingFare(booking), plate: booking.vehicleNumber || undefined });
+        : { id: booking.driverId || '', name: booking.driverName || 'Your driver', rating: '', arrival: '', price: bookingFare(booking), ...vehicleOf(booking.vehicleNumber) });
     const fare = bookingFare(booking);
     if (fare) ride.setOffer(fare);
     if (booking.offerStatus === 'Pending Partner') return '/waiting-driver';
