@@ -15,11 +15,22 @@ export type DriverOffer = {
   driverName: string;
   driverPhone?: string;
   driverPhoto?: string;
+  /** The driver's average stars when they bid (null until someone rates them). */
+  driverRating?: number | null;
+  driverRatingCount?: number;
   fare: number;
   vehicleDetails?: string;
   vehicleImage?: string;
   vehicleType?: string;
 };
+
+/** "4.8 (12)" for a rated driver, "New" for one nobody has rated yet, "" for older bids without the data. */
+export function ratingLabel(offer: Pick<DriverOffer, 'driverRating' | 'driverRatingCount'>) {
+  if (offer.driverRatingCount === undefined) return '';
+  return offer.driverRatingCount > 0 && offer.driverRating != null
+    ? `${offer.driverRating.toFixed(1)} (${offer.driverRatingCount})`
+    : 'New';
+}
 
 export type RideRequest = {
   _id: string;
@@ -71,7 +82,7 @@ export function splitVehicle(details = '') {
 export function driverFromOffer(offer: DriverOffer): RideDriver {
   const { car, plate } = splitVehicle(offer.vehicleDetails);
   return {
-    id: offer.driverId, name: offer.driverName || 'Driver', rating: '', car, arrival: '',
+    id: offer.driverId, name: offer.driverName || 'Driver', rating: ratingLabel(offer), car, arrival: '',
     price: offer.fare, phone: offer.driverPhone, plate, photo: faceUrl(offer.driverPhoto),
   };
 }
@@ -106,4 +117,10 @@ export const ridesApi = {
     api.put<{ booking: RideBooking }>(`bookings/${bookingId}`, { offerStatus: accept ? 'Accepted' : 'Rejected' }),
   startTrip: (bookingId: string) => api.put<{ booking: RideBooking }>(`bookings/${bookingId}/start-trip`, {}),
   endTrip: (bookingId: string) => api.put<{ booking: RideBooking }>(`bookings/${bookingId}/end-trip`, {}),
+  /** Rate the driver (1–5 stars) once the trip has ended; rating again replaces the earlier stars. */
+  rate: (bookingId: string, score: number) =>
+    api.post<{ summary: { average: number; count: number } }>(`bookings/${encodeURIComponent(bookingId)}/ratings`, { score }),
+  /** The stars the customer already gave on this trip, if any. */
+  myRating: (bookingId: string) =>
+    api.get<{ rating: { score: number } | null }>(`bookings/${encodeURIComponent(bookingId)}/ratings/mine`),
 };

@@ -14,11 +14,12 @@ import { sendApi, type DriverOffer } from './api';
 import { SendOfferScreen } from './send-offer-screen';
 import { SendRiderBidCard, type RiderBid } from './send-rider-bid-card';
 import { faceUrl } from '@/lib/media-url';
+import { ratingLabel } from '@/features/rides/rides-api';
 
 type Result = { mode: 'accepted' | 'countered'; driver: RiderBid; fare: number };
 
 function toBid(offer: DriverOffer): RiderBid {
-  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: faceUrl(offer.driverPhoto) };
+  return { id: offer.driverId, name: offer.driverName, car: offer.vehicleDetails || 'Verified rider', fare: offer.fare, phone: offer.driverPhone, photo: faceUrl(offer.driverPhoto), rating: ratingLabel(offer) };
 }
 
 export function SendRiderSearchScreen() {

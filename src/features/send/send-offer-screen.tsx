@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { startCall, useIncomingCallWatcher } from '@/features/calls/calls-api';
 import { formatCountdown, replyDeadline, useSecondsLeft } from '@/lib/use-countdown';
 import { api } from '@/lib/api-client';
+import { TripRating } from '@/features/rides/components/trip-rating';
 import { bookingFare, ridesApi, type RideBooking } from '@/features/rides/rides-api';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
@@ -171,7 +172,11 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
       ) : null}
 
       {delivered ? (
-        <Pressable onPress={onFinished} style={styles.primaryWide}><Text style={styles.primaryText}>Done</Text></Pressable>
+        <>
+          <TripRating light bookingId={bookingId} name={rider.split(' ')[0] || rider}
+            question={`How was your delivery with ${rider.split(' ')[0] || rider}?`} style={styles.rating} />
+          <Pressable onPress={onFinished} style={styles.primaryWide}><Text style={styles.primaryText}>Done</Text></Pressable>
+        </>
       ) : null}
 
       {confirmed && !delivered ? (
@@ -219,6 +224,7 @@ const styles = StyleSheet.create({
   stepper: { alignSelf: 'stretch', height: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderRadius: 16, backgroundColor: '#fff' },
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.color.neutral[200] },
   stepText: { color: tokens.color.neutral[900], fontSize: 26 },
+  rating: { backgroundColor: '#fff' },
   offer: { color: tokens.color.neutral[900], fontFamily: fontFamily.bold, fontSize: 26 },
   error: { color: tokens.color.danger, fontFamily: fontFamily.regular, textAlign: 'center' },
   cancel: { padding: 10 },

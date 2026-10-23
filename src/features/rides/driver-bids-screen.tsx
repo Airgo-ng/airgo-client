@@ -130,7 +130,7 @@ export function DriverBidsScreen() {
                 <View style={styles.bidTop}>
                   {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
                   <View style={styles.driverCopy}>
-                    <Text style={styles.driverName}>{driver.name}</Text>
+                    <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
                     <Text style={styles.driverMeta}>{[driver.car, driver.plate].filter(Boolean).join(' · ')}</Text>
                   </View>
                   <Text style={styles.price}>₦{bid.fare.toLocaleString('en-NG')}</Text>

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RidePrimaryButton } from '@/features/rides/components/ride-primary-button';
+import { TripRating } from '@/features/rides/components/trip-rating';
 import { bookingFare, ridesApi } from '@/features/rides/rides-api';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
@@ -21,8 +22,6 @@ export function RideCompleteScreen() {
   const insets = useSafeAreaInsets();
   const driver = useRideStore((state) => state.selectedDriver);
   const storedFare = useRideStore((state) => state.agreedFare);
-  const rating = useRideStore((state) => state.rating);
-  const setRating = useRideStore((state) => state.setRating);
   const rideBookingId = useRideStore((state) => state.rideBookingId);
   const driverFirstName = driver.name.split(' ')[0] || 'your driver';
 
@@ -59,18 +58,7 @@ export function RideCompleteScreen() {
             </View>
           </View>
         </View>
-        <View style={styles.ratingCard}>
-          <Text style={styles.ratingQuestion}>How was your trip with {driverFirstName}?</Text>
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Pressable key={star} accessibilityRole="button" accessibilityLabel={`${star} stars`}
-                onPress={() => setRating(star)} hitSlop={5}>
-                <Icon source={star <= rating ? 'star' : 'star-outline'} size={28}
-                  color={star <= rating ? tc.fg.amber[400] : tc.fg.neutral[200]} />
-              </Pressable>
-            ))}
-          </View>
-        </View>
+        <TripRating bookingId={rideBookingId || undefined} name={driverFirstName} style={styles.rating} />
       </View>
       <View style={[styles.footer, { paddingBottom: Math.max(11, insets.bottom + 8) }]}>
         <RidePrimaryButton label="Done" onPress={done} />
@@ -97,9 +85,7 @@ const useStyles = makeStyles((tc) => ({
   settleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4, padding: 12, borderRadius: tokens.radius.small, backgroundColor: tc.bg.neutral[50] },
   settleTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 20 },
   settleCopy: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
-  ratingCard: { width: '100%', minHeight: 106, alignItems: 'center', justifyContent: 'center', gap: 13, marginTop: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
-  ratingQuestion: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  stars: { flexDirection: 'row', gap: 11 },
+  rating: { marginTop: 12 },
   fareCard: { width: '100%', minHeight: 68, justifyContent: 'center', gap: 8, marginTop: 12, paddingHorizontal: 12, borderRadius: tokens.radius.medium, backgroundColor: tc.bg.neutral[0] },
   fareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fareLabel: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },

@@ -20,6 +20,8 @@ export type RiderBid = {
   fare: number;
   phone?: string;
   photo?: string;
+  /** "4.8 (12)", "New", or empty when unknown. */
+  rating?: string;
 };
 
 type Props = {
@@ -43,6 +45,7 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
         <View style={styles.info}>
           <Text style={styles.name}>
             {bid.name}
+            {bid.rating ? <Text style={styles.star}>{`  ★ ${bid.rating}`}</Text> : null}
           </Text>
           <Text style={styles.muted}>{bid.car}</Text>
         </View>

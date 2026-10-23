@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { activeTripApi, type ActiveTrip } from '@/features/active/active-trip-api';
 import { openCarHire } from '@/features/car-hire/resume';
-import { bookingFare } from '@/features/rides/rides-api';
+import { bookingFare, driverFromOffer } from '@/features/rides/rides-api';
 import { useDeliveryStore } from '@/store/delivery-store';
 import { useRideStore } from '@/store/ride-store';
 import { tokens } from '@/theme/tokens';
@@ -65,7 +65,11 @@ function resumeTrip({ request, booking }: ActiveTrip): Href | null {
     const ride = useRideStore.getState();
     ride.setRideRequestId(booking.rideRequestId || '');
     ride.setRideBookingId(booking._id);
-    ride.setSelectedDriver({ ...ride.selectedDriver, id: booking.driverId || '', name: booking.driverName || 'Your driver' });
+    // The driver from their bid (photo, rating, car). Without it, never keep another trip's driver details.
+    const offer = request?.driverOffers?.find((item) => item.driverId === booking.driverId);
+    ride.setSelectedDriver(offer ? driverFromOffer(offer)
+      : ride.selectedDriver.id === booking.driverId ? { ...ride.selectedDriver, name: booking.driverName || ride.selectedDriver.name }
+        : { id: booking.driverId || '', name: booking.driverName || 'Your driver', rating: '', car: '', arrival: '', price: bookingFare(booking), plate: booking.vehicleNumber || undefined });
     const fare = bookingFare(booking);
     if (fare) ride.setOffer(fare);
     if (booking.offerStatus === 'Pending Partner') return '/waiting-driver';

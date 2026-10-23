@@ -7,6 +7,8 @@ export type DriverOffer = {
   driverName: string;
   driverPhone?: string;
   driverPhoto?: string;
+  driverRating?: number | null;
+  driverRatingCount?: number;
   fare: number;
   vehicleDetails?: string;
   createdAt?: string;
