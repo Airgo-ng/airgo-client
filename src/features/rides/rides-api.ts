@@ -120,6 +120,9 @@ export const ridesApi = {
   /** Rate the driver (1–5 stars) once the trip has ended; rating again replaces the earlier stars. */
   rate: (bookingId: string, score: number) =>
     api.post<{ summary: { average: number; count: number } }>(`bookings/${encodeURIComponent(bookingId)}/ratings`, { score }),
+  /** The link (airgo.ng/t/…) the customer sends to people they trust so they can follow the trip live. */
+  shareLink: (bookingId: string) =>
+    api.post<{ token: string; url: string }>('shared-trips', { bookingId }),
   /** The stars the customer already gave on this trip, if any. */
   myRating: (bookingId: string) =>
     api.get<{ rating: { score: number } | null }>(`bookings/${encodeURIComponent(bookingId)}/ratings/mine`),

@@ -78,7 +78,11 @@
     },
     "extra": {
       "router": {},
-      "googleMapsEnabled": false
-    }
+      "googleMapsEnabled": false,
+      "eas": {
+        "projectId": "29e28a6c-2bf2-4ac5-ab2a-a2c2beea2e0f"
+      }
+    },
+    "owner": "vicupbro1"
   }
 }

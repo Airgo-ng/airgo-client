@@ -1,5 +1,5 @@
 import { Redirect } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -11,6 +11,7 @@ import {
 
 import { useServiceStore } from "@/store/service-store";
 import { useAuthStore } from "@/store/auth-store";
+import { usePreferencesStore } from "@/store/preferences-store";
 import { HomeScreen } from "@/features/home/home-screen";
 import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
@@ -34,6 +35,18 @@ export default function Index() {
   const token = useAuthStore((state) => state.token);
   const activeService = useServiceStore((state) => state.activeService);
   const opacity = useRef(new Animated.Value(1)).current;
+  // The welcome slides show once, before the first sign-in (preferences are read from the phone first).
+  const seenWelcome = usePreferencesStore((state) => state.seenWelcome);
+  const setSeenWelcome = usePreferencesStore((state) => state.setSeenWelcome);
+  const [preferencesReady, setPreferencesReady] = useState(() => usePreferencesStore.persist.hasHydrated());
+  useEffect(() => {
+    if (usePreferencesStore.persist.hasHydrated()) setPreferencesReady(true);
+    return usePreferencesStore.persist.onFinishHydration(() => setPreferencesReady(true));
+  }, []);
+  // People already signed in when this update arrives never need the welcome slides.
+  useEffect(() => {
+    if (preferencesReady && token && !seenWelcome) setSeenWelcome(true);
+  }, [preferencesReady, seenWelcome, setSeenWelcome, token]);
 
   useEffect(() => {
     LayoutAnimation.configureNext({
@@ -58,7 +71,7 @@ export default function Index() {
     }).start();
   }, [activeService, opacity]);
 
-  if (!hasHydrated) {
+  if (!hasHydrated || !preferencesReady) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={tc.fg.navy[700]} />
@@ -67,7 +80,7 @@ export default function Index() {
   }
 
   if (!token) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href={seenWelcome ? "/(auth)/login" : "/(auth)/welcome"} />;
   }
 
   return (
