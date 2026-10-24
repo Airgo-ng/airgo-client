@@ -108,6 +108,21 @@ async function parseResponse(response: Response): Promise<unknown> {
   }
 }
 
+/**
+ * A plain-text error from the server is shown as it is. A web page (for example the server's
+ * "Cannot POST …" page when a feature isn't live yet) is never shown to people.
+ */
+function readableText(payload: string, status: number) {
+  const text = payload.trim();
+  if (!text) return '';
+  if (/^<|<html|<!doctype/i.test(text) || text.length > 300) {
+    if (status === 404) return "This isn't available yet. Please try again later.";
+    if (status >= 500) return 'Airgo is having a problem right now. Please try again shortly.';
+    return '';
+  }
+  return text;
+}
+
 function getErrorDetails(status: number, payload: unknown) {
   if (payload && typeof payload === 'object') {
     const errorPayload = payload as ApiErrorPayload;
@@ -118,8 +133,9 @@ function getErrorDetails(status: number, payload: unknown) {
     }
   }
 
-  if (typeof payload === 'string' && payload.trim()) {
-    return { message: payload };
+  if (typeof payload === 'string') {
+    const message = readableText(payload, status);
+    if (message) return { message };
   }
 
   return { message: `Request failed with status ${status}.` };
