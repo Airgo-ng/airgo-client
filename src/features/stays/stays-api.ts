@@ -76,9 +76,10 @@ export const staysApi = {
     // could not be opened again once the app attached the customer's login to later requests,
     // which showed ₦0 on the payment screen.
     }),
-  initializePayment: (bookingId: string, method: string) =>
+  /** `callbackUrl`: where Paystack sends the customer back to when they finish paying. */
+  initializePayment: (bookingId: string, method: string, callbackUrl?: string) =>
     api.post<{ authorizationUrl: string; reference: string; amount: number }>('payments/initialize',
-      { bookingId, method }),
+      { bookingId, method, ...(callbackUrl ? { callbackUrl } : {}) }),
   paymentStatus: (reference: string) => api.get<{ status: string; bookingStatus: string }>(
     `payments/${encodeURIComponent(reference)}/status`),
   bookings: () => api.get<Booking[]>('bookings'),

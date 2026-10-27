@@ -1,9 +1,8 @@
 import { router } from "expo-router";
-import * as ExpoLinking from "expo-linking";
 import { useMutation } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
-import { Alert, Image, Linking, Pressable, ScrollView, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, AppState, Image, Linking, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,6 +12,7 @@ import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
 import { carHireApi, carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
+import { paymentReturnUrl } from "@/lib/payment-return";
 
 export default function CarHirePaymentScreen() {
   const tc = useColors();
@@ -32,7 +32,7 @@ export default function CarHirePaymentScreen() {
       const initialized = await carHireApi.initializePayment(
         booking._id,
         paymentMethod === "bank" ? "Bank transfer" : "Debit or credit card",
-        ExpoLinking.createURL("/car-hire-payment"),
+        paymentReturnUrl("car-hire-payment"),
       );
       setReference(initialized.reference);
       await Linking.openURL(initialized.authorizationUrl);
@@ -50,6 +50,22 @@ export default function CarHirePaymentScreen() {
     },
     onError: (error) => Alert.alert("Payment failed", error.message),
   });
+
+  // Back from Paystack (the return page reopens this screen, or the customer switches back to the app):
+  // check the payment quietly and move on as soon as it has gone through.
+  useEffect(() => {
+    if (!reference) return undefined;
+    let done = false;
+    const check = () => {
+      if (done) return;
+      void carHireApi.paymentStatus(reference).then((result) => {
+        if (!done && result.status === "success") { done = true; router.replace("/car-hire-booked"); }
+      }).catch(() => undefined);
+    };
+    check();
+    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") check(); });
+    return () => { done = true; subscription.remove(); };
+  }, [reference]);
 
   if (!booking || !car) {
     return <SafeAreaView style={styles.screen}><View style={styles.missing}><Text>No active car booking was found.</Text><Pressable onPress={() => router.replace("/")}><Text style={styles.link}>Choose a car</Text></Pressable></View></SafeAreaView>;

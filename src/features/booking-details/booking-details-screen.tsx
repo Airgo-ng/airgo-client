@@ -75,8 +75,8 @@ export function BookingDetailsScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Copy booking reference" hitSlop={10} onPress={copyReference}>
               <Icon source={copied ? 'check' : 'content-copy'} size={17} color={copied ? tc.fg.success[600] : tc.fg.neutral[600]} />
             </Pressable>} />
-          <InfoRow label="Check in" value={`${getDateLabel(checkIn)} · from 2:00 pm`} />
-          <InfoRow label="Check out" value={`${getDateLabel(checkOut)} · by 11:00 am`} />
+          <InfoRow label="Check in" value={`${getDateLabel(checkIn)} · from 12:00 noon`} />
+          <InfoRow label="Check out" value={`${getDateLabel(checkOut)} · by 12:00 noon`} />
           <InfoRow label="Guests" value={`${adults} ${adults === 1 ? 'adult' : 'adults'}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'}`} />
           <InfoRow label={isPaid ? 'Paid' : 'Amount due'} value={money(paid)} />
         </View>

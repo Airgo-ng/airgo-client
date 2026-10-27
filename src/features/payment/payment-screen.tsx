@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
+import { paymentReturnUrl } from '@/lib/payment-return';
 import { PaymentMethod, PaymentMethodRow } from '@/features/payment/components/payment-method-row';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -72,7 +73,7 @@ export function PaymentScreen() {
     try {
       if (paymentUrl) await Linking.openURL(paymentUrl);
       else {
-        const initialized = await staysApi.initializePayment(bookingId, paymentMethod);
+        const initialized = await staysApi.initializePayment(bookingId, paymentMethod, paymentReturnUrl('payment'));
         setPaymentReference(initialized.reference, initialized.authorizationUrl);
         await Linking.openURL(initialized.authorizationUrl);
       }
