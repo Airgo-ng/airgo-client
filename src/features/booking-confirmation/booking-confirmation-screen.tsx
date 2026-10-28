@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingDetailRow } from '@/features/booking-confirmation/components/booking-detail-row';
 import { CalendarDate, getNightCount, parseCalendarDate } from '@/features/date-picker/date-utils';
-import { bookingAmount, money, staysApi } from '@/features/stays/stays-api';
+import { bookingAmount, bookingReference, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { tokens } from '@/theme/tokens';
@@ -47,7 +47,7 @@ export function BookingConfirmationScreen() {
         <Text style={styles.subtitle}>Your payment is held in escrow.{`\n`}{selectedRoom?.hotelName || 'Your stay'} is expecting you on {shortMonths[checkIn.month]} {checkIn.day}.</Text>
 
         <View style={styles.detailsCard}>
-          <BookingDetailRow label="Booking reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} />
+          <BookingDetailRow label="Booking reference" value={bookingReference(booking, bookingId)} />
           <BookingDetailRow label="Hotel" value={selectedRoom?.hotelName || '—'} />
           <BookingDetailRow label="Room" value={selectedRoom?.name || '—'} />
           <BookingDetailRow label="Dates" value={`${formatDateRange(checkIn, checkOut)}, ${nights} ${nights === 1 ? 'night' : 'nights'}`} />

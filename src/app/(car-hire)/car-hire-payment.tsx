@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Alert, AppState, Image, Linking, Pressable, ScrollView, View } from "react-native";
+import { Alert, AppState, Image, Pressable, ScrollView, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,6 +13,7 @@ import { fontFamily } from "@/theme/typography";
 import { carHireApi, carImage } from "@/features/car-hire/api";
 import { useCarHireStore } from "@/store/car-hire-store";
 import { paymentReturnUrl } from "@/lib/payment-return";
+import { PaystackCheckout } from "@/features/payment/paystack-checkout";
 
 export default function CarHirePaymentScreen() {
   const tc = useColors();
@@ -22,12 +23,22 @@ export default function CarHirePaymentScreen() {
   const booking = useCarHireStore((state) => state.booking);
   const reference = useCarHireStore((state) => state.paymentReference);
   const setReference = useCarHireStore((state) => state.setPaymentReference);
+  // Paystack opens inside the app; it closes by itself when Paystack sends the customer back.
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [lastCheckoutUrl, setLastCheckoutUrl] = useState<string | null>(null);
+  const [checkCount, setCheckCount] = useState(0);
   const amount = Number(String(booking?.totalPrice ?? "0").replace(/[^0-9.-]/g, "")) || 0;
   const payment = useMutation({
     mutationFn: async () => {
       if (!booking) throw new Error("Booking details are missing.");
       if (reference) {
-        return { kind: "status" as const, result: await carHireApi.paymentStatus(reference) };
+        const result = await carHireApi.paymentStatus(reference);
+        // Not finished yet: open the same checkout again so the customer can complete it.
+        if (lastCheckoutUrl && !["success", "failed", "abandoned", "reversed"].includes(result.status)) {
+          setCheckoutUrl(lastCheckoutUrl);
+          return { kind: "opened" as const };
+        }
+        return { kind: "status" as const, result };
       }
       const initialized = await carHireApi.initializePayment(
         booking._id,
@@ -35,7 +46,8 @@ export default function CarHirePaymentScreen() {
         paymentReturnUrl("car-hire-payment"),
       );
       setReference(initialized.reference);
-      await Linking.openURL(initialized.authorizationUrl);
+      setLastCheckoutUrl(initialized.authorizationUrl);
+      setCheckoutUrl(initialized.authorizationUrl);
       return { kind: "opened" as const };
     },
     onSuccess: (result) => {
@@ -44,6 +56,7 @@ export default function CarHirePaymentScreen() {
         else if (["failed", "abandoned", "reversed"].includes(result.result.status)) {
           // The last checkout can no longer complete; the next tap opens a fresh one.
           setReference(null);
+          setLastCheckoutUrl(null);
           Alert.alert("Payment didn't go through", "Nothing was charged. Tap pay to try again.");
         } else Alert.alert("Payment not confirmed", "Complete the Paystack payment, then check again.");
       }
@@ -64,8 +77,11 @@ export default function CarHirePaymentScreen() {
     };
     check();
     const subscription = AppState.addEventListener("change", (state) => { if (state === "active") check(); });
-    return () => { done = true; subscription.remove(); };
-  }, [reference]);
+    // While the in-app checkout is open (and after it closes), keep checking so the screen moves on
+    // as soon as Paystack confirms.
+    const timer = checkoutUrl || checkCount > 0 ? setInterval(check, 4000) : null;
+    return () => { done = true; subscription.remove(); if (timer) clearInterval(timer); };
+  }, [reference, checkoutUrl, checkCount]);
 
   if (!booking || !car) {
     return <SafeAreaView style={styles.screen}><View style={styles.missing}><Text>No active car booking was found.</Text><Pressable onPress={() => router.replace("/")}><Text style={styles.link}>Choose a car</Text></Pressable></View></SafeAreaView>;
@@ -74,6 +90,11 @@ export default function CarHirePaymentScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
+      <PaystackCheckout
+        url={checkoutUrl}
+        returnUrl={paymentReturnUrl("car-hire-payment")}
+        onClose={() => { setCheckoutUrl(null); setCheckCount((count) => count + 1); }}
+      />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"

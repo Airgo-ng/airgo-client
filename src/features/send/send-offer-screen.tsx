@@ -12,6 +12,7 @@ import { TripRating } from '@/features/rides/components/trip-rating';
 import { bookingFare, ridesApi, splitVehicle, type RideBooking } from '@/features/rides/rides-api';
 import { tokens } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
+import { offerSplit, WelcomeOfferPayNote } from '@/features/promos/welcome-offer';
 
 type Props = {
   bookingId: string;
@@ -69,6 +70,8 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
 
   const rider = booking.driverName || 'Your rider';
   const fare = bookingFare(booking);
+  // Welcome offer: once the price is agreed, the customer pays the rider less and Airgo pays the rest.
+  const pay = offerSplit(booking)?.pay ?? fare;
   const declined = booking.offerStatus === 'Rejected' || booking.status === 'Cancelled';
   const waitingForRider = booking.offerStatus === 'Pending Partner';
   const riderCountered = booking.offerStatus === 'Pending Client';
@@ -98,7 +101,7 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
   } else if (delivered) {
     icon = 'package-variant-closed-check';
     title = 'Package delivered';
-    body = `${rider} delivered your package to ${to}. If you haven't yet, pay ${rider} ${money(fare)} in cash or by transfer.`;
+    body = `${rider} delivered your package to ${to}. If you haven't yet, pay ${rider} ${money(pay)} in cash or by transfer.`;
   } else if (inTransit) {
     icon = 'moped';
     title = 'Package on the way';
@@ -106,11 +109,11 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
   } else if (atPickup) {
     icon = 'map-marker-check';
     title = `${rider} is at the pickup`;
-    body = `Hand your package to ${rider} at ${from}. You pay ${money(fare)} in cash or by transfer.`;
+    body = `Hand your package to ${rider} at ${from}. You pay ${money(pay)} in cash or by transfer.`;
   } else if (confirmed) {
     icon = 'check';
     title = 'Rider confirmed';
-    body = `${rider} is on the way to pick up your package. You pay the rider ${money(fare)} in cash or by transfer.`;
+    body = `${rider} is on the way to pick up your package. You pay the rider ${money(pay)} in cash or by transfer.`;
   } else if (declined) {
     icon = 'close';
     title = 'Offer declined';
@@ -131,6 +134,7 @@ export function SendOfferScreen({ bookingId, pickup, dropoff, working, error, on
         <Text style={styles.summaryText}>{to}</Text>
         <Text style={styles.fare}>{money(fare)}</Text>
       </View>
+      {confirmed ? <WelcomeOfferPayNote booking={booking} style={{ marginTop: 12, alignSelf: 'stretch' }} /> : null}
 
       {riderCountered && counter === undefined ? (
         <View style={styles.actions}>

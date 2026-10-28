@@ -12,6 +12,7 @@ import { tokens } from "@/theme/tokens";
 
 import { lightColors } from '@/theme/palette';
 import { fontFamily } from "@/theme/typography";
+import { offerPrice, useWelcomeOffer } from "@/features/promos/welcome-offer";
 
 export type RiderBid = {
   id: string;
@@ -32,6 +33,7 @@ type Props = {
 };
 
 export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
+  const { data: offer } = useWelcomeOffer();
   return (
     <View style={[styles.card, style]}>
       <View style={styles.topRow}>
@@ -49,7 +51,14 @@ export function SendRiderBidCard({ bid, onCounter, onAccept, style }: Props) {
           </Text>
           <Text style={styles.muted}>{bid.car}</Text>
         </View>
-        <Text style={styles.price}>{`₦${bid.fare.toLocaleString("en-NG")}`}</Text>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={styles.price}>{`₦${bid.fare.toLocaleString("en-NG")}`}</Text>
+          {offer?.eligible ? (
+            <Text style={{ color: tokens.color.success[600], fontSize: 12 }}>
+              {`You pay ₦${offerPrice(bid.fare, offer).toLocaleString("en-NG")}`}
+            </Text>
+          ) : null}
+        </View>
       </View>
       <View style={styles.actions}>
         <Pressable

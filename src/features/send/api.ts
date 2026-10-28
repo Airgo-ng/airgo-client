@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import type { DeliveryDraft, DeliveryLocation } from '@/store/delivery-store';
+import { getDeviceId } from '@/lib/device-id';
 
 export type DriverOffer = {
   _id?: string;
@@ -40,9 +41,11 @@ function distanceKm(from: DeliveryLocation, to: DeliveryLocation) {
 }
 
 export const sendApi = {
-  create(pickup: DeliveryLocation, dropoff: DeliveryLocation, details: DeliveryDraft) {
+  async create(pickup: DeliveryLocation, dropoff: DeliveryLocation, details: DeliveryDraft) {
     const now = new Date().toISOString();
     return api.post<CreateResponse>('ride-requests', {
+      // Lets the welcome offer be used once per phone.
+      deviceId: await getDeviceId(),
       fromAddress: pickup.address,
       toAddress: dropoff.address,
       checkIn: now,

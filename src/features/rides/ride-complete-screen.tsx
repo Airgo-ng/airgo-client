@@ -13,6 +13,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { offerSplit, WelcomeOfferPayNote } from '@/features/promos/welcome-offer';
 
 /** Figma R8: trip finished. The passenger pays the driver directly, by transfer or cash. */
 export function RideCompleteScreen() {
@@ -30,7 +31,8 @@ export function RideCompleteScreen() {
     queryFn: () => ridesApi.booking(rideBookingId),
     enabled: !!rideBookingId,
   });
-  const fare = bookingFare(booking) || storedFare;
+  const split = offerSplit(booking);
+  const fare = split?.pay ?? (bookingFare(booking) || storedFare);
   const dropoff = (booking?.deliveryAddress?.match(/To:\s*([^|]+)/)?.[1] || '').split(',')[0].trim();
 
   function done() {
@@ -50,6 +52,7 @@ export function RideCompleteScreen() {
         <View style={styles.payCard}>
           <Text style={styles.payLabel}>Pay {driverFirstName} directly</Text>
           <Text style={styles.payAmount}>{money(fare)}</Text>
+          {split ? <WelcomeOfferPayNote booking={booking} style={{ marginTop: 10 }} /> : null}
           <View style={styles.settleRow}>
             <Icon source={paymentMethod === 'Bank transfer' ? 'bank-outline' : 'cash'} size={22} color={tc.fg.neutral[600]} />
             <View>

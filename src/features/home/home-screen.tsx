@@ -21,6 +21,7 @@ import { imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { tokens } from '@/theme/tokens';
 
 import { makeStyles } from '@/theme/use-colors';
+import { WelcomeOfferBanner } from '@/features/promos/welcome-offer';
 
 export function HomeScreen() {
   const styles = useStyles();
@@ -50,6 +51,7 @@ export function HomeScreen() {
         bounces={false}>
         <View style={styles.content}>
           <ActiveTripBanner />
+          <WelcomeOfferBanner />
           <StaySearchCard
             canSearch={canSearch}
             dateLabel={dateLabel}

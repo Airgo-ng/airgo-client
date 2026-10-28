@@ -10,7 +10,7 @@ import { Button, Icon, Text } from 'react-native-paper';
 import { BookingHeader } from './components/booking-header';
 import { InfoRow } from './components/info-row';
 import { formatMonthDay } from './booking-summary';
-import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/stays-api';
+import { bookingAmount, bookingReference, imageSource, money, staysApi } from '@/features/stays/stays-api';
 import { getDateLabel, parseCalendarDate } from '@/features/date-picker/date-utils';
 import { useBookingStore } from '@/store/booking-store';
 import { useStaySearchStore } from '@/store/stay-search-store';
@@ -37,7 +37,7 @@ export function BookingDetailsScreen() {
   const rooms = booking?.rooms || 1;
   const adults = booking?.adults || 1;
   const paid = booking ? bookingAmount(booking.totalPrice) : 0;
-  const reference = bookingId ? bookingId.slice(0, 12).toUpperCase() : '—';
+  const reference = bookingReference(booking, bookingId);
   const hotelName = selectedRoom?.hotelName || 'the property';
   const [copied, setCopied] = useState(false);
   const copyReference = () => { if (!bookingId) return; void Clipboard.setStringAsync(reference); setCopied(true); setTimeout(() => setCopied(false), 1500); };

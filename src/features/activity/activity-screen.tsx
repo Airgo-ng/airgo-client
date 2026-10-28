@@ -147,7 +147,7 @@ function BookingActivityCard({ booking }: { booking: Booking }) {
       meta={ride
         ? `${when.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${when.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}`
         : `${formatStayRange(checkIn, checkOut)} · ${nights} ${nights === 1 ? "night" : "nights"}`}
-      reference={booking._id.slice(0, 12).toUpperCase()}
+      reference={booking.bookingRef || booking._id.slice(0, 12).toUpperCase()}
       amount={bookingAmount(booking.totalPrice)}
       onPress={() => (ride ? openTrip(booking)
         : isCarHire(booking) ? void openCarHire(booking._id)

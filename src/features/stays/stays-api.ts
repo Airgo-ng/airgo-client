@@ -33,7 +33,14 @@ export type Booking = {
   totalPrice: string; status: string; paymentReference?: string; clientName?: string;
   clientEmail?: string; clientPhone?: string; deliveryAddress?: string;
   refundStatus?: string; refundAmount?: number;
+  /** Airgo booking reference the guest shows at the hotel, e.g. "AG-7K3P9Q". */
+  bookingRef?: string;
 };
+
+/** The booking's Airgo reference (older bookings: the first 12 characters of the booking id). */
+export function bookingReference(booking: Pick<Booking, 'bookingRef'> | null | undefined, bookingId: string) {
+  return booking?.bookingRef || (bookingId ? bookingId.slice(0, 12).toUpperCase() : '—');
+}
 export type CancellationQuote = {
   eligible: boolean; paid: number; refund: number; cancellationCharge: number;
   refundDeadline: string; reason: string | null;

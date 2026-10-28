@@ -15,6 +15,7 @@ import { tokens } from "@/theme/tokens";
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from "@/theme/typography";
+import { WelcomeOfferBanner } from '@/features/promos/welcome-offer';
 
 export function SendHomeScreen() {
   const tc = useColors();
@@ -58,6 +59,7 @@ export function SendHomeScreen() {
       </View>
       <ScrollView style={styles.contentScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ActiveTripBanner kind="delivery" />
+        <WelcomeOfferBanner style={{ marginBottom: 12 }} />
         <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDotSmall} />

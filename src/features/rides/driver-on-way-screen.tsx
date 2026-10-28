@@ -14,6 +14,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { offerSplit, WelcomeOfferPayNote } from '@/features/promos/welcome-offer';
 
 export function DriverOnWayScreen() {
   const tc = useColors();
@@ -36,6 +37,7 @@ export function DriverOnWayScreen() {
     refetchInterval: 4000,
   });
   const fare = bookingFare(booking) || storedFare;
+  const pay = offerSplit(booking)?.pay ?? fare;
   const plate = splitVehicle(booking?.vehicleNumber).plate || driver.plate;
   const arrived = Boolean(booking?.driverArrivedAt);
 
@@ -85,8 +87,9 @@ export function DriverOnWayScreen() {
         </View>
         <View style={styles.escrowBanner}>
           <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
-          <Text style={styles.escrowText}>{money(fare)} due when you arrive. Nothing is charged yet.</Text>
+          <Text style={styles.escrowText}>{money(pay)} due when you arrive. Nothing is charged yet.</Text>
         </View>
+        <WelcomeOfferPayNote booking={booking} style={{ marginTop: 10 }} />
         {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
         <Pressable accessibilityRole="button" onPress={() => router.push('/cancel-ride')}
           style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>

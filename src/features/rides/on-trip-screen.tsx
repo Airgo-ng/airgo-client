@@ -14,6 +14,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { offerSplit, WelcomeOfferPayNote } from '@/features/promos/welcome-offer';
 
 export function OnTripScreen() {
   const tc = useColors();
@@ -34,7 +35,7 @@ export function OnTripScreen() {
     enabled: !!rideBookingId,
     refetchInterval: 5000,
   });
-  const fare = bookingFare(booking) || storedFare;
+  const fare = offerSplit(booking)?.pay ?? (bookingFare(booking) || storedFare);
   const plate = splitVehicle(booking?.vehicleNumber).plate || driver.plate;
   const startedAt = booking?.tripStartedAt ? new Date(booking.tripStartedAt) : null;
 
@@ -85,6 +86,7 @@ export function OnTripScreen() {
           {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
           <Text style={styles.fare}>{money(fare)}</Text>
         </View>
+        <WelcomeOfferPayNote booking={booking} style={{ marginTop: 12 }} />
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/share-trip')}
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}>

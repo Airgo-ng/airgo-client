@@ -11,6 +11,7 @@ import { bookingAmount, imageSource, money, staysApi } from '@/features/stays/st
 import { useBookingStore } from '@/store/booking-store';
 import { paymentReturnUrl } from '@/lib/payment-return';
 import { PaymentMethod, PaymentMethodRow } from '@/features/payment/components/payment-method-row';
+import { PaystackCheckout } from '@/features/payment/paystack-checkout';
 import { useStaySearchStore } from '@/store/stay-search-store';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { SecondaryButton } from '@/components/ui/SecondaryButton';
@@ -40,6 +41,8 @@ export function PaymentScreen() {
   const setPaymentReference = useBookingStore((state) => state.setPaymentReference);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Paystack opens inside the app; it closes by itself when Paystack sends the customer back.
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const { data: booking, error: bookingError, refetch: refetchBooking, isLoading: bookingLoading } = useQuery({
     queryKey: ['booking', bookingId], queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
   const { data: room } = useQuery({ queryKey: ['room', booking?.itemId],
@@ -71,19 +74,25 @@ export function PaymentScreen() {
     if (!bookingId) return;
     setBusy(true); setError('');
     try {
-      if (paymentUrl) await Linking.openURL(paymentUrl);
+      if (paymentUrl) setCheckoutUrl(paymentUrl);
       else {
         const initialized = await staysApi.initializePayment(bookingId, paymentMethod, paymentReturnUrl('payment'));
         setPaymentReference(initialized.reference, initialized.authorizationUrl);
-        await Linking.openURL(initialized.authorizationUrl);
+        setCheckoutUrl(initialized.authorizationUrl);
       }
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not open payment.'); }
     finally { setBusy(false); }
   }
 
+  function closeCheckout() {
+    setCheckoutUrl(null);
+    if (reference) void status.refetch();
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
+      <PaystackCheckout url={checkoutUrl} returnUrl={paymentReturnUrl('payment')} onClose={closeCheckout} />
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <Pressable accessibilityLabel="Go back" accessibilityRole="button" hitSlop={12} onPress={() => router.back()} style={styles.backButton}>
           <Icon source="arrow-left" size={24} color={tc.fg.neutral[600]} />

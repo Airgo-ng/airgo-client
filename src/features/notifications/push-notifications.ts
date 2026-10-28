@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { openUpdateFromNotification } from '@/features/app-update/app-update-prompt';
 import { showIncomingCall } from '@/features/calls/calls-api';
 import { openCarHire } from '@/features/car-hire/resume';
 import { api } from '@/lib/api-client';
@@ -80,6 +81,7 @@ export async function unregisterClientPushToken() {
 function openFromNotification(data: Record<string, unknown> | undefined) {
   const type = String(data?.type ?? '');
   const requestType = String(data?.requestType ?? '');
+  if (openUpdateFromNotification(data)) return;
   if (type === 'incoming_call' && data?.callId) {
     showIncomingCall(String(data.callId));
     return;

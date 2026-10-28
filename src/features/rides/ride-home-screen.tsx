@@ -16,6 +16,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { WelcomeOfferBanner } from '@/features/promos/welcome-offer';
 
 export function RideHomeScreen() {
   const styles = useStyles();
@@ -44,6 +45,7 @@ export function RideHomeScreen() {
       <RideMap height={screenHeight < 700 ? 260 : 324} nearby="label" />
       <ScrollView style={styles.searchScroll} contentContainerStyle={styles.searchArea} keyboardShouldPersistTaps="handled">
         <ActiveTripBanner kind="ride" />
+        <WelcomeOfferBanner style={{ marginBottom: 12 }} />
         <View style={styles.routeCard}>
           <View style={styles.timeline}>
             <View style={styles.pickupDot} />

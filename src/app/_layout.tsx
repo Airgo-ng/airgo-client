@@ -11,6 +11,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 
+import { AppUpdatePrompt } from "@/features/app-update/app-update-prompt";
 import { usePushNotifications } from "@/features/notifications/push-notifications";
 import { AppProvider } from "@/providers/app-provider";
 
@@ -190,6 +191,7 @@ export default function RootLayout() {
         <Stack.Screen name="(car-hire)/car-hire-booked" />
         <Stack.Screen name="(car-hire)/car-hire-booking-detail" />
       </Stack>
+      <AppUpdatePrompt />
     </AppProvider>
   );
 }

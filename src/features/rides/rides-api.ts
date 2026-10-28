@@ -2,6 +2,8 @@ import { api } from '@/lib/api-client';
 import type { Booking } from '@/features/stays/stays-api';
 import type { RideDriver, RideLocation } from '@/store/ride-store';
 import { faceUrl } from '@/lib/media-url';
+import { getDeviceId } from '@/lib/device-id';
+import type { BookingWelcomeOffer } from '@/features/promos/welcome-offer';
 
 /**
  * Customer side of the backend ride-hailing flow (modules/client/routes/rideRequest.js):
@@ -57,6 +59,8 @@ export type RideBooking = Booking & {
   /** When the price last changed; a driver's price waits 10 minutes for the customer's answer. */
   negotiationUpdatedAt?: string;
   updatedAt?: string;
+  /** Airgo welcome offer: the customer pays `customerPays`, Airgo pays the driver the rest. */
+  welcomeOffer?: BookingWelcomeOffer;
 };
 
 type Point = { type: 'Point'; coordinates: [number, number] };
@@ -91,9 +95,11 @@ export const bookingFare = (booking?: Pick<Booking, 'totalPrice'> | null) =>
   booking ? Number(String(booking.totalPrice).replace(/[^0-9.]/g, '')) || 0 : 0;
 
 export const ridesApi = {
-  create: (input: { pickup: string; dropoff: string; pickupLocation: RideLocation | null;
+  create: async (input: { pickup: string; dropoff: string; pickupLocation: RideLocation | null;
     dropoffLocation: RideLocation | null; rideType: string; paymentMethod?: string }) =>
     api.post<{ rideRequestId: string; rideRequest: RideRequest }>('ride-requests', {
+      // Lets the welcome offer be used once per phone.
+      deviceId: await getDeviceId(),
       fromAddress: input.pickupLocation?.address || input.pickup,
       toAddress: input.dropoffLocation?.address || input.dropoff,
       checkIn: new Date().toISOString(),

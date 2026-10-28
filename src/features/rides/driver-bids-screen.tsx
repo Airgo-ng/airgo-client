@@ -14,9 +14,11 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { offerPrice, useWelcomeOffer, WelcomeOfferBanner } from '@/features/promos/welcome-offer';
 
 export function DriverBidsScreen() {
   const tc = useColors();
+  const { data: offer } = useWelcomeOffer();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const userId = useAuthStore((state) => state.user?.id);
@@ -99,6 +101,7 @@ export function DriverBidsScreen() {
             : waiting ? 'No bids yet. Nearby drivers can still send you a price.'
               : 'Accept a price or send your own'}
         </Text>
+        <WelcomeOfferBanner compact style={{ marginTop: 10 }} />
         {request ? (
           <View style={styles.tripRow}>
             <Icon source="map-marker-radius-outline" size={18} color={tc.fg.neutral[600]} />
@@ -133,7 +136,14 @@ export function DriverBidsScreen() {
                     <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
                     <Text style={styles.driverMeta}>{[driver.car, driver.plate].filter(Boolean).join(' · ')}</Text>
                   </View>
-                  <Text style={styles.price}>₦{bid.fare.toLocaleString('en-NG')}</Text>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.price}>₦{bid.fare.toLocaleString('en-NG')}</Text>
+                    {offer?.eligible ? (
+                      <Text style={{ color: tc.fg.success[600], fontSize: 12 }}>
+                        You pay ₦{offerPrice(bid.fare, offer).toLocaleString('en-NG')}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
                 <View style={styles.actions}>
                   <Pressable accessibilityRole="button" disabled={!!busyDriverId} onPress={() => counterBid(bid)}

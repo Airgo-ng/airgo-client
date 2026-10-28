@@ -6,7 +6,7 @@ import { Button, Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InfoRow } from '@/features/booking-details/components/info-row';
-import { money, staysApi } from '@/features/stays/stays-api';
+import { bookingReference, money, staysApi } from '@/features/stays/stays-api';
 import { useBookingStore } from '@/store/booking-store';
 import { tokens } from '@/theme/tokens';
 
@@ -20,6 +20,8 @@ export function BookingCancelledScreen() {
   const { bookingId: bookingParam } = useLocalSearchParams<{ bookingId?: string }>();
   const storedBookingId = useBookingStore((state) => state.bookingId);
   const bookingId = bookingParam || storedBookingId;
+  const { data: booking } = useQuery({ queryKey: ['booking', bookingId],
+    queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId });
   const { data: refund, error } = useQuery({ queryKey: ['refund-status', bookingId],
     queryFn: () => staysApi.refundStatus(bookingId), enabled: !!bookingId, refetchInterval: 10000 });
 
@@ -35,7 +37,7 @@ export function BookingCancelledScreen() {
           'Your refund request was submitted. Check its status here.'}</Text>
 
         <View style={styles.detailsCard}>
-          <InfoRow label="Reference" value={bookingId ? bookingId.slice(0, 12).toUpperCase() : '—'} />
+          <InfoRow label="Reference" value={bookingReference(booking, bookingId)} />
           <InfoRow label="Refund amount" value={money(refund?.refundAmount || 0)} />
           <InfoRow label="Status" value={refund?.refundStatus || 'Loading...'} />
         </View>

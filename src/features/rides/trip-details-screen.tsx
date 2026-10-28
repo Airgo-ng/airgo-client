@@ -12,6 +12,7 @@ import { tokens } from '@/theme/tokens';
 
 import { makeStyles, useColors } from '@/theme/use-colors';
 import { fontFamily } from '@/theme/typography';
+import { offerSplit } from '@/features/promos/welcome-offer';
 
 export function TripDetailsScreen() {
   const tc = useColors();
@@ -56,6 +57,7 @@ export function TripDetailsScreen() {
         <Text style={styles.sectionTitle}>Fare</Text>
         <View style={styles.infoCard}>
           <InfoRow label="Agreed fare" value={money(fare)} />
+          {offerSplit(booking) ? <InfoRow label={`You pay (${offerSplit(booking)?.percent}% welcome offer)`} value={money(offerSplit(booking)?.pay ?? fare)} /> : null}
           <InfoRow label="Status" value={paymentLabel} success={paymentLabel === 'Paid'} />
         </View>
         <Text style={styles.sectionTitle}>Driver</Text>
