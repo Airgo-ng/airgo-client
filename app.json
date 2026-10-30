@@ -78,7 +78,10 @@
     },
     "extra": {
       "router": {},
-      "googleMapsEnabled": false
+      "googleMapsEnabled": false,
+      "eas": {
+        "projectId": "7e36fa5b-3cd3-48ba-9c04-8783e3da1553"
+      }
     }
   }
 }
