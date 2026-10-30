@@ -36,9 +36,11 @@ type RideMapProps = {
   variant?: 'standard' | 'searching';
   /** Show available drivers around the pickup; `'label'` also adds the "3 drivers nearby" label. */
   nearby?: 'markers' | 'label';
+  /** Take whatever height is left on the screen (at least 160) instead of a fixed height, so the panel under it always fits. */
+  fill?: boolean;
 };
 
-export function RideMap({ height = 330, variant = 'standard', nearby }: RideMapProps) {
+export function RideMap({ height = 330, variant = 'standard', nearby, fill = false }: RideMapProps) {
   const tc = useColors();
   const styles = useStyles();
   const dots = variant === 'searching' ? searchingRouteDots : routeDots;
@@ -46,17 +48,18 @@ export function RideMap({ height = 330, variant = 'standard', nearby }: RideMapP
   // so the panel underneath still fits.
   const { height: screenHeight } = useWindowDimensions();
   const mapHeight = Math.round(Math.min(height, (height * screenHeight) / 844));
+  const size = fill ? { flex: 1, minHeight: 160, height: 'auto' as const } : { height: mapHeight };
   const pickup = useRideStore((state) => state.pickupLocation);
   const dropoff = useRideStore((state) => state.dropoffLocation);
   if (liveMapsEnabled) {
     return (
-      <View style={[styles.map, styles.liveMap, { height: mapHeight }]}>
+      <View style={[styles.map, styles.liveMap, size]}>
         <RouteMapLayer pickup={pickup} dropoff={dropoff} nearby={nearby ? 'ride' : undefined} nearbyLabel={nearby === 'label'} />
       </View>
     );
   }
   return (
-    <View style={[styles.map, { height: mapHeight }]} accessibilityLabel="Route map">
+    <View style={[styles.map, size]} accessibilityLabel="Route map">
       <View style={styles.blockOne} />
       <View style={styles.blockTwo} />
       <View style={styles.blockThree} />

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -63,7 +63,7 @@ export function OnTripScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
-      <RideMap height={572} />
+      <RideMap height={572} fill />
       <View style={[styles.destinationBar, { top: insets.top + 17 }]}>
         <Text numberOfLines={1} style={styles.destination}>{dropoff}</Text>
         <View style={styles.destinationDot}><View style={styles.destinationDotInner} /></View>
@@ -72,37 +72,39 @@ export function OnTripScreen() {
         style={({ pressed }) => [styles.back, { top: insets.top + 9 }, pressed && styles.pressed]}>
         <Icon source="arrow-left" size={25} color={tc.fg.neutral[900]} />
       </Pressable>
-      <View style={[styles.panel, { paddingBottom: Math.max(12, insets.bottom + 8) }]}>
-        <Text style={styles.heading}>On the way to {dropoff}</Text>
-        {startedAt ? (
-          <Text style={styles.arrival}>Trip started at {startedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</Text>
-        ) : null}
-        <View style={styles.driverRow}>
-          {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
-          <View style={styles.driverCopy}>
-            <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
-            <Text style={styles.car}>{driver.car}</Text>
+      <ScrollView style={styles.panelScroll} bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={[styles.panel, { paddingBottom: Math.max(12, insets.bottom + 8) }]}>
+          <Text style={styles.heading}>On the way to {dropoff}</Text>
+          {startedAt ? (
+            <Text style={styles.arrival}>Trip started at {startedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</Text>
+          ) : null}
+          <View style={styles.driverRow}>
+            {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
+            <View style={styles.driverCopy}>
+              <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
+              <Text style={styles.car}>{driver.car}</Text>
+            </View>
+            {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
+            <Text style={styles.fare}>{money(fare)}</Text>
           </View>
-          {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
-          <Text style={styles.fare}>{money(fare)}</Text>
-        </View>
-        <WelcomeOfferPayNote booking={booking} style={{ marginTop: 12 }} />
-        <View style={styles.actions}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/share-trip')}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-            <Text style={styles.actionText}>Share trip</Text>
+          <WelcomeOfferPayNote booking={booking} style={{ marginTop: 12 }} />
+          <View style={styles.actions}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/share-trip')}
+              style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Text style={styles.actionText}>Share trip</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/ride-safety')}
+              style={({ pressed }) => [styles.action, styles.safetyAction, pressed && styles.pressed]}>
+              <Text style={[styles.actionText, styles.safetyText]}>Safety</Text>
+            </Pressable>
+          </View>
+          {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={ending} onPress={() => void finishRide()}
+            style={({ pressed }) => [styles.arrived, pressed && styles.pressed]}>
+            <Text style={styles.actionText}>{ending ? 'Ending trip…' : 'Arrived at destination'}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/ride-safety')}
-            style={({ pressed }) => [styles.action, styles.safetyAction, pressed && styles.pressed]}>
-            <Text style={[styles.actionText, styles.safetyText]}>Safety</Text>
-          </Pressable>
         </View>
-        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
-        <Pressable accessibilityRole="button" disabled={ending} onPress={() => void finishRide()}
-          style={({ pressed }) => [styles.arrived, pressed && styles.pressed]}>
-          <Text style={styles.actionText}>{ending ? 'Ending trip…' : 'Arrived at destination'}</Text>
-        </Pressable>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -129,7 +131,8 @@ const useStyles = makeStyles((tc) => ({
     borderRadius: 20, backgroundColor: tc.bg.neutral[0], shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 7, elevation: 4,
   },
-  panel: { width: '100%', maxWidth: 390, flex: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
+  panelScroll: { width: '100%', maxWidth: 390, flexGrow: 0, flexShrink: 1 },
+  panel: { width: '100%', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
   heading: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 28 },
   arrival: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   driverRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', marginTop: 3 },

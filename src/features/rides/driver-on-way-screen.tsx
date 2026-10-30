@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -63,43 +63,45 @@ export function DriverOnWayScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style={tc.dark ? "light" : "dark"} />
-      <RideMap height={446} />
+      <RideMap height={446} fill />
       <Pressable accessibilityRole="button" accessibilityLabel="Go to home" onPress={() => router.replace('/')}
         style={({ pressed }) => [styles.back, { top: insets.top + 9 }, pressed && styles.pressed]}>
         <Icon source="arrow-left" size={25} color={tc.fg.neutral[900]} />
       </Pressable>
-      <View style={[styles.panel, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
-        <Text style={styles.heading}>{arrived ? `${firstName} has arrived` : `${firstName} is on the way`}</Text>
-        <Text style={styles.pickup}>Meet at {pickup}</Text>
-        <View style={styles.driverRow}>
-          {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
-          <View style={styles.driverCopy}>
-            <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
-            <Text style={styles.car}>{driver.car}</Text>
+      <ScrollView style={styles.panelScroll} bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={[styles.panel, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+          <Text style={styles.heading}>{arrived ? `${firstName} has arrived` : `${firstName} is on the way`}</Text>
+          <Text style={styles.pickup}>Meet at {pickup}</Text>
+          <View style={styles.driverRow}>
+            {driver.photo ? <Image source={{ uri: driver.photo }} style={styles.avatar} /> : <View style={styles.avatar} />}
+            <View style={styles.driverCopy}>
+              <Text style={styles.driverName}>{driver.rating ? `${driver.name} · ★ ${driver.rating}` : driver.name}</Text>
+              <Text style={styles.car}>{driver.car}</Text>
+            </View>
+            {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
           </View>
-          {plate ? <View style={styles.plate}><Text style={styles.plateText}>{plate}</Text></View> : null}
+          <View style={styles.divider} />
+          <View style={styles.contactActions}>
+            <OutlinedAction label="Call" disabled={!rideBookingId} onPress={() => startCall(rideBookingId, driver.name)} />
+            <OutlinedAction label="Message" disabled={!rideBookingId}
+              onPress={() => router.push({ pathname: '/chat', params: { bookingId: rideBookingId, title: driver.name } })} />
+          </View>
+          <View style={styles.escrowBanner}>
+            <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
+            <Text style={styles.escrowText}>{money(pay)} due when you arrive. Nothing is charged yet.</Text>
+          </View>
+          <WelcomeOfferPayNote booking={booking} style={{ marginTop: 10 }} />
+          {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" onPress={() => router.push('/cancel-ride')}
+            style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
+            <Text style={styles.cancelText}>Cancel ride</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={starting} onPress={() => void startTrip()}
+            style={({ pressed }) => [styles.arrived, pressed && styles.pressed]}>
+            <Text style={styles.arrivedText}>{starting ? 'Starting trip…' : 'Driver has arrived'}</Text>
+          </Pressable>
         </View>
-        <View style={styles.divider} />
-        <View style={styles.contactActions}>
-          <OutlinedAction label="Call" disabled={!rideBookingId} onPress={() => startCall(rideBookingId, driver.name)} />
-          <OutlinedAction label="Message" disabled={!rideBookingId}
-            onPress={() => router.push({ pathname: '/chat', params: { bookingId: rideBookingId, title: driver.name } })} />
-        </View>
-        <View style={styles.escrowBanner}>
-          <Icon source="shield-check-outline" size={22} color={tc.fg.navy[700]} />
-          <Text style={styles.escrowText}>{money(pay)} due when you arrive. Nothing is charged yet.</Text>
-        </View>
-        <WelcomeOfferPayNote booking={booking} style={{ marginTop: 10 }} />
-        {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/cancel-ride')}
-          style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
-          <Text style={styles.cancelText}>Cancel ride</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" disabled={starting} onPress={() => void startTrip()}
-          style={({ pressed }) => [styles.arrived, pressed && styles.pressed]}>
-          <Text style={styles.arrivedText}>{starting ? 'Starting trip…' : 'Driver has arrived'}</Text>
-        </Pressable>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -127,7 +129,8 @@ const useStyles = makeStyles((tc) => ({
     borderRadius: 20, backgroundColor: tc.bg.neutral[0], shadowColor: tokens.color.neutral[900],
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 7, elevation: 4,
   },
-  panel: { width: '100%', maxWidth: 390, flex: 1, paddingHorizontal: 16, paddingTop: 15, paddingBottom: 18 },
+  panelScroll: { width: '100%', maxWidth: 390, flexGrow: 0, flexShrink: 1 },
+  panel: { width: '100%', paddingHorizontal: 16, paddingTop: 15, paddingBottom: 18 },
   heading: { color: tc.fg.neutral[900], fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 29 },
   pickup: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   driverRow: { minHeight: 69, flexDirection: 'row', alignItems: 'center', marginTop: 7 },
@@ -145,7 +148,7 @@ const useStyles = makeStyles((tc) => ({
   escrowText: { flex: 1, color: tc.fg.neutral[600], fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 16 },
   cancel: { alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 22 },
   cancelText: { color: tc.fg.danger, fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
-  arrived: { height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 'auto', borderWidth: 1, borderColor: tc.bg.neutral[200], borderRadius: tokens.radius.small },
+  arrived: { height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 12, borderWidth: 1, borderColor: tc.bg.neutral[200], borderRadius: tokens.radius.small },
   arrivedText: { color: tc.fg.neutral[900], fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 24 },
   pressed: { opacity: 0.72 },
 }));
