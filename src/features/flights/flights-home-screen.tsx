@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -31,6 +31,17 @@ const POPULAR: { to: Airport; tag: 'Domestic' | 'International'; time: string }[
   { to: ap('PHC', 'Port Harcourt', 'Port Harcourt International Airport'), tag: 'Domestic', time: '1h 05m' },
   { to: ap('ACC', 'Accra', 'Kotoka International Airport', 'GH', 'Ghana'), tag: 'International', time: '1h 15m' },
   { to: ap('LHR', 'London', 'Heathrow Airport', 'GB', 'United Kingdom'), tag: 'International', time: '6h 30m' },
+  { to: ap('KAN', 'Kano', 'Mallam Aminu Kano International Airport'), tag: 'Domestic', time: '1h 35m' },
+  { to: ap('QUO', 'Uyo', 'Victor Attah International Airport'), tag: 'Domestic', time: '1h 15m' },
+  { to: ap('DXB', 'Dubai', 'Dubai International Airport', 'AE', 'United Arab Emirates'), tag: 'International', time: '7h 50m' },
+  { to: ap('JNB', 'Johannesburg', 'O. R. Tambo International Airport', 'ZA', 'South Africa'), tag: 'International', time: '6h 00m' },
+];
+
+/** Shown under the search on wide screens (computers and tablets). */
+const PROMISES = [
+  { icon: 'tag-outline', title: 'The price you see is the price you pay', text: 'Taxes and Airgo\u2019s fee are in every fare. Bag fees show before you choose.' },
+  { icon: 'bank-outline', title: 'Pay the way you already pay', text: 'Bank transfer, card or USSD, secured by Paystack.' },
+  { icon: 'car', title: 'Door to gate with Airgo', text: 'Get a reminder to book an Airgo ride to the airport, and find a stay where you land.' },
 ];
 
 export function FlightsHomeScreen() {
@@ -41,6 +52,8 @@ export function FlightsHomeScreen() {
   const [error, setError] = useState('');
   const { data: config } = useQuery({ queryKey: ['flight-config'], queryFn: flightsApi.config, staleTime: 5 * 60_000 });
   const today = todayLagos();
+  // Computers and large tablets: the search runs across the page and the routes spread into a grid.
+  const wide = useWindowDimensions().width >= 1024;
 
   // Dates saved from an earlier visit that have passed are cleared.
   useEffect(() => {
@@ -84,12 +97,73 @@ export function FlightsHomeScreen() {
       <AppHeader subtitle="Flights across Nigeria and the world, priced in naira" />
       <ServiceSwitcher />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={styles.content}>
+        <View style={[styles.content, wide && styles.wideContent]}>
           <ActiveTripBanner />
           {config && !config.enabled ? (
             <View style={styles.paused}><Icon source="alert-circle-outline" size={20} color={tc.fg.amber[800]} />
               <Text style={styles.pausedText}>Flight booking is paused for a short while. You can still look at fares.</Text></View>
           ) : null}
+          {wide ? (
+            <View style={[styles.card, styles.wideCard]}>
+              <View style={styles.wideTop}>
+                <View style={[styles.tabs, styles.wideTabs]} accessibilityRole="tablist">
+                  {TRIP_TYPES.map((type) => {
+                    const on = type.key === tripType;
+                    return (
+                      <Pressable key={type.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => store.setTripType(type.key)}
+                        style={[styles.tab, styles.wideTab, on && styles.tabOn]}>
+                        <Text style={[styles.tabText, on && styles.tabTextOn]}>{type.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={styles.trust}>
+                  <Icon source="shield-check-outline" size={14} color={tc.fg.success[600]} />
+                  <Text style={styles.trustText}>Prices include taxes and Airgo’s fee. No hidden charges.</Text>
+                </View>
+              </View>
+              {shown.map((leg, index) => (
+                <View key={index} style={styles.wideRow}>
+                  {tripType === 'multi_city' ? <Text style={styles.wideLegNo}>{index + 1}</Text> : null}
+                  <View style={styles.wideAirports}>
+                    <Field style={styles.flex} icon="airplane-takeoff" label="From" value={leg.from ? `${leg.from.city} (${leg.from.code})` : 'Leaving from'} empty={!leg.from} onPress={() => pickAirport(index, 'from')} />
+                    <Pressable accessibilityRole="button" accessibilityLabel="Swap from and to" onPress={() => store.swap(index)} style={styles.wideSwap}>
+                      <Icon source="swap-horizontal" size={20} color={tc.fg.navy[700]} />
+                    </Pressable>
+                    <Field style={styles.flex} icon="airplane-landing" label="To" value={leg.to ? `${leg.to.city} (${leg.to.code})` : 'Going to'} empty={!leg.to} onPress={() => pickAirport(index, 'to')} />
+                  </View>
+                  <Field style={styles.wideDate} icon="calendar-blank-outline" label="Depart" value={leg.date ? dayLabel(leg.date) : 'Add date'} empty={!leg.date} onPress={() => pickDate(index)} />
+                  {tripType === 'round_trip' ? (
+                    <Field style={styles.wideDate} icon="calendar-blank-outline" label="Return" value={legs[1]?.date ? dayLabel(legs[1].date) : 'Add date'} empty={!legs[1]?.date} onPress={() => pickDate(1)} />
+                  ) : null}
+                  {tripType === 'multi_city' ? (
+                    legs.length > 2 ? (
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Remove flight ${index + 1}`} onPress={() => store.removeLeg(index)} style={styles.wideRemove}>
+                        <Icon source="close" size={20} color={tc.fg.neutral[600]} />
+                      </Pressable>
+                    ) : <View style={styles.wideRemove} />
+                  ) : (
+                    <>
+                      <Field style={styles.wideTravellers} icon="account-outline" label="Travellers & cabin" value={travellersLabel(passengers, cabin)} onPress={() => router.push('/flight-travellers')} />
+                      <PrimaryButton label="Search" icon="magnify" onPress={search} style={styles.wideSearch} />
+                    </>
+                  )}
+                </View>
+              ))}
+              {tripType === 'multi_city' ? (
+                <View style={styles.wideRow}>
+                  {legs.length < 4 ? (
+                    <Pressable accessibilityRole="button" onPress={store.addLeg} style={[styles.addLeg, styles.flex]}>
+                      <Icon source="plus" size={18} color={tc.fg.navy[700]} /><Text style={styles.link}>Add another flight</Text>
+                    </Pressable>
+                  ) : <View style={styles.flex} />}
+                  <Field style={styles.wideTravellers} icon="account-outline" label="Travellers & cabin" value={travellersLabel(passengers, cabin)} onPress={() => router.push('/flight-travellers')} />
+                  <PrimaryButton label="Search" icon="magnify" onPress={search} style={styles.wideSearch} />
+                </View>
+              ) : null}
+              {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+            </View>
+          ) : (
           <View style={styles.card}>
             <View style={styles.tabs} accessibilityRole="tablist">
               {TRIP_TYPES.map((type) => {
@@ -140,6 +214,7 @@ export function FlightsHomeScreen() {
               <Text style={styles.trustText}>Prices include taxes and Airgo’s fee. No hidden charges.</Text>
             </View>
           </View>
+          )}
 
           {config?.testMode ? <TestModeNote bookable={config.bookable} /> : null}
 
@@ -158,8 +233,8 @@ export function FlightsHomeScreen() {
           <View style={styles.block}>
             <Text style={styles.blockTitle}>Popular from {legs[0].from?.city ?? 'Lagos'}</Text>
             <View style={styles.grid}>
-              {POPULAR.filter((p) => p.to.code !== legs[0].from?.code).map((p) => (
-                <Pressable key={p.to.code} accessibilityRole="button" onPress={() => popular(p.to)} style={({ pressed }) => [styles.route, pressed && styles.pressed]}>
+              {POPULAR.filter((p) => p.to.code !== legs[0].from?.code).slice(0, wide ? 8 : 4).map((p) => (
+                <Pressable key={p.to.code} accessibilityRole="button" onPress={() => popular(p.to)} style={({ pressed }) => [styles.route, wide && styles.wideRoute, pressed && styles.pressed]}>
                   <View style={styles.routeTop}>
                     <View style={[styles.routeTag, p.tag === 'International' && styles.routeTagIntl]}>
                       <Text style={[styles.routeTagText, p.tag === 'International' && styles.routeTagTextIntl]}>{p.tag}</Text>
@@ -172,6 +247,17 @@ export function FlightsHomeScreen() {
               ))}
             </View>
           </View>
+          {wide ? (
+            <View style={styles.promises}>
+              {PROMISES.map((p, i) => (
+                <View key={p.title} style={[styles.promise, i === 2 && styles.promiseNavy]}>
+                  <View style={[styles.promiseIcon, i === 2 && styles.promiseIconNavy]}><Icon source={p.icon} size={22} color={i === 2 ? tokens.color.amber[400] : tc.fg.navy[700]} /></View>
+                  <Text style={[styles.promiseTitle, i === 2 && { color: tokens.color.neutral[0] }]}>{p.title}</Text>
+                  <Text style={[styles.small, i === 2 && { color: tokens.color.navy[100] }]}>{p.text}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
       </ScrollView>
       <BottomNavigation />
@@ -179,11 +265,11 @@ export function FlightsHomeScreen() {
   );
 }
 
-function Field({ icon, label, value, onPress, empty, chevron }: { icon: string; label: string; value: string; onPress: () => void; empty?: boolean; chevron?: boolean }) {
+function Field({ icon, label, value, onPress, empty, chevron, style }: { icon: string; label: string; value: string; onPress: () => void; empty?: boolean; chevron?: boolean; style?: StyleProp<ViewStyle> }) {
   const tc = useColors();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress} style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress} style={({ pressed }) => [styles.field, style, pressed && styles.pressed]}>
       <Icon source={icon} size={20} color={tc.fg.navy[700]} />
       <View style={styles.fieldCopy}>
         <Text style={styles.fieldLabel}>{label}</Text>
@@ -238,4 +324,24 @@ const useStyles = makeStyles((tc) => ({
   routeCity: { color: tc.fg.neutral[900], fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, marginTop: 4 },
   small: { color: tc.fg.neutral[600], fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
   pressed: { opacity: 0.75 },
+  wideContent: { maxWidth: 1264, paddingHorizontal: 32, paddingTop: 28, gap: 24 },
+  wideCard: { padding: 20, gap: 14 },
+  wideTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  wideTabs: { width: 420 },
+  wideTab: { minHeight: 38 },
+  wideRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wideLegNo: { width: 26, height: 26, borderRadius: 13, textAlign: 'center', lineHeight: 26, overflow: 'hidden', backgroundColor: tc.bg.navy[50], color: tc.fg.navy[700], fontFamily: fontFamily.bold, fontSize: 13 },
+  wideAirports: { flex: 2.2, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+  wideSwap: { width: 40, height: 40, borderRadius: 20, marginHorizontal: -12, zIndex: 1, borderWidth: 1, borderColor: tc.bg.neutral[200], backgroundColor: tc.bg.neutral[0], alignItems: 'center', justifyContent: 'center' },
+  wideDate: { flex: 1, minWidth: 0 },
+  wideTravellers: { flex: 1.2, minWidth: 0 },
+  wideSearch: { width: 150, minHeight: 60 },
+  wideRemove: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  wideRoute: { flexBasis: '22%' },
+  promises: { flexDirection: 'row', gap: 16 },
+  promise: { flex: 1, padding: 20, gap: 8, borderRadius: 18, backgroundColor: tc.bg.neutral[0], borderWidth: 1, borderColor: tc.bg.neutral[100] },
+  promiseNavy: { backgroundColor: tokens.color.navy[700], borderColor: tokens.color.navy[700] },
+  promiseIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tc.bg.navy[50] },
+  promiseIconNavy: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  promiseTitle: { color: tc.fg.neutral[900], fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22 },
 }));
