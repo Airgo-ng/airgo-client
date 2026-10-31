@@ -131,6 +131,22 @@ export default function RootLayout() {
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen
+          name="(flights)/flight-travellers"
+          options={{
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+          }}
+        />
+        <Stack.Screen
+          name="(flights)/flight-filters"
+          options={{ animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen
+          name="(flights)/flight-confirmed"
+          options={{ animation: "fade", gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="(rides)/cancel-ride"
           options={{
             animation: "fade",

@@ -15,7 +15,7 @@ import { usePreferencesStore } from "@/store/preferences-store";
 import { HomeScreen } from "@/features/home/home-screen";
 import { RideHomeScreen } from "@/features/rides/ride-home-screen";
 import { CarHireHomeScreen } from "@/features/car-hire/car-hire-home-screen";
-import { FlightComingSoonScreen } from "@/features/home/flight-coming-soon-screen";
+import { FlightsHomeScreen } from "@/features/flights/flights-home-screen";
 import { SendHomeScreen } from "@/features/send/send-home-screen";
 import { tokens } from "@/theme/tokens";
 
@@ -90,7 +90,7 @@ export default function Index() {
       ) : activeService === "car-hire" ? (
         <CarHireHomeScreen />
       ) : activeService === "flights" ? (
-        <FlightComingSoonScreen />
+        <FlightsHomeScreen />
       ) : activeService === "send" ? (
         <SendHomeScreen />
       ) : (

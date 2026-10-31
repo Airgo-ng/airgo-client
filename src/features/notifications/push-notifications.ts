@@ -10,6 +10,7 @@ import { showIncomingCall } from '@/features/calls/calls-api';
 import { openCarHire } from '@/features/car-hire/resume';
 import { api } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth-store';
+import { useServiceStore } from '@/store/service-store';
 
 const TOKEN_KEY = 'airgo-client-push-token';
 
@@ -102,6 +103,16 @@ function openFromNotification(data: Record<string, unknown> | undefined) {
   // booking (the app may have been closed) and open the step it is at now.
   if (['hire_counter_offer', 'hire_accepted', 'hire_rejected', 'hire_expired'].includes(type) && data?.bookingId) {
     void openCarHire(String(data.bookingId));
+    return;
+  }
+  // Flights: booking updates open the trip; a price drop opens the flight search.
+  if (type === 'flight' && data?.flightOrderId) {
+    router.push({ pathname: '/flight-trip', params: { id: String(data.flightOrderId) } });
+    return;
+  }
+  if (type === 'flight_price_alert') {
+    useServiceStore.getState().setActiveService('flights');
+    router.replace('/');
     return;
   }
   router.push('/activity');

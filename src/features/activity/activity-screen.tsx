@@ -17,6 +17,8 @@ import {
   staysApi,
 } from "@/features/stays/stays-api";
 import { ActiveTripBanner } from "@/features/active/active-trip-banner";
+import { flightsApi } from "@/features/flights/flights-api";
+import { FlightTripCard, isUpcomingFlight } from "@/features/flights/flight-trip-card";
 import { openCarHire } from "@/features/car-hire/resume";
 import { useAuthStore } from "@/store/auth-store";
 import { useDeliveryStore } from "@/store/delivery-store";
@@ -27,8 +29,8 @@ import { makeStyles, useColors } from "@/theme/use-colors";
 import { fontFamily } from "@/theme/typography";
 
 // Figma 16 Activity: one list of everything the customer has booked, filtered by service.
-type ActivityFilter = "All" | "Stays" | "Rides" | "Send" | "Car hire";
-const filters: ActivityFilter[] = ["All", "Stays", "Rides", "Send", "Car hire"];
+type ActivityFilter = "All" | "Flights" | "Stays" | "Rides" | "Send" | "Car hire";
+const filters: ActivityFilter[] = ["All", "Flights", "Stays", "Rides", "Send", "Car hire"];
 
 type StatusTone = "brand" | "success" | "warning" | "neutral";
 
@@ -68,6 +70,12 @@ export function ActivityScreen() {
 
   // Signed-in customers get their full history; guests still see the booking made on this device.
   const history = useQuery({ queryKey: ["bookings"], queryFn: staysApi.bookings, enabled: signedIn });
+  const flightOrders = useQuery({ queryKey: ["flight-orders"], queryFn: flightsApi.orders, enabled: signedIn });
+  const flights = useMemo(() => {
+    const list = flightOrders.data?.orders ?? [];
+    const upcoming = list.filter(isUpcomingFlight).sort((a, b) => Date.parse(a.slices[0].departAt) - Date.parse(b.slices[0].departAt));
+    return [...upcoming, ...list.filter((o) => !isUpcomingFlight(o))];
+  }, [flightOrders.data]);
   const [current] = useQueries({
     queries: [{ queryKey: ["booking", bookingId], queryFn: () => staysApi.booking(bookingId), enabled: !!bookingId }],
   });
@@ -78,7 +86,8 @@ export function ActivityScreen() {
     return list.sort((a, b) => Date.parse(b.checkIn) - Date.parse(a.checkIn));
   }, [history.data, current.data]);
 
-  const visible = bookings.filter((booking) =>
+  const visibleFlights = filter === "All" || filter === "Flights" ? flights : [];
+  const visible = filter === "Flights" ? [] : bookings.filter((booking) =>
     filter === "All" ||
     (filter === "Stays" && booking.itemType === "hotel") ||
     (filter === "Rides" && isRide(booking)) ||
@@ -113,8 +122,9 @@ export function ActivityScreen() {
         <ActiveTripBanner />
         {isLoading ? <Text style={styles.muted}>Loading activity...</Text> : null}
         {failed ? <Text style={styles.muted}>Unable to load your activity. Pull down or try again later.</Text> : null}
+        {visibleFlights.map((order) => <FlightTripCard key={order.id} order={order} />)}
         {visible.map((booking) => <BookingActivityCard key={booking._id} booking={booking} />)}
-        {!isLoading && !failed && !visible.length ? <EmptyActivity /> : null}
+        {!isLoading && !failed && !visible.length && !visibleFlights.length ? <EmptyActivity /> : null}
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
